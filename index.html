@@ -120,6 +120,7 @@ textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(
 .rk{margin-bottom:12px}.rt{display:flex;justify-content:space-between;font-size:14px}.rs{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}.rk .bar{margin:4px 0}
 @media(max-width:400px){nav button{font-size:11px}}
 .inc3{grid-template-columns:repeat(2,1fr)}.alp{margin-bottom:14px}.alp:last-child{margin-bottom:0}.alp .grid{margin-bottom:6px}.row3.r4{grid-template-columns:repeat(2,1fr)}.wb{font-size:13px}
+.hero .lab{margin-bottom:0}.ex{margin:12px 0 2px;padding:10px 12px;background:rgba(255,255,255,.14);border-radius:12px;color:#fff}.exr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}.exr b{font-size:21px;letter-spacing:-.5px}.ex .up{color:#ffb9ad;font-size:12px}.ex .dn{color:#aee6b4;font-size:12px}
 </style></head><body>
 <header><div class="hrow"><h1>가계부</h1><input type="month" id="vm" aria-label="조회 월"><button id="ub" class="ghost" onclick="undo()">↩ 되돌리기</button></div><div id="hsw" class="seg hsw"></div></header>
 <main id="app"></main>
@@ -172,7 +173,7 @@ function vDb(){
  const ms=[-5,-4,-3,-2,-1,0].map(k=>{const x=addM(m,k),q=tot(x);return{x,v:q.fx+q.rg}}),mx=Math.max(1,...ms.map(o=>o.v));
  const bars=ms.map(o=>`<div class="br"><span>${o.x.slice(2)}</span><i style="width:${o.v/mx*100}%"></i><b>${yen(o.v)}</b></div>`).join('');
  const ut=Array.from({length:12},(_,i)=>{const x=y+'-'+pad(i+1),a=uM(x),b=uM(addM(x,-12)),r=S.utils.find(u=>u.ym===x),f=(v,ok)=>ok?yen(v):'–';return`<tr><td>${i+1}월</td><td>${f(r&&r.e,r)}</td><td>${f(r&&r.g,r)}</td><td>${f(r&&r.w,r)}</td><td>${f(a,a)}</td><td>${f(b,b)}</td><td class="${a&&b?d2(a-b):''}">${a&&b?sg(a-b):'–'}</td></tr>`}).join('');
- return `<section class="card hero"><div class="lab">${y}년 ${+m.slice(5)}월 총지출</div><div class="big">${yen(t.all)}</div><div class="${d2(d)}">전월 대비 ${sg(d)} (${p.all?pct(d/p.all):'–'})</div>
+ return `<section class="card hero"><div class="lab">${y}년 ${+m.slice(5)}월 총지출 (비정기 포함)</div><div class="big">${yen(t.all)}</div><div class="${d2(d)}">전월 대비 ${sg(d)} (${p.all?pct(d/p.all):'–'})</div>${(()=>{const x=t.all-t.ir,b=p.all-p.ir,dx=x-b;return `<div class="ex"><div class="exr"><span>비정기 제외 총지출</span><b>${yen(x)}</b></div><div class="${d2(dx)}">전월 대비 ${sg(dx)} (${b>0?pct(dx/b):'–'})</div></div>`})()}
  <div class="row3${t.al?' r4':''}"><div><span>고정비</span>${yen(t.fx)}</div><div><span>정기 변동비</span>${yen(t.rg)}</div><div><span>비정기</span>${yen(t.ir)}</div>${t.al?`<div><span>용돈</span>${yen(t.al)}</div>`:''}</div></section>
  ${bdMini(m)}${alDash(m)}${incCard(m)}${goalCard()}${fixCard(m)}<section class="card"><h2>카테고리별 비교<small>정기 변동비</small></h2><div class="sc"><table><tr><th>항목</th><th>이번달</th><th>지난달</th><th>차이</th><th>증감률</th></tr>${cr}</table></div></section>
  <section class="card"><h2>최근 6개월<small>일상지출 = 고정비+정기 변동비</small></h2>${bars}</section>
