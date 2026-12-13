@@ -127,8 +127,41 @@ textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(
 .chartw{overflow-x:auto}.chart{display:flex;align-items:flex-end;gap:6px;min-width:100%;padding:4px 0 0}.col{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;cursor:pointer}
 .col em{font-style:normal;font-size:10px;color:var(--mute)}.stack{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px 6px 0 0;overflow:hidden;background:var(--soft)}.stack i{display:block}.col span{font-size:11px;color:var(--mute)}.col.sel span{color:var(--ink);font-weight:700}.col.sel .stack{box-shadow:0 0 0 2px var(--ai)}
 .asr{display:flex;align-items:center;gap:8px;padding:5px 0}.asr .n{flex:1;min-width:0;font-size:14px;color:var(--ink)}.asr .sym{color:var(--mute);font-weight:700}.asr input{width:150px;margin:0;text-align:right}
-.ht td,.ht th{text-align:center;padding:6px 4px}.ht td:first-child,.ht th:first-child{text-align:left;white-space:nowrap}.hc{border-radius:6px;font-size:12px}.dr small{color:var(--mute);font-weight:400}.fr.fx{grid-template-columns:minmax(0,1fr) 96px 40px 46px;gap:5px}.swr .swc:not(.it){display:flow-root}.cb.iv{padding:0}.cb.iv{font-size:12px;font-weight:600;color:var(--mute)}.cb.iv.on{background:var(--ai);color:var(--aif);border-color:var(--ai)}.fdr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0}.fdr>input{grid-column:span 2;margin:0}.fdr label{font-size:11px}.fdr input{margin-top:2px}.fdx{cursor:pointer}.fdd{background:var(--soft);border-radius:12px;padding:10px 12px;margin:4px 0 8px}.fdd .swc{background:var(--soft)}.fdd .dr{border-color:var(--line)}.fdd input{background:var(--card)}.fub{display:flex;gap:6px;flex:1 1 100%}.fub button{flex:1}</style></head><body>
-<header><div class="hrow"><h1>가계부</h1><input type="month" id="vm" aria-label="조회 월"><div id="vcw" class="seg vcw"><button data-c="JPY" onclick="setVC('JPY')">¥</button><button data-c="KRW" onclick="setVC('KRW')">₩</button></div><button id="ub" class="ghost" onclick="undo()">↩ 되돌리기</button></div></header>
+.ht td,.ht th{text-align:center;padding:6px 4px}.ht td:first-child,.ht th:first-child{text-align:left;white-space:nowrap}.hc{border-radius:6px;font-size:12px}.dr small{color:var(--mute);font-weight:400}.fr.fx{grid-template-columns:minmax(0,1fr) 96px 40px 46px;gap:5px}.swr .swc:not(.it){display:flow-root}.cb.iv{padding:0}.cb.iv{font-size:12px;font-weight:600;color:var(--mute)}.cb.iv.on{background:var(--ai);color:var(--aif);border-color:var(--ai)}.fdr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0}.fdr>input{grid-column:span 2;margin:0}.fdr label{font-size:11px}.fdr input{margin-top:2px}.fdx{cursor:pointer}.fdd{background:var(--soft);border-radius:12px;padding:10px 12px;margin:4px 0 8px}.fdd .swc{background:var(--soft)}.fdd .dr{border-color:var(--line)}.fdd input{background:var(--card)}.fub{display:flex;gap:6px;flex:1 1 100%}.fub button{flex:1}
+/* v12 theme: clean light cards, sky-blue accent, icon tab bar */
+:root{--bg:#f5f6f8;--card:#fff;--ink:#111418;--mute:#8b9098;--line:#e4e6ea;--ai:#0a9be0;--aif:#fff;--navy:#0b2c5f;--soft:#f0f1f3;--ok:#1d9a72;--bad:#e0453a;--sat:#2f6fd0}
+:root[data-theme=dark]{--bg:#0f1115;--card:#1a1d23;--ink:#f2f3f5;--mute:#9298a2;--line:#2a2e36;--ai:#33b1ee;--navy:#a9c8f2;--soft:#23272f;--ok:#4cc79a;--bad:#ff7a6e;--sat:#8db8f5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1115;--card:#1a1d23;--ink:#f2f3f5;--mute:#9298a2;--line:#2a2e36;--ai:#33b1ee;--navy:#a9c8f2;--soft:#23272f;--ok:#4cc79a;--bad:#ff7a6e;--sat:#8db8f5}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans KR',system-ui,sans-serif;letter-spacing:0;background:var(--bg)}
+header{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 2px 8px rgba(0,0,0,.07);padding:10px 16px}
+header .hrow{gap:8px;align-items:center}
+header h1{display:block!important;flex:1 1 auto;font-size:26px;font-weight:800;letter-spacing:-.5px;color:var(--ink);white-space:nowrap}
+header input#vm{flex:0 1 150px;width:150px;min-height:36px;font-size:14px;border-radius:8px;padding:6px 8px}header h1{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:24px}#ub{font-size:22px!important;padding:4px 6px!important}
+#ub{background:none!important;border:0!important;color:var(--ink)!important;font-size:13px;font-weight:500;padding:6px 4px}
+.vcw{background:var(--soft);border-radius:8px}.vcw button{padding:6px 11px}
+.card{border:0;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.11);padding:18px}
+h2{font-size:17px;font-weight:500;color:var(--ink);margin:0 0 14px}h2 small{font-size:12px;color:var(--mute);font-weight:400;opacity:1}
+.hero{background:var(--card);color:var(--ink)}.hero .lab{color:var(--mute);font-size:14px}
+.big{color:var(--ai);font-weight:600;font-size:46px;letter-spacing:-1.5px}.big2{color:var(--ai);font-weight:600}
+.hero .up,.ex .up{color:var(--bad)}.hero .dn,.ex .dn{color:var(--ok)}
+.row3 div,.inc3 div{background:var(--soft);color:var(--ink);border-radius:6px}.row3 span{color:var(--mute)}
+.ex{background:var(--soft);color:var(--ink);border-radius:6px}
+.bar{background:var(--line);height:6px;border-radius:3px}.bar i{background:var(--ai);border-radius:3px}.br i{background:var(--ai);border-radius:3px}
+button.pri{background:var(--ai);border-color:var(--ai);border-radius:8px;box-shadow:none;font-weight:600;padding:13px}
+input,select,textarea{border-radius:6px}
+.seg{background:var(--soft);border-radius:8px}.seg button.on{color:var(--ai);background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.note{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.11);border-radius:6px;color:var(--ink)}.note b{color:var(--ai);font-weight:600}
+.dh{background:var(--soft);color:var(--navy);border-radius:6px}.dh b{color:var(--ink)}
+.tag{background:var(--soft);color:var(--mute);border-radius:4px}
+.dr{padding:12px 0;font-size:15px}.it{padding:12px 0}
+th{color:var(--mute);font-weight:500}
+nav{background:var(--card);border:0;box-shadow:0 -1px 0 var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;font-size:11px;color:var(--mute);font-weight:400}
+nav button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--ai);font-weight:600}nav button.on::after{display:none}
+.chip{border-radius:999px}.cd{border-radius:6px}.cd.on{background:var(--ai)}
+</style></head><body>
+<header><div class="hrow"><h1>가계부</h1><input type="month" id="vm" aria-label="조회 월"><div id="vcw" class="seg vcw"><button data-c="JPY" onclick="setVC('JPY')">¥</button><button data-c="KRW" onclick="setVC('KRW')">₩</button></div><button id="ub" class="ghost" onclick="undo()" aria-label="되돌리기" title="되돌리기">↩</button></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
@@ -372,7 +405,7 @@ function vAnW(){const b=(m,l)=>`<button class="${AN===m?'on':''}" onclick="AN='$
 function render(){updUndo();const on=TABS.find(t=>t[0]===tab)||TABS[0];tab=on[0];
  $('#app').innerHTML=on[2]();$('#vm').value=S.vm;
  const vc=$('#vcw');vc.style.display=['db','an','bd'].includes(tab)?'':'none';[...vc.children].forEach(b=>b.classList.toggle('on',b.dataset.c===VC));
- $('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="tab='${t[0]}';render();scrollTo(0,0)">${t[1]}</button>`).join('')}
+ $('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="tab='${t[0]}';render();scrollTo(0,0)"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[t[0]]||''}</svg>${t[1]}</button>`).join('');document.querySelector('header h1').textContent=on[1]}
 /* v9: analysis redesign */
 let AP=6;
 const fmData=()=>[...S.entries.map(e=>mk(e.date)),...S.utils.map(u=>u.ym)].sort()[0]||mk(ld(new Date()));
@@ -443,6 +476,7 @@ const bkNote=()=>{const lb=S.lastBackup,dy=lb?Math.round((new Date(ld(new Date()
  return `<div class="note" onclick="backupX()">💾 ${dy===null?'아직 백업한 적이 없어요':`마지막 백업 후 ${dy}일 지났어요`} <b>지금 백업하기</b></div>`};
 const fuSel=ed=>S.funds.length?`<label class="w2">적립에서 꺼내기<select id="ffu"><option value="">안 함</option>${S.funds.map(f=>`<option value="${f.id}"${ed&&ed.fu===f.id?' selected':''}>${esc(f.n)} · 남은 적립 ${wv(f.c||'JPY',()=>yen(fBal(f,mk(ld(new Date()))).bal))}</option>`).join('')}</select></label>`:'';
 const fName=id=>(S.funds.find(f=>f.id===id)||{}).n;
+const ICO={in:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',db:'<path d="M4 10.5L12 4l8 6.5V20H4z"/><path d="M12 12.5v3.5"/>',an:'<path d="M5 20v-7M10 20V5M15 20v-9M20 20v-4"/>',as:'<path d="M3 9.5L12 4l9 5.5"/><path d="M5.5 11v6.5M10 11v6.5M14 11v6.5M18.5 11v6.5M3.5 20h17"/>',bd:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',st:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
 /* shell */
 const TABS=[['in','입력',vInW],['db','대시보드',vDb],['an','분석',vAnW],['as','자산',vAs],['bd','예산',vBd],['st','설정',vSt]];
 $('#vm').onchange=function(){if(this.value){S.vm=this.value;save();render()}};
