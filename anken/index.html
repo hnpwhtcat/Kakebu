@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="案件管理">
+<meta name="apple-mobile-web-app-title" content="新規案件">
 <meta name="theme-color" content="#f3f5f9">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<title>案件管理</title>
+<title>新規案件管理</title>
 <style>
 :root{
   --bg:#f3f5f9;--card:#fff;--ink:#16202e;--sub:#6b7686;--line:#e3e7ee;
@@ -22,9 +22,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px}
 body{padding-bottom:calc(90px + var(--safe-b))}
 header{position:sticky;top:0;z-index:20;background:rgba(243,245,249,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px}
-header .hrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 header h1{margin:0;font-size:24px;font-weight:800}
-header .date{font-size:13px;color:var(--sub);font-weight:600}
 header .sub{color:var(--sub);font-size:13px;margin-top:2px;min-height:4px}
 main{padding:4px 14px 20px;max-width:720px;margin:0 auto}
 .view{display:none;animation:fade .22s ease}
@@ -32,52 +30,50 @@ main{padding:4px 14px 20px;max-width:720px;margin:0 auto}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,30,50,.05)}
 .seg{display:flex;background:#e6e9f0;border-radius:12px;padding:3px;margin:4px 0 10px}
-.seg button{flex:1;border:0;background:none;padding:9px 4px;border-radius:10px;font-size:14px;font-weight:600;color:var(--sub)}
+.seg button{flex:1;border:0;background:none;padding:9px 2px;border-radius:10px;font-size:14px;font-weight:600;color:var(--sub)}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.search{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 14px;font-size:16px}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
-.sum div{background:#fff;border-radius:14px;padding:10px 6px;text-align:center;box-shadow:0 1px 2px rgba(20,30,50,.05)}
-.sum b{display:block;font-size:24px;line-height:1.1}
-.sum small{font-size:12px;color:var(--sub)}
-.sum .red b{color:var(--danger)} .sum .blue b{color:var(--pri)} .sum .green b{color:var(--ok)}
-.quick{display:flex;gap:8px;margin-bottom:12px}
-.quick input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;background:#fff}
-.quick button{border:0;background:var(--pri);color:#fff;font-weight:700;border-radius:12px;padding:0 16px;font-size:15px}
-.sec{margin-bottom:14px}
-.sec-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;margin:0 4px 6px;color:var(--ink)}
-.sec-h .n{font-size:12px;background:#e2e6ee;color:#4a5568;border-radius:10px;padding:1px 8px}
-.sec-h.red{color:var(--danger)} .sec-h.red .n{background:var(--danger);color:#fff}
-.sec-h.blue{color:var(--pri)} .sec-h.blue .n{background:var(--pri);color:#fff}
-.sec-h .tog{margin-left:auto;border:0;background:none;color:var(--pri);font-size:13px;font-weight:700}
-.list{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:0 1px 2px rgba(20,30,50,.05)}
-.task{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid #eef1f5;transition:background .3s}
-.task:last-child{border-bottom:0}
-.task .chk{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #c3cad6;background:#fff;margin-top:1px;display:flex;align-items:center;justify-content:center;color:transparent;font-size:15px;font-weight:900;transition:all .2s;padding:0}
-.task.over .chk{border-color:var(--danger)}
-.task.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
-.task .b{flex:1;min-width:0}
-.task .t{font-size:16px;font-weight:600;line-height:1.4;word-break:break-word}
-.task.done .t{color:#9aa4b2;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#8a94a3}
-.task .m{display:flex;flex-wrap:wrap;gap:5px 8px;margin-top:5px;font-size:13px;color:var(--sub);align-items:center}
-.task.done .m{opacity:.6}
-.cl{color:var(--pri);font-weight:700}
-.tag{font-size:11.5px;padding:2px 7px;border-radius:7px;background:var(--pri-soft);color:var(--pri);font-weight:700}
-.tag.g{background:#f1f3f6;color:#5a6678}
-.tag.red{background:var(--danger-soft);color:var(--danger)}
-.tag.o{background:var(--warn-soft);color:var(--warn)}
-.task .memo{font-size:13px;color:#4a5568;margin-top:4px;white-space:pre-wrap;word-break:break-word}
-.task.flash{background:#effaf4}
-.empty{text-align:center;color:var(--sub);padding:26px 10px;font-size:15px}
+.search{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 14px;font-size:16px;margin-bottom:10px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.sum div{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 2px rgba(20,30,50,.05)}
+.sum b{display:block;font-size:28px;line-height:1.1}
+.sum small{font-size:12.5px;color:var(--sub);font-weight:600}
+.sum .o b{color:var(--warn)} .sum .g b{color:var(--ok)}
+.case{display:flex;gap:12px;align-items:flex-start}
+.case .body{flex:1;min-width:0}
+.case .top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--sub)}
+.case .name{font-size:17px;font-weight:700;margin:3px 0 2px}
+.case .who{font-size:14px}
+.case .who span{color:var(--sub)}
+.case .content{font-size:14px;margin-top:6px;color:#2d3748;white-space:pre-wrap;word-break:break-word}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.tag{font-size:12px;padding:3px 8px;border-radius:8px;background:var(--pri-soft);color:var(--pri);font-weight:700}
+.tag.k{background:#f1f3f6;color:#4a5568}
+.st{font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px}
+.st.active{background:var(--warn-soft);color:var(--warn)}
+.st.contracted{background:var(--ok-soft);color:var(--ok)}
+.st.cancelled{background:#eceff3;color:#7a8494}
+.kbtn{flex:none;width:58px;border:2px solid #c9d0db;background:#fff;border-radius:14px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:800;color:#8a94a3;transition:all .2s}
+.kbtn i{font-style:normal;font-size:20px;line-height:1;color:transparent}
+.kbtn.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.kbtn.on i{color:#fff}
+.case.cancelled{opacity:.55}
+.case.cancelled .name{text-decoration:line-through}
 .daylabel{font-size:13px;font-weight:800;color:var(--sub);margin:14px 4px 6px}
+.empty{text-align:center;color:var(--sub);padding:36px 10px;font-size:15px;line-height:1.7}
 label.l{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:14px 2px 6px}
 label.l:first-child{margin-top:2px}
 input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none;min-height:46px}
 select.f{background-image:linear-gradient(45deg,transparent 50%,#8a94a3 50%),linear-gradient(135deg,#8a94a3 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
-textarea.f{min-height:70px;resize:vertical}
+textarea.f{min-height:76px;resize:vertical}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 13px;font-size:14px;font-weight:600;color:#4a5568}
 .chip.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.stsel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stsel button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px 4px;font-size:15px;font-weight:700;color:#4a5568}
+.stsel button.on[data-s=active]{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.stsel button.on[data-s=contracted]{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.stsel button.on[data-s=cancelled]{border-color:#9aa4b2;background:#eceff3;color:#5a6678}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:700;background:var(--pri);color:#fff;margin-top:14px}
 .btn.ghost{background:#e8ebf1;color:var(--ink)}
 .btn.danger{background:var(--danger-soft);color:var(--danger)}
@@ -85,31 +81,21 @@ textarea.f{min-height:70px;resize:vertical}
 .inline-add{display:flex;gap:6px;margin-top:8px}
 .inline-add input{flex:1;min-width:0}
 .mini{border:0;background:var(--pri-soft);color:var(--pri);font-weight:700;border-radius:10px;padding:0 14px;font-size:14px;min-height:44px}
-.tpl{background:var(--pri-soft);border-radius:12px;padding:12px;margin-top:14px}
-.tpl label{display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px}
-.tpl input[type=checkbox]{width:22px;height:22px}
-.tpl ol{margin:8px 0 0;padding-left:22px;font-size:13px;color:#33415c;line-height:1.7}
 .monthnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
 .monthnav button{border:0;background:#fff;width:42px;height:42px;border-radius:12px;font-size:18px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .monthnav b{font-size:18px}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:#fff;border-radius:var(--r);padding:10px 8px;box-shadow:0 1px 2px rgba(20,30,50,.05)}
-.cal .wd{text-align:center;font-size:11px;color:var(--sub);font-weight:700;padding-bottom:4px}
-.cal .wd:first-child{color:var(--danger)}.cal .wd:nth-child(7){color:var(--pri)}
-.cal .d{aspect-ratio:1/1.05;border:0;background:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0 0;font-size:14px;font-weight:600;color:var(--ink);gap:3px}
-.cal .d.out{visibility:hidden}
-.cal .d.today{background:var(--pri-soft);color:var(--pri)}
-.cal .d.sel{background:var(--pri);color:#fff}
-.cal .d .c{font-size:10.5px;min-width:18px;padding:0 4px;border-radius:8px;background:var(--pri);color:#fff;font-weight:700}
-.cal .d .c.red{background:var(--danger)}.cal .d .c.g{background:#c7ced9}
-.cal .d.sel .c{background:#fff;color:var(--pri)}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.stat .card{margin:0;text-align:center;padding:12px 6px}
-.stat b{display:block;font-size:22px}.stat small{color:var(--sub);font-size:12px}
-.bar-row{padding:8px 0;border-bottom:1px solid var(--line)}.bar-row:last-child{border:0}
-.bar-head{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
-.bar{height:8px;border-radius:4px;background:#edf0f5;margin-top:6px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--pri);border-radius:4px}
-.cm-sub{font-size:13px;color:var(--sub);margin-top:5px;line-height:1.6}
+.stat .card{margin:0;text-align:center;padding:12px 4px}
+.stat b{display:block;font-size:26px}.stat small{color:var(--sub);font-size:12px;font-weight:600}
+.otbl{width:100%;border-collapse:collapse;font-size:14px}
+.otbl th{font-size:12px;color:var(--sub);font-weight:700;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.otbl th:first-child{text-align:left}
+.otbl td{padding:9px 4px;border-bottom:1px solid #eef1f5;text-align:right;font-weight:700;vertical-align:top}
+.otbl td:first-child{text-align:left;font-weight:700}
+.otbl tr.cm td{font-weight:500;color:var(--sub);font-size:13px;padding-top:4px;padding-bottom:6px;border-bottom:0}
+.otbl tr.cm td:first-child{padding-left:14px}
+.otbl tr.tot td{border-top:2px solid var(--line);border-bottom:0}
+.n-new{color:var(--ok)}.n-act{color:var(--warn)}
 .h3{font-weight:800;font-size:16px;margin-bottom:4px}
 .note{font-size:13px;color:var(--sub);line-height:1.6}
 .office-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -118,22 +104,14 @@ textarea.f{min-height:70px;resize:vertical}
 .cmchip button{border:0;background:#dde2ea;width:22px;height:22px;border-radius:50%;font-size:12px;color:#556;padding:0}
 .linkbtn{border:0;background:none;color:var(--pri);font-size:14px;font-weight:600;padding:6px 4px}
 .linkbtn.red{color:var(--danger)}
-.tplrow{display:flex;gap:6px;align-items:center;margin-top:6px}
-.tplrow input{min-height:42px;padding:9px 10px}
-.tplrow .days{flex:0 0 64px}
-.tplrow span{font-size:13px;color:var(--sub);white-space:nowrap}
 .alert{background:var(--warn-soft);color:#a3420a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .alert .btn{margin:0}
-.back{border:0;background:none;color:var(--pri);font-size:15px;font-weight:700;padding:4px 0;margin-bottom:4px}
-.clhead{font-size:22px;font-weight:800;margin:2px 0}
-.clsub{color:var(--sub);font-size:14px;margin-bottom:8px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--safe-b))}
-nav button{flex:1;border:0;background:none;padding:6px 0;color:#8a94a3;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+nav button{flex:1;border:0;background:none;padding:6px 0;color:#8a94a3;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--pri)}
 nav .plus{flex:none;width:58px;height:58px;margin:-22px 8px 0;border-radius:50%;background:var(--pri);color:#fff !important;box-shadow:0 6px 16px rgba(31,94,255,.35);justify-content:center}
 nav .plus svg{width:28px;height:28px}
-nav .dot{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--danger);color:#fff;font-size:10.5px;line-height:17px;padding:0 4px}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#1d2533;color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;display:flex;gap:14px;align-items:center;z-index:50;max-width:92vw;width:max-content}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 .toast button{white-space:nowrap;border:0;background:none;color:#8fb0ff;font-weight:700;font-size:14px}
@@ -141,189 +119,147 @@ nav .dot{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17
 </head>
 <body>
 <header>
-  <div class="hrow"><h1 id="title">今日</h1><span class="date" id="hdate"></span></div>
+  <h1 id="title">新規案件</h1>
   <div class="sub" id="subtitle"></div>
 </header>
 
 <main>
-  <section class="view on" id="v-today">
+  <!-- 一覧 -->
+  <section class="view on" id="v-list">
     <div id="backupAlert"></div>
     <div class="sum">
-      <div class="red"><b id="cOver">0</b><small>期限切れ</small></div>
-      <div class="blue"><b id="cToday">0</b><small>今日</small></div>
-      <div class="green"><b id="cDoneToday">0</b><small>今日完了</small></div>
+      <div class="o"><b id="cAct">0</b><small>対応中(全体)</small></div>
+      <div class="g"><b id="cNew">0</b><small id="cNewLbl">今月の新規</small></div>
     </div>
-    <div class="quick"><input id="quickIn" placeholder="今日のタスクをすばやく追加" enterkeyhint="done"><button id="quickBtn">追加</button></div>
-    <div id="todayList"></div>
-  </section>
-
-  <section class="view" id="v-search">
+    <div class="seg" id="filterSeg">
+      <button data-f="active" class="on">対応中</button>
+      <button data-f="contracted">新規(契約)</button>
+      <button data-f="cancelled">見送り</button>
+      <button data-f="all">すべて</button>
+    </div>
     <input class="search" id="q" type="search" placeholder="利用者・居宅・ケアマネ・内容で検索">
-    <div class="seg" id="sSeg" style="margin-top:10px">
-      <button data-f="todo" class="on">未完了</button><button data-f="done">完了</button><button data-f="all">すべて</button>
-    </div>
-    <div class="chips" id="kindFilter" style="margin-bottom:10px"></div>
-    <div id="searchList"></div>
+    <div id="list"></div>
   </section>
 
-  <section class="view" id="v-client">
-    <button class="back" id="clBack">‹ 戻る</button>
-    <div class="clhead" id="clName"></div>
-    <div class="clsub" id="clSub"></div>
-    <button class="btn sm" id="clAdd">+ この利用者のタスク</button>
-    <button class="btn sm ghost" id="clRename">名前を変更</button>
-    <div id="clList" style="margin-top:12px"></div>
-  </section>
-
+  <!-- 入力 -->
   <section class="view" id="v-form">
     <div class="card">
-      <label class="l">タスク内容</label>
-      <input class="f" id="fTitle" placeholder="例:アセスメント訪問、計画書作成、搬入">
-      <label class="l">期日</label>
-      <div class="chips" id="dueQuick" style="margin-bottom:8px">
-        <button type="button" class="chip" data-d="0">今日</button>
-        <button type="button" class="chip" data-d="1">明日</button>
-        <button type="button" class="chip" data-d="2">明後日</button>
-        <button type="button" class="chip" data-d="7">1週間後</button>
-        <button type="button" class="chip" data-d="none">期日なし</button>
+      <label class="l">受付日</label>
+      <input class="f" type="date" id="fDate">
+      <label class="l">居宅介護支援事業所</label>
+      <select class="f" id="fOffice"></select>
+      <div class="inline-add" id="addOfficeBox" style="display:none"><input class="f" id="newOffice" placeholder="居宅名を入力"><button class="mini" id="addOfficeBtn">追加</button></div>
+      <label class="l">ケアマネ</label>
+      <select class="f" id="fCm"></select>
+      <div class="inline-add" id="addCmBox" style="display:none"><input class="f" id="newCm" placeholder="ケアマネ名を入力"><button class="mini" id="addCmBtn">追加</button></div>
+      <label class="l">利用者名</label>
+      <input class="f" id="fClient" placeholder="例:山田 花子 様">
+      <label class="l">依頼内容</label>
+      <div class="chips" id="fTypes"></div>
+      <label class="l">品目・詳細</label>
+      <textarea class="f" id="fContent" placeholder="例:特殊寝台+付属品、車いす(自走)"></textarea>
+      <label class="l">メモ</label>
+      <textarea class="f" id="fMemo" style="min-height:56px" placeholder="退院日・連絡事項など"></textarea>
+    </div>
+    <div class="card">
+      <label class="l">状態</label>
+      <div class="stsel" id="fStatus">
+        <button type="button" data-s="active">対応中</button>
+        <button type="button" data-s="contracted">契約 ✓</button>
+        <button type="button" data-s="cancelled">見送り</button>
       </div>
-      <input class="f" type="date" id="fDue">
-      <label class="l">利用者名(任意)</label>
-      <input class="f" id="fClient" list="clientList" placeholder="過去の利用者が候補に出ます" autocomplete="off">
-      <datalist id="clientList"></datalist>
-      <label class="l">種類</label>
-      <div class="chips" id="fKinds"></div>
-      <div class="row">
-        <div><label class="l">居宅(任意)</label><select class="f" id="fOffice"></select></div>
-        <div><label class="l">ケアマネ(任意)</label><select class="f" id="fCm"></select></div>
-      </div>
-      <div class="inline-add" id="addOfficeBox" style="display:none"><input class="f" id="newOffice" placeholder="居宅名"><button class="mini" id="addOfficeBtn">追加</button></div>
-      <div class="inline-add" id="addCmBox" style="display:none"><input class="f" id="newCm" placeholder="ケアマネ名"><button class="mini" id="addCmBtn">追加</button></div>
-      <label class="l">繰り返し</label>
-      <select class="f" id="fRepeat">
-        <option value="">なし</option><option value="w1">毎週</option><option value="w2">2週間ごと</option>
-        <option value="m1">毎月</option><option value="m3">3ヶ月ごと</option><option value="m6">6ヶ月ごと</option><option value="m12">1年ごと</option>
-      </select>
-      <label class="l">メモ(任意)</label>
-      <textarea class="f" id="fMemo" placeholder="品目・連絡事項など"></textarea>
-      <div class="tpl" id="tplBox" style="display:none">
-        <label><input type="checkbox" id="fTpl"> 後続タスクも一緒に作成</label>
-        <ol id="tplPreview"></ol>
+      <div id="cDateBox" style="display:none">
+        <label class="l">契約日(この月の「新規」として計上)</label>
+        <input class="f" type="date" id="fCDate">
       </div>
     </div>
-    <button class="btn" id="saveBtn">追加する</button>
+    <button class="btn" id="saveBtn">登録する</button>
     <button class="btn ghost" id="cancelBtn">キャンセル</button>
-    <button class="btn danger" id="delBtn" style="display:none">このタスクを削除</button>
+    <button class="btn danger" id="delBtn" style="display:none">この案件を削除</button>
   </section>
 
-  <section class="view" id="v-cal">
-    <div class="monthnav"><button id="cPrev">‹</button><b id="cLabel"></b><button id="cNext">›</button></div>
-    <div class="cal" id="cal"></div>
-    <div class="daylabel" id="calDayLabel"></div>
-    <div id="calList"></div>
-  </section>
-
-  <section class="view" id="v-more">
-    <div class="seg" id="moreSeg"><button data-m="stats" class="on">集計</button><button data-m="set">設定</button></div>
-    <div id="m-stats">
-      <div class="monthnav"><button id="mPrev">‹</button><b id="mLabel"></b><button id="mNext">›</button></div>
-      <div class="stat">
-        <div class="card"><b id="sNew" style="color:var(--pri)">0</b><small>新規案件</small></div>
-        <div class="card"><b id="sDone" style="color:var(--ok)">0</b><small>完了タスク</small></div>
-        <div class="card"><b id="sTodo" style="color:var(--warn)">0</b><small>未完了(全体)</small></div>
-      </div>
-      <div class="card"><div class="h3">新規案件 居宅別</div><div class="note">種類「新規」で登録した案件の数(後続タスクは数えません)</div><div id="byOffice"></div></div>
-      <div class="card"><div class="h3">完了タスク 種類別</div><div id="byKind"></div></div>
+  <!-- 集計 -->
+  <section class="view" id="v-stats">
+    <div class="monthnav"><button id="mPrev">‹</button><b id="mLabel"></b><button id="mNext">›</button></div>
+    <div class="seg" id="rangeSeg"><button data-r="month" class="on">月別</button><button data-r="year">年間</button></div>
+    <div class="stat">
+      <div class="card"><b class="n-new" id="sNew">0</b><small>新規(契約)</small></div>
+      <div class="card"><b class="n-act" id="sAct">0</b><small>対応中</small></div>
+      <div class="card"><b id="sRecv">0</b><small>受付</small></div>
     </div>
-    <div id="m-set" style="display:none">
-      <div class="card">
-        <div class="h3">新規の後続タスク(テンプレート)</div>
-        <div class="note">「新規」で追加する時にまとめて作成できるタスクです。日数は入力した期日からの日数です。</div>
-        <div id="tplEdit"></div>
-        <button class="linkbtn" id="tplAddRow">+ 行を追加</button><br>
-        <button class="btn sm" id="tplSave">テンプレートを保存</button>
-      </div>
-      <div class="card">
-        <div class="h3">居宅・ケアマネ</div>
-        <div class="note">名前を変更すると登録済みのタスクにも反映されます。</div>
-        <div class="inline-add"><input class="f" id="setNewOffice" placeholder="居宅名を追加"><button class="mini" id="setAddOffice">追加</button></div>
-        <div id="officeList"></div>
-      </div>
-      <div class="card">
-        <div class="h3">種類</div>
-        <div class="cmchips" id="kindList"></div>
-        <div class="inline-add"><input class="f" id="newKind" placeholder="種類を追加"><button class="mini" id="addKind">追加</button></div>
-      </div>
-      <div class="card">
-        <div class="h3">バックアップ</div>
-        <div class="note" style="margin-bottom:8px">データはこの端末のブラウザ内だけに保存されます(GitHubには送信されません)。<br><span id="lastBackup"></span></div>
-        <button class="btn sm" id="expJson">バックアップ保存</button>
-        <button class="btn sm ghost" id="impJsonBtn">復元</button>
-        <button class="btn sm ghost" id="expCsv">CSV出力</button>
-        <input type="file" id="impJson" accept=".json,application/json" style="display:none">
-      </div>
+    <div class="note" style="margin:-2px 4px 10px">新規=契約日がこの期間の件数 / 対応中=現在対応中の件数(期間に関係なく) / 受付=受付日がこの期間の件数</div>
+    <div class="card"><div class="h3">居宅・ケアマネ別</div><div id="byOffice"></div></div>
+    <div class="card" id="trendCard"><div class="h3">月別の新規件数</div><div id="trend"></div></div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="view" id="v-set">
+    <div class="card">
+      <div class="h3">居宅・ケアマネ</div>
+      <div class="note">名前を変更すると、登録済みの案件にも反映されます。</div>
+      <div class="inline-add"><input class="f" id="setNewOffice" placeholder="居宅名を追加"><button class="mini" id="setAddOffice">追加</button></div>
+      <div id="officeList"></div>
+    </div>
+    <div class="card">
+      <div class="h3">依頼内容の項目</div>
+      <div class="cmchips" id="typeList"></div>
+      <div class="inline-add"><input class="f" id="newType" placeholder="項目を追加"><button class="mini" id="addType">追加</button></div>
+    </div>
+    <div class="card" id="backupCard">
+      <div class="h3">バックアップ</div>
+      <div class="note" style="margin-bottom:8px">データはこの端末のブラウザ内だけに保存されます(GitHubには送信されません)。<br><span id="lastBackup"></span></div>
+      <button class="btn sm" id="expJson">バックアップ保存</button>
+      <button class="btn sm ghost" id="impJsonBtn">復元</button>
+      <button class="btn sm ghost" id="expCsv">CSV出力</button>
+      <input type="file" id="impJson" accept=".json,application/json" style="display:none">
     </div>
   </section>
 </main>
 
 <nav>
-  <button data-v="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>今日<span class="dot" id="navDot" style="display:none"></span></button>
-  <button data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>検索</button>
-  <button data-v="form" class="plus" aria-label="追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>カレンダー</button>
-  <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>集計・設定</button>
+  <button data-v="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>一覧</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>集計</button>
+  <button data-v="form" class="plus" aria-label="新規登録"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-7h6v7"/></svg>居宅</button>
+  <button data-v="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>保存</button>
 </nav>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const KEY='anken_v2', OLDKEY='anken_v1';
-const DEF_KINDS=['新規','追加','モニタリング','住宅改修','その他'];
-const DEF_TPL=[{t:'アセスメント訪問',d:0},{t:'計画書作成',d:2},{t:'搬入・契約',d:5},{t:'担当者会議',d:7}];
+const KEY='anken_v3';
+const DEF_TYPES=['レンタル','購入','住宅改修','その他'];
+const ST={active:'対応中',contracted:'新規(契約)',cancelled:'見送り'};
 const $=id=>document.getElementById(id);
 let S=load();
-let curView='today', navView='today', formReturn='today', editId=null, undoSnap=null;
-let sFilter='todo', sKind='', curClient='', calMonth=null, calSel=null, statMonth=null, moreTab='stats';
-let fKind='', showLater=false, tplDraft=null;
+let filter='active', editId=null, undoSnap=null, fStatus='active', selTypes=[], statMonth=null, range='month', curView='list';
 
-/* ---------- 日付 ---------- */
 function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function today(){return ds(new Date())}
-function addDays(s,n){const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ds(d)}
-function addMonths(s,n){const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1+n,1);const last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(d,last));return ds(t)}
+function ym(d){return (d||'').slice(0,7)}
+function shiftM(m,n){let [y,mo]=m.split('-').map(Number);mo+=n;while(mo<1){mo+=12;y--}while(mo>12){mo-=12;y++}return `${y}-${String(mo).padStart(2,'0')}`}
 function diff(a,b){return Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5)}
 function fmtD(d){if(!d)return'';const [y,m,dd]=d.split('-');const w='日月火水木金土'[new Date(d+'T12:00').getDay()];return `${+m}/${+dd}(${w})`}
-function dueLabel(t){
-  if(!t.due)return '<span class="tag g">期日なし</span>';
-  if(t.done)return `<span class="tag g">${fmtD(t.due)}</span>`;
-  const n=diff(t.due,today());
-  if(n<0)return `<span class="tag red">${fmtD(t.due)} ・${-n}日超過</span>`;
-  if(n===0)return `<span class="tag">今日</span>`;
-  if(n===1)return `<span class="tag o">明日</span>`;
-  return `<span class="tag g">${fmtD(t.due)}</span>`;
-}
-const repName={w1:'毎週',w2:'2週間ごと',m1:'毎月',m3:'3ヶ月ごと',m6:'6ヶ月ごと',m12:'1年ごと'};
-function nextDue(due,r){const n=+r.slice(1);return r[0]==='w'?addDays(due,7*n):addMonths(due,n)}
-
-/* ---------- データ ---------- */
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function jsq(s){return esc(s).replace(/\\/g,'\\\\').replace(/&#39;/g,"\\&#39;")}
+
 function load(){
   let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!d){
-    d={tasks:[],offices:[],kinds:DEF_KINDS.slice(),tpl:DEF_TPL.map(x=>({...x})),lastBackup:null};
-    try{const o=JSON.parse(localStorage.getItem(OLDKEY));   // 旧「新規案件」データの移行
-      if(o&&Array.isArray(o.cases)){
-        d.offices=o.offices||[];d.lastBackup=o.lastBackup||null;
-        o.cases.forEach(c=>{
-          const memo=[(c.types||[]).join('・'),c.care,c.memo].filter(Boolean).join(' / ');
-          d.tasks.push({id:c.id||uid(),title:c.content||((c.types||[]).join('・')||'新規対応'),due:c.due||c.date||'',client:c.client||'',office:c.office||'',cm:c.cm||'',
-            kind:DEF_KINDS.includes(c.kind)?c.kind:'その他',memo,repeat:'',done:!!c.done,doneAt:c.doneDate||'',created:c.date||today(),gid:c.id||uid()});
-        });
-      }}catch(e){}
+    d={cases:[],offices:[],types:DEF_TYPES.slice(),lastBackup:null};
+    // 以前のバージョンからの移行
+    try{
+      const v2=JSON.parse(localStorage.getItem('anken_v2')), v1=JSON.parse(localStorage.getItem('anken_v1'));
+      if(v2&&Array.isArray(v2.tasks)){
+        d.offices=v2.offices||[];d.lastBackup=v2.lastBackup||null;
+        v2.tasks.filter(t=>t.kind==='新規'&&!t.tplChild).forEach(t=>d.cases.push({id:t.id,date:t.created||t.due||today(),office:t.office||'',cm:t.cm||'',client:t.client||'',types:[],content:t.title||'',memo:t.memo||'',status:t.done?'contracted':'active',cDate:t.done?(t.doneAt||today()):''}));
+      }else if(v1&&Array.isArray(v1.cases)){
+        d.offices=v1.offices||[];d.lastBackup=v1.lastBackup||null;d.types=v1.types||d.types;
+        v1.cases.forEach(c=>d.cases.push({id:c.id||uid(),date:c.date||today(),office:c.office||'',cm:c.cm||'',client:c.client||'',types:c.types||[],content:c.content||'',memo:[c.care,c.memo].filter(Boolean).join(' / '),status:c.done?'contracted':'active',cDate:c.done?(c.doneDate||today()):''}));
+      }
+    }catch(e){}
   }
-  d.tasks=d.tasks||[];d.offices=d.offices||[];d.kinds=d.kinds||DEF_KINDS.slice();d.tpl=d.tpl||DEF_TPL.map(x=>({...x}));
+  d.cases=d.cases||[];d.offices=d.offices||[];d.types=d.types||DEF_TYPES.slice();
   return d;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('保存に失敗しました:'+e.message)}}
@@ -334,145 +270,76 @@ function toast(msg,undo){
 }
 $('toastUndo').onclick=()=>{if(!undoSnap)return;S=JSON.parse(undoSnap);undoSnap=null;save();refresh();$('toast').classList.remove('on')};
 function office(n){return S.offices.find(o=>o.name===n)}
-function clients(){const m={};S.tasks.forEach(t=>{if(t.client&&(!m[t.client]||m[t.client]<t.created))m[t.client]=t.created});return Object.keys(m).sort((a,b)=>m[b].localeCompare(m[a]))}
-function sortTodo(a,b){return (a.due||'9999').localeCompare(b.due||'9999')||(a.created||'').localeCompare(b.created||'')||a.id.localeCompare(b.id)}
-function lastInfo(c){return [...S.tasks].reverse().find(t=>t.client===c&&t.office)}
-
-/* ---------- タスク表示 ---------- */
-function taskHTML(t,opt={}){
-  const over=!t.done&&t.due&&t.due<today();
-  const who=[t.office,t.cm&&(t.cm+' CM')].filter(Boolean).join(' / ');
-  return `<div class="task ${t.done?'done':''} ${over?'over':''}" id="t-${t.id}">
-    <button class="chk" onclick="toggle('${t.id}')" aria-label="完了">✓</button>
-    <div class="b" onclick="openForm('${t.id}')">
-      <div class="t">${esc(t.title)}</div>
-      <div class="m">
-        ${opt.noDue?'':dueLabel(t)}
-        ${t.client&&!opt.noClient?`<span class="cl" onclick="event.stopPropagation();openClient('${jsq(t.client)}')">${esc(t.client)}</span>`:''}
-        ${t.kind?`<span class="tag g">${esc(t.kind)}</span>`:''}
-        ${t.repeat?`<span>🔁 ${repName[t.repeat]||''}</span>`:''}
-        ${who?`<span>${esc(who)}</span>`:''}
-        ${t.done&&t.doneAt&&!opt.noDoneAt?`<span style="color:var(--ok)">✓ ${fmtD(t.doneAt)}完了</span>`:''}
-      </div>
-      ${t.memo&&opt.memo?`<div class="memo">${esc(t.memo)}</div>`:''}
-    </div></div>`;
-}
-function section(title,cls,arr,opt={}){
-  if(!arr.length)return'';
-  const open=arr.filter(t=>!t.done).length;
-  return `<div class="sec"><div class="sec-h ${cls}">${title}<span class="n">${open}</span></div><div class="list">${arr.map(t=>taskHTML(t,opt)).join('')}</div></div>`;
-}
-
-function toggle(id){
-  const t=S.tasks.find(x=>x.id===id);if(!t)return;snap();
-  t.done=!t.done;t.doneAt=t.done?today():'';
-  let msg=t.done?'完了しました':'未完了に戻しました';
-  if(t.repeat){
-    if(t.done&&!t.nextId){
-      const n={...t,id:uid(),due:nextDue(t.due||today(),t.repeat),done:false,doneAt:'',created:today(),nextId:''};
-      S.tasks.push(n);t.nextId=n.id;msg=`完了 → 次回 ${fmtD(n.due)} を作成`;
-    }else if(!t.done&&t.nextId){
-      const n=S.tasks.find(x=>x.id===t.nextId);if(n&&!n.done)S.tasks=S.tasks.filter(x=>x.id!==n.id);t.nextId='';
-    }
-  }
-  save();
-  const el=$('t-'+id);
-  if(el){el.classList.toggle('done',t.done);el.classList.remove('over');if(t.done)el.classList.add('flash')}
-  clearTimeout(toggle.tm);toggle.tm=setTimeout(refresh,t.done?600:0);
-  toast(msg,true);
-}
 
 /* ---------- ナビ ---------- */
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;if(v==='form')openForm(null);else show(v)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.v;
+  if(v==='form'){openForm(null);return}
+  if(v==='backup'){show('set');setTimeout(()=>$('backupCard').scrollIntoView({behavior:'smooth',block:'center'}),60);return}
+  show(v);
+});
 function show(v){
-  if(['today','search','cal','more'].includes(v))navView=v;
   curView=v;
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v==='form'?'':navView)));
-  $('title').textContent={today:'今日',search:'検索',form:editId?'タスク編集':'タスク追加',cal:'カレンダー',more:moreTab==='stats'?'集計':'設定',client:'利用者'}[v];
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('title').textContent={list:'新規案件',form:editId?'案件の編集':'案件の登録',stats:'集計',set:'居宅・設定'}[v];
   $('subtitle').textContent='';
   refresh();window.scrollTo(0,0);
 }
-function refresh(){
-  const td=today();$('hdate').textContent=fmtD(td);
-  const over=S.tasks.filter(t=>!t.done&&t.due&&t.due<td).length;
-  $('navDot').style.display=over?'':'none';$('navDot').textContent=over;
-  ({today:renderToday,search:renderSearch,cal:renderCal,more:renderMore,client:renderClient}[curView]||(()=>{}))();
-}
+function refresh(){({list:renderList,stats:renderStats,set:renderSet}[curView]||(()=>{}))()}
 
-/* ---------- 今日 ---------- */
-function renderToday(){
-  const td=today(), tm=addDays(td,1), wk=addDays(td,7);
-  const open=S.tasks.filter(t=>!t.done).sort(sortTodo);
-  const over=open.filter(t=>t.due&&t.due<td);
-  const tod=open.filter(t=>t.due===td);
-  const doneToday=S.tasks.filter(t=>t.done&&t.doneAt===td);
-  const tom=open.filter(t=>t.due===tm);
-  const week=open.filter(t=>t.due>tm&&t.due<=wk);
-  const later=open.filter(t=>t.due>wk||!t.due);
-  $('cOver').textContent=over.length;$('cToday').textContent=tod.length;$('cDoneToday').textContent=doneToday.length;
-  $('subtitle').textContent=`未完了 ${open.length}件`;
+/* ---------- 一覧 ---------- */
+document.querySelectorAll('#filterSeg button').forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
+function setFilter(f){filter=f;document.querySelectorAll('#filterSeg button').forEach(x=>x.classList.toggle('on',x.dataset.f===f));renderList()}
+$('q').oninput=renderList;
+function renderList(){
+  const td=today(), m=ym(td);
+  const act=S.cases.filter(c=>c.status==='active').length;
+  const nw=S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===m).length;
+  $('cAct').textContent=act;$('cNew').textContent=nw;$('cNewLbl').textContent=`${+m.slice(5)}月の新規(契約)`;
+  $('subtitle').textContent=`${fmtD(td)}`;
   const days=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
-  $('backupAlert').innerHTML=(S.tasks.length&&(days===null||days>=7))?`<div class="alert"><span>${days===null?'まだバックアップがありません':`最後のバックアップから${days}日経過`}</span><button class="btn sm" onclick="exportJson()">保存</button></div>`:'';
-  if(!S.tasks.length){$('todayList').innerHTML=`<div class="empty">まだタスクがありません。<br>上の入力欄か「+」から追加してください。</div>`;return}
-  let h=section('期限切れ','red',over);
-  const todayAll=[...tod,...doneToday];
-  h+=todayAll.length?section('今日','blue',todayAll,{noDue:true,noDoneAt:true}):`<div class="sec"><div class="sec-h blue">今日</div><div class="list"><div class="empty">今日が期日のタスクはありません</div></div></div>`;
-  h+=section('明日','',tom,{noDue:true});
-  h+=section('今週(〜'+fmtD(wk)+')','',week);
-  if(later.length)h+=`<div class="sec"><div class="sec-h">それ以降・期日なし<span class="n">${later.length}</span><button class="tog" onclick="showLater=!showLater;renderToday()">${showLater?'閉じる':'表示する'}</button></div>${showLater?`<div class="list">${later.map(t=>taskHTML(t)).join('')}</div>`:''}</div>`;
-  $('todayList').innerHTML=h;
-}
-function quickAdd(){
-  const v=$('quickIn').value.trim();if(!v)return;snap();
-  S.tasks.push({id:uid(),title:v,due:today(),client:'',office:'',cm:'',kind:'',memo:'',repeat:'',done:false,doneAt:'',created:today()});
-  save();$('quickIn').value='';$('quickIn').blur();renderToday();toast('今日のタスクに追加しました',true);
-}
-$('quickBtn').onclick=quickAdd;
-$('quickIn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();quickAdd()}};
-
-/* ---------- 検索 ---------- */
-document.querySelectorAll('#sSeg button').forEach(b=>b.onclick=()=>{sFilter=b.dataset.f;document.querySelectorAll('#sSeg button').forEach(x=>x.classList.toggle('on',x===b));renderSearch()});
-$('q').oninput=renderSearch;
-function setKind(k){sKind=k;renderSearch()}
-function renderSearch(){
-  $('kindFilter').innerHTML=['',...S.kinds].map(k=>`<button class="chip ${sKind===k?'on':''}" onclick="setKind('${jsq(k)}')">${k?esc(k):'すべて'}</button>`).join('');
+  $('backupAlert').innerHTML=(S.cases.length&&(days===null||days>=14))?`<div class="alert"><span>${days===null?'まだバックアップがありません':`最後のバックアップから${days}日経過`}</span><button class="btn sm" onclick="exportJson()">保存</button></div>`:'';
   const words=$('q').value.trim().toLowerCase().split(/[\s、,]+/).filter(Boolean);
-  let arr=S.tasks.filter(t=>sFilter==='all'||(sFilter==='todo'?!t.done:t.done));
-  if(sKind)arr=arr.filter(t=>t.kind===sKind);
-  if(words.length)arr=arr.filter(t=>{const s=[t.title,t.client,t.office,t.cm,t.memo,t.kind].join(' ').toLowerCase();return words.every(w=>s.includes(w))});
-  arr.sort(sFilter==='todo'?sortTodo:(a,b)=>(b.doneAt||b.due||'').localeCompare(a.doneAt||a.due||''));
-  $('subtitle').textContent=`${arr.length}件`;
-  let cl='';
-  if(words.length){
-    const cs=clients().filter(c=>words.every(w=>c.toLowerCase().includes(w)||S.tasks.some(t=>t.client===c&&[t.office,t.cm].join(' ').toLowerCase().includes(w))));
-    if(cs.length)cl=`<div class="daylabel">利用者</div><div class="chips" style="margin-bottom:4px">${cs.slice(0,15).map(c=>`<button class="chip" onclick="openClient('${jsq(c)}')">👤 ${esc(c)}</button>`).join('')}</div><div class="daylabel">タスク</div>`;
-  }
-  $('searchList').innerHTML=cl+(arr.length?`<div class="list">${arr.slice(0,300).map(t=>taskHTML(t,{memo:true})).join('')}</div>`:'<div class="empty">該当するタスクはありません</div>');
+  let arr=S.cases.filter(c=>filter==='all'||c.status===filter);
+  if(words.length)arr=arr.filter(c=>{const s=[c.client,c.office,c.cm,c.content,c.memo,(c.types||[]).join(' ')].join(' ').toLowerCase();return words.every(w=>s.includes(w))});
+  const key=c=>filter==='contracted'?(c.cDate||c.date):c.date;
+  arr.sort((a,b)=>filter==='active'?(a.date.localeCompare(b.date)||a.id.localeCompare(b.id)):(key(b).localeCompare(key(a))||b.id.localeCompare(a.id)));
+  const el=$('list');
+  if(!arr.length){el.innerHTML=`<div class="empty">${S.cases.length?(filter==='active'&&!words.length?'対応中の案件はありません':'該当する案件はありません'):'まだ案件がありません。<br>下の「+」から登録してください。'}</div>`;return}
+  let h='',last='';
+  arr.forEach(c=>{
+    if(filter!=='active'){const mm=ym(key(c));if(mm!==last){const n=arr.filter(x=>ym(key(x))===mm).length;h+=`<div class="daylabel">${mm.slice(0,4)}年${+mm.slice(5)}月${filter==='contracted'?' 契約':''} ・${n}件</div>`;last=mm}}
+    const age=c.status==='active'?diff(td,c.date):0;
+    h+=`<div class="card case ${c.status}">
+      ${c.status==='cancelled'?'':`<button class="kbtn ${c.status==='contracted'?'on':''}" onclick="toggleContract('${c.id}')"><i>✓</i>契約</button>`}
+      <div class="body" onclick="openForm('${c.id}')">
+        <div class="top"><span>受付 ${fmtD(c.date)}${c.status==='active'?` ・${age}日経過`:''}</span><span class="st ${c.status}">${ST[c.status]}</span></div>
+        <div class="name">${esc(c.client||'(利用者名なし)')}</div>
+        <div class="who">${esc(c.office||'居宅未設定')}${c.cm?` <span>/ ${esc(c.cm)} CM</span>`:''}</div>
+        ${c.content?`<div class="content">${esc(c.content)}</div>`:''}
+        <div class="tags">${(c.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${c.status==='contracted'?`<span class="tag k" style="color:var(--ok)">契約 ${fmtD(c.cDate)}</span>`:''}</div>
+      </div></div>`;
+  });
+  el.innerHTML=h;
+}
+function toggleContract(id){
+  const c=S.cases.find(x=>x.id===id);if(!c)return;snap();
+  if(c.status==='contracted'){c.status='active';c.cDate=''}else{c.status='contracted';c.cDate=today()}
+  save();
+  const btn=event&&event.currentTarget;if(btn)btn.classList.toggle('on',c.status==='contracted');
+  setTimeout(renderList,c.status==='contracted'?450:0);
+  toast(c.status==='contracted'?`${c.client||'案件'} を新規として計上しました`:'対応中に戻しました',true);
 }
 
-/* ---------- 利用者別 ---------- */
-function openClient(name){curClient=name;show('client')}
-$('clBack').onclick=()=>show(navView);
-$('clAdd').onclick=()=>openForm(null,{client:curClient});
-$('clRename').onclick=()=>{const n=prompt('利用者名',curClient);if(!n||!n.trim()||n.trim()===curClient)return;snap();S.tasks.forEach(t=>{if(t.client===curClient)t.client=n.trim()});curClient=n.trim();save();renderClient();toast('変更しました',true)};
-function renderClient(){
-  const arr=S.tasks.filter(t=>t.client===curClient);
-  const open=arr.filter(t=>!t.done).sort(sortTodo), done=arr.filter(t=>t.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
-  const li=lastInfo(curClient);
-  $('clName').textContent=curClient;
-  $('clSub').textContent=[li&&[li.office,li.cm&&li.cm+' CM'].filter(Boolean).join(' / '),`未完了 ${open.length} ・ 完了 ${done.length}`].filter(Boolean).join('  |  ');
-  $('clList').innerHTML=(open.length?section('未完了','blue',open,{noClient:true,memo:true}):'<div class="empty">未完了のタスクはありません</div>')+section('完了','',done,{noClient:true,memo:true});
-}
-
-/* ---------- 入力フォーム ---------- */
+/* ---------- 入力 ---------- */
 function fillOffices(sel){
-  $('fOffice').innerHTML='<option value="">-</option>'+S.offices.map(x=>`<option ${x.name===sel?'selected':''}>${esc(x.name)}</option>`).join('')+'<option value="__new">+ 居宅を追加</option>';
+  $('fOffice').innerHTML='<option value="">選択してください</option>'+S.offices.map(x=>`<option ${x.name===sel?'selected':''}>${esc(x.name)}</option>`).join('')+'<option value="__new">+ 新しい居宅を追加</option>';
   if(sel&&!office(sel))$('fOffice').insertAdjacentHTML('afterbegin',`<option selected>${esc(sel)}</option>`);
 }
 function fillCms(sel){
-  const of=office($('fOffice').value);const list=of?of.cms:[];
-  $('fCm').innerHTML='<option value="">-</option>'+list.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('')+(of?'<option value="__new">+ ケアマネを追加</option>':'');
+  const of=office($('fOffice').value),list=of?of.cms:[];
+  $('fCm').innerHTML='<option value="">選択してください</option>'+list.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('')+(of?'<option value="__new">+ 新しいケアマネを追加</option>':'');
   if(sel&&!list.includes(sel))$('fCm').insertAdjacentHTML('afterbegin',`<option selected>${esc(sel)}</option>`);
   $('addCmBox').style.display='none';
 }
@@ -480,135 +347,104 @@ $('fOffice').onchange=()=>{if($('fOffice').value==='__new'){$('addOfficeBox').st
 $('fCm').onchange=()=>{if($('fCm').value==='__new'){$('addCmBox').style.display='flex';$('fCm').value='';$('newCm').focus()}};
 $('addOfficeBtn').onclick=()=>{const n=$('newOffice').value.trim();if(!n)return;if(!office(n))S.offices.push({name:n,cms:[]});save();fillOffices(n);fillCms('');$('newOffice').value='';$('addOfficeBox').style.display='none'};
 $('addCmBtn').onclick=()=>{const of=office($('fOffice').value),n=$('newCm').value.trim();if(!of||!n)return;if(!of.cms.includes(n))of.cms.push(n);save();fillCms(n);$('newCm').value=''};
-$('fClient').onchange=()=>{const c=$('fClient').value.trim();if(!c||$('fOffice').value)return;const li=lastInfo(c);if(li){fillOffices(li.office);fillCms(li.cm)}};
-function renderKinds(){
-  $('fKinds').innerHTML=S.kinds.map(k=>`<button type="button" class="chip ${fKind===k?'on':''}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
-  $('fKinds').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{fKind=fKind===b.dataset.k?'':b.dataset.k;renderKinds();updTpl()});
+function renderTypes(){
+  $('fTypes').innerHTML=S.types.map(t=>`<button type="button" class="chip ${selTypes.includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+  $('fTypes').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const t=b.dataset.t;selTypes=selTypes.includes(t)?selTypes.filter(x=>x!==t):[...selTypes,t];b.classList.toggle('on')});
 }
-function updTpl(){
-  const on=!editId&&fKind==='新規'&&S.tpl.length;
-  $('tplBox').style.display=on?'':'none';
-  if(on){const base=$('fDue').value||today();$('tplPreview').innerHTML=S.tpl.map(x=>`<li>${esc(x.t)} … ${fmtD(addDays(base,x.d))}</li>`).join('')}
+function setStatus(s){
+  fStatus=s;document.querySelectorAll('#fStatus button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  $('cDateBox').style.display=s==='contracted'?'':'none';
+  if(s==='contracted'&&!$('fCDate').value)$('fCDate').value=today();
 }
-$('fDue').onchange=()=>{markDueChip();updTpl()};
-document.querySelectorAll('#dueQuick .chip').forEach(b=>b.onclick=()=>{const d=b.dataset.d;$('fDue').value=d==='none'?'':addDays(today(),+d);markDueChip();updTpl()});
-function markDueChip(){const v=$('fDue').value;document.querySelectorAll('#dueQuick .chip').forEach(b=>{const d=b.dataset.d;b.classList.toggle('on',d==='none'?!v:v===addDays(today(),+d))})}
-
-function openForm(id,pre={}){
-  if(curView!=='form')formReturn=curView;
-  editId=id;const t=id?S.tasks.find(x=>x.id===id):null;
-  $('fTitle').value=t?.title||'';
-  $('fDue').value=t?(t.due||''):(pre.due||today());
-  $('fClient').value=t?.client||pre.client||'';
-  $('clientList').innerHTML=clients().map(c=>`<option value="${esc(c)}">`).join('');
-  fKind=t?.kind||'';renderKinds();
-  let of=t?.office||'',cm=t?.cm||'';
-  if(!t&&pre.client){const li=lastInfo(pre.client);if(li){of=li.office;cm=li.cm}}
-  fillOffices(of);fillCms(cm);$('addOfficeBox').style.display='none';
-  $('fRepeat').value=t?.repeat||'';$('fMemo').value=t?.memo||'';$('fTpl').checked=false;
-  $('saveBtn').textContent=t?'保存する':'追加する';$('delBtn').style.display=t?'':'none';
-  markDueChip();show('form');updTpl();
+document.querySelectorAll('#fStatus button').forEach(b=>b.onclick=()=>setStatus(b.dataset.s));
+function openForm(id){
+  editId=id;const c=id?S.cases.find(x=>x.id===id):null;
+  $('fDate').value=c?c.date:today();
+  fillOffices(c?.office||'');fillCms(c?.cm||'');$('addOfficeBox').style.display='none';
+  $('fClient').value=c?.client||'';
+  selTypes=c?[...(c.types||[])]:[];renderTypes();
+  $('fContent').value=c?.content||'';$('fMemo').value=c?.memo||'';
+  $('fCDate').value=c?.cDate||'';setStatus(c?.status||'active');
+  $('saveBtn').textContent=c?'保存する':'登録する';$('delBtn').style.display=c?'':'none';
+  show('form');
 }
-function closeForm(){editId=null;show(formReturn==='client'&&curClient?'client':navView)}
 $('saveBtn').onclick=()=>{
-  const title=$('fTitle').value.trim();if(!title){alert('タスク内容を入力してください');$('fTitle').focus();return}
+  const off=$('fOffice').value;
+  if(!off||off==='__new'){alert('居宅を選択してください');return}
+  if(!$('fDate').value){alert('受付日を入力してください');return}
   snap();
-  const of=$('fOffice').value==='__new'?'':$('fOffice').value, cm=$('fCm').value==='__new'?'':$('fCm').value;
-  const data={title,due:$('fDue').value,client:$('fClient').value.trim(),office:of,cm,kind:fKind,repeat:$('fRepeat').value,memo:$('fMemo').value.trim()};
-  if(data.repeat&&!data.due)data.due=today();
-  if(editId){Object.assign(S.tasks.find(x=>x.id===editId),data);toast('保存しました',true)}
-  else{
-    const gid=uid();let n=1;
-    S.tasks.push({id:uid(),...data,done:false,doneAt:'',created:today(),gid});
-    if(fKind==='新規'&&$('fTpl').checked){const base=data.due||today();
-      S.tpl.forEach(x=>{if(x.t===title)return;S.tasks.push({id:uid(),...data,title:x.t,due:addDays(base,x.d),repeat:'',memo:'',done:false,doneAt:'',created:today(),gid,tplChild:true});n++})}
-    toast(n>1?`${n}件のタスクを追加しました`:'追加しました',true);
-  }
-  save();closeForm();
+  const data={date:$('fDate').value,office:off,cm:$('fCm').value==='__new'?'':$('fCm').value,client:$('fClient').value.trim(),types:selTypes,
+    content:$('fContent').value.trim(),memo:$('fMemo').value.trim(),status:fStatus,cDate:fStatus==='contracted'?($('fCDate').value||today()):''};
+  if(editId){Object.assign(S.cases.find(x=>x.id===editId),data);toast('保存しました',true)}
+  else{S.cases.push({id:uid(),...data});toast('登録しました',true)}
+  save();editId=null;show('list');setFilter(data.status);
 };
-$('cancelBtn').onclick=closeForm;
-$('delBtn').onclick=()=>{if(!editId||!confirm('このタスクを削除しますか?'))return;snap();S.tasks=S.tasks.filter(x=>x.id!==editId);save();closeForm();toast('削除しました',true)};
+$('cancelBtn').onclick=()=>{editId=null;show('list')};
+$('delBtn').onclick=()=>{if(!editId||!confirm('この案件を削除しますか?'))return;snap();S.cases=S.cases.filter(x=>x.id!==editId);save();editId=null;show('list');toast('削除しました',true)};
 
-/* ---------- カレンダー ---------- */
-$('cPrev').onclick=()=>{calMonth=addMonths(calMonth+'-01',-1).slice(0,7);renderCal()};
-$('cNext').onclick=()=>{calMonth=addMonths(calMonth+'-01',1).slice(0,7);renderCal()};
-function selDay(d){calSel=d;renderCal()}
-function renderCal(){
-  const td=today();calMonth=calMonth||td.slice(0,7);calSel=calSel||td;
-  const [y,m]=calMonth.split('-').map(Number);
-  $('cLabel').textContent=`${y}年${m}月`;
-  const first=new Date(y,m-1,1).getDay(), days=new Date(y,m,0).getDate();
-  let h='日月火水木金土'.split('').map(w=>`<div class="wd">${w}</div>`).join('');
-  for(let i=0;i<first;i++)h+='<div class="d out"></div>';
-  for(let d=1;d<=days;d++){
-    const s=`${calMonth}-${String(d).padStart(2,'0')}`;
-    const ts=S.tasks.filter(t=>t.due===s), open=ts.filter(t=>!t.done).length;
-    const c=ts.length?`<span class="c ${open?(s<td?'red':''):'g'}">${open||'✓'}</span>`:'';
-    h+=`<button class="d ${s===td?'today':''} ${s===calSel?'sel':''}" onclick="selDay('${s}')">${d}${c}</button>`;
-  }
-  $('cal').innerHTML=h;
-  const list=S.tasks.filter(t=>t.due===calSel).sort((a,b)=>a.done-b.done||sortTodo(a,b));
-  $('calDayLabel').innerHTML=`${fmtD(calSel)} のタスク <button class="linkbtn" onclick="openForm(null,{due:'${calSel}'})">+ この日に追加</button>`;
-  $('calList').innerHTML=list.length?`<div class="list">${list.map(t=>taskHTML(t,{noDue:true,memo:true})).join('')}</div>`:'<div class="empty">タスクはありません</div>';
-}
-
-/* ---------- 集計・設定 ---------- */
-document.querySelectorAll('#moreSeg button').forEach(b=>b.onclick=()=>{moreTab=b.dataset.m;document.querySelectorAll('#moreSeg button').forEach(x=>x.classList.toggle('on',x===b));$('title').textContent=moreTab==='stats'?'集計':'設定';renderMore()});
-$('mPrev').onclick=()=>{statMonth=addMonths(statMonth+'-01',-1).slice(0,7);renderStats()};
-$('mNext').onclick=()=>{statMonth=addMonths(statMonth+'-01',1).slice(0,7);renderStats()};
-function renderMore(){$('m-stats').style.display=moreTab==='stats'?'':'none';$('m-set').style.display=moreTab==='set'?'':'none';moreTab==='stats'?renderStats():renderSet()}
+/* ---------- 集計 ---------- */
+document.querySelectorAll('#rangeSeg button').forEach(b=>b.onclick=()=>{range=b.dataset.r;document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b));renderStats()});
+$('mPrev').onclick=()=>{statMonth=shiftM(statMonth,range==='year'?-12:-1);renderStats()};
+$('mNext').onclick=()=>{statMonth=shiftM(statMonth,range==='year'?12:1);renderStats()};
 function renderStats(){
-  statMonth=statMonth||today().slice(0,7);const [y,m]=statMonth.split('-');$('mLabel').textContent=`${y}年${+m}月`;
-  const seen=new Set();
-  const cases=S.tasks.filter(t=>t.kind==='新規'&&!t.tplChild&&(t.created||'').startsWith(statMonth)).filter(t=>{const k=t.gid||t.id;if(seen.has(k))return false;seen.add(k);return true});
-  const done=S.tasks.filter(t=>t.done&&(t.doneAt||'').startsWith(statMonth));
-  $('sNew').textContent=cases.length;$('sDone').textContent=done.length;$('sTodo').textContent=S.tasks.filter(t=>!t.done).length;
-  const byO={};cases.forEach(c=>{const k=c.office||'居宅未設定';(byO[k]=byO[k]||{n:0,cms:{}}).n++;const cm=c.cm||'CM未設定';byO[k].cms[cm]=(byO[k].cms[cm]||0)+1});
-  const os=Object.entries(byO).sort((a,b)=>b[1].n-a[1].n),mx=os[0]?.[1].n||1;
-  $('byOffice').innerHTML=os.length?os.map(([k,v])=>`<div class="bar-row"><div class="bar-head"><span>${esc(k)}</span><span>${v.n}件</span></div><div class="bar"><i style="width:${v.n/mx*100}%"></i></div><div class="cm-sub">${Object.entries(v.cms).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${esc(c)} ${n}`).join(' ・ ')}</div></div>`).join(''):'<div class="note" style="padding:10px 0">この月の新規案件はありません</div>';
-  const byK={};done.forEach(t=>{const k=t.kind||'未分類';byK[k]=(byK[k]||0)+1});
-  const ks=Object.entries(byK).sort((a,b)=>b[1]-a[1]),mk=ks[0]?.[1]||1;
-  $('byKind').innerHTML=ks.length?ks.map(([k,n])=>`<div class="bar-row"><div class="bar-head"><span>${esc(k)}</span><span>${n}件</span></div><div class="bar"><i style="width:${n/mk*100}%;background:var(--ok)"></i></div></div>`).join(''):'<div class="note" style="padding:10px 0">この月の完了タスクはありません</div>';
+  statMonth=statMonth||ym(today());const y=statMonth.slice(0,4);
+  const inP=d=>d&&(range==='year'?d.startsWith(y):ym(d)===statMonth);
+  $('mLabel').textContent=range==='year'?`${y}年`:`${y}年${+statMonth.slice(5)}月`;
+  const news=S.cases.filter(c=>c.status==='contracted'&&inP(c.cDate));
+  const acts=S.cases.filter(c=>c.status==='active');
+  const recv=S.cases.filter(c=>inP(c.date));
+  $('sNew').textContent=news.length;$('sAct').textContent=acts.length;$('sRecv').textContent=recv.length;
+  // 居宅・CM別
+  const O={};
+  const add=(c,k)=>{const o=c.office||'居宅未設定',m=c.cm||'CM未設定';O[o]=O[o]||{n:0,a:0,cms:{}};O[o][k]++;O[o].cms[m]=O[o].cms[m]||{n:0,a:0};O[o].cms[m][k]++};
+  news.forEach(c=>add(c,'n'));acts.forEach(c=>add(c,'a'));
+  const os=Object.entries(O).sort((a,b)=>b[1].n-a[1].n||b[1].a-a[1].a);
+  $('byOffice').innerHTML=os.length?`<table class="otbl"><tr><th>居宅 / ケアマネ</th><th>新規</th><th>対応中</th></tr>${os.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n-new">${v.n}</td><td class="n-act">${v.a}</td></tr>${Object.entries(v.cms).sort((a,b)=>b[1].n-a[1].n||b[1].a-a[1].a).map(([cm,x])=>`<tr class="cm"><td>${esc(cm)}</td><td>${x.n}</td><td>${x.a}</td></tr>`).join('')}`).join('')}<tr class="tot"><td>合計</td><td class="n-new">${news.length}</td><td class="n-act">${acts.length}</td></tr></table>`:'<div class="note" style="padding:10px 0">データがありません</div>';
+  // 月別推移(年間表示時)
+  $('trendCard').style.display=range==='year'?'':'none';
+  if(range==='year'){
+    const cnt=Array.from({length:12},(_,i)=>S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===`${y}-${String(i+1).padStart(2,'0')}`).length);
+    const mx=Math.max(1,...cnt);
+    $('trend').innerHTML=`<div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px">${cnt.map((n,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px"><span style="font-size:11px;font-weight:700;color:var(--ok)">${n||''}</span><div style="width:100%;max-width:22px;height:${n/mx*88}%;min-height:${n?4:0}px;background:var(--ok);border-radius:5px 5px 2px 2px"></div><span style="font-size:10.5px;color:var(--sub)">${i+1}</span></div>`).join('')}</div>`;
+  }
 }
+
+/* ---------- 設定 ---------- */
 function renderSet(){
-  tplDraft=tplDraft||S.tpl.map(x=>({...x}));
-  $('tplEdit').innerHTML=tplDraft.map((x,i)=>`<div class="tplrow"><input class="f" value="${esc(x.t)}" oninput="tplDraft[${i}].t=this.value"><input class="f days" type="number" inputmode="numeric" value="${x.d}" oninput="tplDraft[${i}].d=+this.value||0"><span>日後</span><button class="linkbtn red" onclick="tplDraft.splice(${i},1);renderSet()">✕</button></div>`).join('');
-  const cnt={};S.tasks.forEach(t=>{if(t.office)cnt[t.office]=(cnt[t.office]||0)+1});
+  $('subtitle').textContent=`居宅 ${S.offices.length}件`;
+  const cnt={};S.cases.forEach(c=>cnt[c.office]=(cnt[c.office]||0)+1);
   $('officeList').innerHTML=S.offices.map((o,i)=>`<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
     <div class="office-head"><b>${esc(o.name)} <span style="font-size:12px;color:var(--sub)">${cnt[o.name]||0}件</span></b>
     <span><button class="linkbtn" onclick="moveOffice(${i})">↑</button><button class="linkbtn" onclick="renameOffice(${i})">変更</button><button class="linkbtn red" onclick="delOffice(${i})">削除</button></span></div>
-    <div class="cmchips">${o.cms.map((c,j)=>`<span class="cmchip" onclick="renameCm(${i},${j})">${esc(c)}<button onclick="event.stopPropagation();delCm(${i},${j})">✕</button></span>`).join('')}<button class="linkbtn" onclick="addCm(${i})">+ ケアマネ</button></div></div>`).join('')||'<div class="note" style="margin-top:8px">タスク追加時にも登録できます</div>';
-  $('kindList').innerHTML=S.kinds.map((k,i)=>`<span class="cmchip">${esc(k)}<button onclick="delKind(${i})">✕</button></span>`).join('');
+    <div class="cmchips">${o.cms.map((c,j)=>`<span class="cmchip" onclick="renameCm(${i},${j})">${esc(c)}<button onclick="event.stopPropagation();delCm(${i},${j})">✕</button></span>`).join('')}<button class="linkbtn" onclick="addCm(${i})">+ ケアマネ</button></div></div>`).join('')||'<div class="note" style="margin-top:8px">案件登録時にも追加できます</div>';
+  $('typeList').innerHTML=S.types.map((t,i)=>`<span class="cmchip">${esc(t)}<button onclick="delType(${i})">✕</button></span>`).join('');
   $('lastBackup').textContent=S.lastBackup?`最終バックアップ:${S.lastBackup.slice(0,10)}`:'まだバックアップしていません';
 }
-$('tplAddRow').onclick=()=>{tplDraft.push({t:'',d:(tplDraft.at(-1)?.d||0)+1});renderSet()};
-$('tplSave').onclick=()=>{S.tpl=tplDraft.filter(x=>x.t.trim()).map(x=>({t:x.t.trim(),d:x.d}));tplDraft=null;save();renderSet();toast('テンプレートを保存しました')};
 $('setAddOffice').onclick=()=>{const n=$('setNewOffice').value.trim();if(!n)return;if(office(n)){alert('同じ名前の居宅があります');return}S.offices.push({name:n,cms:[]});save();$('setNewOffice').value='';renderSet()};
 function moveOffice(i){if(!i)return;[S.offices[i-1],S.offices[i]]=[S.offices[i],S.offices[i-1]];save();renderSet()}
-function renameOffice(i){const o=S.offices[i],n=prompt('居宅名',o.name);if(!n||!n.trim()||n.trim()===o.name)return;if(office(n.trim())){alert('同じ名前の居宅があります');return}snap();S.tasks.forEach(t=>{if(t.office===o.name)t.office=n.trim()});o.name=n.trim();save();renderSet();toast('変更しました',true)}
-function delOffice(i){if(!confirm(`「${S.offices[i].name}」を削除しますか?(タスクは残ります)`))return;snap();S.offices.splice(i,1);save();renderSet();toast('削除しました',true)}
+function renameOffice(i){const o=S.offices[i],n=prompt('居宅名',o.name);if(!n||!n.trim()||n.trim()===o.name)return;if(office(n.trim())){alert('同じ名前の居宅があります');return}snap();S.cases.forEach(c=>{if(c.office===o.name)c.office=n.trim()});o.name=n.trim();save();renderSet();toast('変更しました',true)}
+function delOffice(i){if(!confirm(`「${S.offices[i].name}」を削除しますか?(案件は残ります)`))return;snap();S.offices.splice(i,1);save();renderSet();toast('削除しました',true)}
 function addCm(i){const n=prompt('ケアマネ名');if(!n||!n.trim())return;if(!S.offices[i].cms.includes(n.trim()))S.offices[i].cms.push(n.trim());save();renderSet()}
-function renameCm(i,j){const o=S.offices[i],old=o.cms[j],n=prompt('ケアマネ名',old);if(!n||!n.trim()||n.trim()===old)return;snap();S.tasks.forEach(t=>{if(t.office===o.name&&t.cm===old)t.cm=n.trim()});o.cms[j]=n.trim();save();renderSet();toast('変更しました',true)}
-function delCm(i,j){if(!confirm(`「${S.offices[i].cms[j]}」を削除しますか?(タスクは残ります)`))return;snap();S.offices[i].cms.splice(j,1);save();renderSet();toast('削除しました',true)}
-$('addKind').onclick=()=>{const n=$('newKind').value.trim();if(!n||S.kinds.includes(n))return;S.kinds.push(n);save();$('newKind').value='';renderSet()};
-function delKind(i){const k=S.kinds[i];if(!confirm(k==='新規'?'「新規」を削除するとテンプレートと新規集計が使えなくなります。削除しますか?':`「${k}」を削除しますか?`))return;snap();S.kinds.splice(i,1);save();renderSet();toast('削除しました',true)}
+function renameCm(i,j){const o=S.offices[i],old=o.cms[j],n=prompt('ケアマネ名',old);if(!n||!n.trim()||n.trim()===old)return;snap();S.cases.forEach(c=>{if(c.office===o.name&&c.cm===old)c.cm=n.trim()});o.cms[j]=n.trim();save();renderSet();toast('変更しました',true)}
+function delCm(i,j){if(!confirm(`「${S.offices[i].cms[j]}」を削除しますか?(案件は残ります)`))return;snap();S.offices[i].cms.splice(j,1);save();renderSet();toast('削除しました',true)}
+$('addType').onclick=()=>{const n=$('newType').value.trim();if(!n||S.types.includes(n))return;S.types.push(n);save();$('newType').value='';renderSet()};
+function delType(i){if(!confirm(`「${S.types[i]}」を削除しますか?`))return;snap();S.types.splice(i,1);save();renderSet();toast('削除しました',true)}
 
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function exportJson(){S.lastBackup=new Date().toISOString();save();download(`anken_backup_${today()}.json`,JSON.stringify(S,null,1),'application/json');refresh();toast('バックアップを保存しました')}
 $('expJson').onclick=exportJson;
 $('impJsonBtn').onclick=()=>$('impJson').click();
 $('impJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
-  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.tasks))throw 0;if(!confirm(`${d.tasks.length}件のタスクで現在のデータを置き換えますか?`))return;snap();S=d;S.kinds=S.kinds||DEF_KINDS.slice();S.tpl=S.tpl||DEF_TPL.map(x=>({...x}));S.offices=S.offices||[];tplDraft=null;save();refresh();toast('復元しました',true)}catch(err){alert('バックアップファイルを読み込めませんでした')}};
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.cases)||(d.cases[0]&&!d.cases[0].status))throw 0;if(!confirm(`${d.cases.length}件の案件で現在のデータを置き換えますか?`))return;snap();S=d;S.types=S.types||DEF_TYPES.slice();S.offices=S.offices||[];save();refresh();toast('復元しました',true)}catch(err){alert('このアプリのバックアップファイルではありません')}};
   r.readAsText(f);e.target.value=''};
 $('expCsv').onclick=()=>{
-  const h=['期日','タスク','利用者','種類','居宅','ケアマネ','繰り返し','メモ','状態','完了日','登録日'];
+  const h=['受付日','居宅','ケアマネ','利用者','依頼内容','品目・詳細','メモ','状態','契約日'];
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[...S.tasks].sort(sortTodo).map(t=>[t.due,t.title,t.client,t.kind,t.office,t.cm,repName[t.repeat]||'',t.memo,t.done?'完了':'未完了',t.doneAt,t.created].map(q).join(','));
+  const rows=[...S.cases].sort((a,b)=>a.date.localeCompare(b.date)).map(c=>[c.date,c.office,c.cm,c.client,(c.types||[]).join('・'),c.content,c.memo,ST[c.status],c.cDate].map(q).join(','));
   download(`anken_${today()}.csv`,'﻿'+[h.map(q).join(','),...rows].join('\r\n'),'text/csv');
 };
-
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-save();show('today');
+save();show('list');
 </script>
 </body>
 </html>
