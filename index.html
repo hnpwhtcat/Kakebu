@@ -183,7 +183,7 @@ nav button.pop svg{animation:popI .45s ease}
 button,.chip,.cd,.sgc{transition:transform .12s ease,background-color .2s,color .2s}button:active,.chip:active,.cd:active{transform:scale(.96)}
 .bar i,.br i{transition:width .5s cubic-bezier(.2,.8,.2,1)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+#app{will-change:transform;touch-action:pan-y}</style></head><body>
 <header><div class="hrow"><h1>가계부</h1><input type="month" id="vm" aria-label="조회 월"><div id="vcw" class="seg vcw"><button data-c="JPY" onclick="setVC('JPY')">¥</button><button data-c="KRW" onclick="setVC('KRW')">₩</button></div><button id="ub" class="ghost" onclick="undo()" aria-label="되돌리기" title="되돌리기">↩</button></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -510,6 +510,21 @@ function confetti(){if(RM())return;const C=['#0a9be0','#ffb400','#1d9a72','#e045
 function animIn(key){const app=$('#app');if(key===LK||RM()){app.classList.remove('enter');return}LK=key;app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');
  [...app.children].forEach((el,i)=>el.style.setProperty('--i',Math.min(i,8)));app.querySelectorAll('.big,.big2').forEach(countUp);
  const nb=document.querySelector('nav button.on');nb&&nb.classList.add('pop');clearTimeout(app._t);app._t=setTimeout(()=>app.classList.remove('enter'),1200)}
+/* v14: swipe between tabs (iPhone-style) */
+(()=>{const app=$('#app');let sx=0,sy=0,st=0,dx=0,on=false,lock=null;
+ const skip=t=>!!(t.closest&&t.closest('.swr,.sc,.chartw,input,select,textarea,.cal,.fo'));
+ const reset=()=>{app.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s';app.style.transform='';app.style.opacity=''};
+ app.addEventListener('touchstart',e=>{if(e.touches.length!==1){on=false;return}const t=e.touches[0];if(t.clientX<22||t.clientX>innerWidth-22||skip(e.target)){on=false;return}on=true;lock=null;sx=t.clientX;sy=t.clientY;st=Date.now();dx=0;app.style.transition='none'},{passive:true});
+ app.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
+  if(lock===null){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;lock=Math.abs(dx)>Math.abs(dy)*1.4?'x':'y'}if(lock!=='x')return;e.preventDefault();
+  const i=TABS.findIndex(x=>x[0]===tab),edge=(dx>0&&i===0)||(dx<0&&i===TABS.length-1),m=edge?dx*.25:dx;app.style.transform=`translateX(${m}px)`;app.style.opacity=String(1-Math.min(.35,Math.abs(m)/innerWidth))},{passive:false});
+ app.addEventListener('touchend',()=>{if(!on||lock!=='x'){on=false;return}on=false;
+  const i=TABS.findIndex(x=>x[0]===tab),v=Math.abs(dx)/Math.max(1,Date.now()-st),j=i+(dx<0?1:-1),go=(Math.abs(dx)>innerWidth*.22||(v>.45&&Math.abs(dx)>40))&&j>=0&&j<TABS.length;
+  if(!go)return reset();if(RM()){app.style.transform='';app.style.opacity='';tab=TABS[j][0];render();scrollTo(0,0);return}
+  app.style.transition='transform .16s ease-in,opacity .16s';app.style.transform=`translateX(${dx<0?-innerWidth:innerWidth}px)`;app.style.opacity='0';
+  setTimeout(()=>{app.style.transition='none';app.style.transform=`translateX(${dx<0?innerWidth*.3:-innerWidth*.3}px)`;tab=TABS[j][0];render();scrollTo(0,0);void app.offsetWidth;
+   app.style.transition='transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s';app.style.transform='';app.style.opacity=''},150)});
+ app.addEventListener('touchcancel',()=>{if(on){on=false;reset()}})})();
 /* shell */
 const TABS=[['in','입력',vInW],['db','대시보드',vDb],['an','분석',vAnW],['as','자산',vAs],['bd','예산',vBd],['st','설정',vSt]];
 $('#vm').onchange=function(){if(this.value){S.vm=this.value;save();render()}};
