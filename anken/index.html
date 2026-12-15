@@ -523,7 +523,6 @@ $('updBtn').onclick=async()=>{
 async function checkUpdate(){try{const v=await latestVer();if(v&&v!==APP_VER){$('updBanner').style.display='flex'}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();checkUpdate()}});
 setTimeout(checkUpdate,1500);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 save();show('list');
 </script>
 </body>
