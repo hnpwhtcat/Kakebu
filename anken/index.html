@@ -94,6 +94,12 @@ textarea.f{min-height:76px;resize:vertical}
 .otbl td:first-child{text-align:left;font-weight:700}
 .otbl tr.cm td{font-weight:500;color:var(--sub);font-size:13px;padding-top:4px;padding-bottom:6px;border-bottom:0}
 .otbl tr.cm td:first-child{padding-left:14px}
+.otbl tr.orow{cursor:pointer}
+.otbl tr.orow td:first-child{color:var(--ink)}
+.otbl .arw{display:inline-block;width:16px;color:var(--pri);font-weight:800;transition:transform .2s}
+.otbl tr.orow.open .arw{transform:rotate(90deg)}
+.otbl tr.orow.open td{border-bottom-color:transparent}
+.otbl tr.cm td:first-child{padding-left:20px}
 .otbl tr.tot td{border-top:2px solid var(--line);border-bottom:0}
 .n-new{color:var(--ok)}.n-act{color:var(--warn)}
 .h3{font-weight:800;font-size:16px;margin-bottom:4px}
@@ -421,6 +427,8 @@ $('delBtn').onclick=()=>{if(!editId||!confirm('この案件を削除しますか
 document.querySelectorAll('#rangeSeg button').forEach(b=>b.onclick=()=>{range=b.dataset.r;document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b));renderStats()});
 $('mPrev').onclick=()=>{statMonth=shiftM(statMonth,range==='year'?-12:-1);renderStats()};
 $('mNext').onclick=()=>{statMonth=shiftM(statMonth,range==='year'?12:1);renderStats()};
+const openOffices=new Set();
+function toggleOffice(i){const r=document.querySelector(`.orow[onclick="toggleOffice(${i})"]`);const k=r.dataset.k;const op=!openOffices.has(k);op?openOffices.add(k):openOffices.delete(k);r.classList.toggle('open',op);document.querySelectorAll('.otbl .c'+i).forEach(e=>e.style.display=op?'':'none')}
 function renderStats(){
   statMonth=statMonth||ym(today());const y=statMonth.slice(0,4);
   const inP=d=>d&&(range==='year'?d.startsWith(y):ym(d)===statMonth);
@@ -434,7 +442,7 @@ function renderStats(){
   const add=(c,k)=>{const o=c.office||'居宅未設定',m=c.cm||'CM未設定';O[o]=O[o]||{n:0,a:0,cms:{}};O[o][k]++;O[o].cms[m]=O[o].cms[m]||{n:0,a:0};O[o].cms[m][k]++};
   news.forEach(c=>add(c,'n'));acts.forEach(c=>add(c,'a'));
   const os=Object.entries(O).sort((a,b)=>b[1].n-a[1].n||b[1].a-a[1].a);
-  $('byOffice').innerHTML=os.length?`<table class="otbl"><tr><th>居宅 / ケアマネ</th><th>新規</th><th>対応中</th></tr>${os.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n-new">${v.n}</td><td class="n-act">${v.a}</td></tr>${Object.entries(v.cms).sort((a,b)=>b[1].n-a[1].n||b[1].a-a[1].a).map(([cm,x])=>`<tr class="cm"><td>${esc(cm)}</td><td>${x.n}</td><td>${x.a}</td></tr>`).join('')}`).join('')}<tr class="tot"><td>合計</td><td class="n-new">${news.length}</td><td class="n-act">${acts.length}</td></tr></table>`:'<div class="note" style="padding:10px 0">データがありません</div>';
+  $('byOffice').innerHTML=os.length?`<table class="otbl"><tr><th>居宅<span style="font-weight:500"> (タップでケアマネ表示)</span></th><th>新規</th><th>対応中</th></tr>${os.map(([k,v],i)=>{const op=openOffices.has(k);return `<tr class="orow ${op?'open':''}" onclick="toggleOffice(${i})" data-k="${esc(k)}"><td><span class="arw">›</span>${esc(k)}</td><td class="n-new">${v.n}</td><td class="n-act">${v.a}</td></tr>${Object.entries(v.cms).sort((a,b)=>b[1].n-a[1].n||b[1].a-a[1].a).map(([cm,x])=>`<tr class="cm c${i}" style="${op?'':'display:none'}"><td>${esc(cm)}</td><td>${x.n}</td><td>${x.a}</td></tr>`).join('')}`}).join('')}<tr class="tot"><td>合計</td><td class="n-new">${news.length}</td><td class="n-act">${acts.length}</td></tr></table>`:'<div class="note" style="padding:10px 0">データがありません</div>';
   // 月別推移(年間表示時)
   $('trendCard').style.display=range==='year'?'':'none';
   if(range==='year'){
