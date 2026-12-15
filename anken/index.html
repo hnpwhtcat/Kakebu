@@ -133,7 +133,7 @@ nav .plus svg{width:28px;height:28px}
     </div>
     <div class="seg" id="filterSeg">
       <button data-f="active" class="on">対応中</button>
-      <button data-f="contracted">新規(契約)</button>
+      <button data-f="contracted">新規</button>
       <button data-f="cancelled">見送り</button>
       <button data-f="all">すべて</button>
     </div>
@@ -165,11 +165,11 @@ nav .plus svg{width:28px;height:28px}
       <label class="l">状態</label>
       <div class="stsel" id="fStatus">
         <button type="button" data-s="active">対応中</button>
-        <button type="button" data-s="contracted">契約 ✓</button>
+        <button type="button" data-s="contracted" id="fActBtn">契約 ✓</button>
         <button type="button" data-s="cancelled">見送り</button>
       </div>
       <div id="cDateBox" style="display:none">
-        <label class="l">契約日(この月の「新規」として計上)</label>
+        <label class="l" id="fCDateLbl">契約日(この月の「新規」として計上)</label>
         <input class="f" type="date" id="fCDate">
       </div>
     </div>
@@ -183,11 +183,11 @@ nav .plus svg{width:28px;height:28px}
     <div class="monthnav"><button id="mPrev">‹</button><b id="mLabel"></b><button id="mNext">›</button></div>
     <div class="seg" id="rangeSeg"><button data-r="month" class="on">月別</button><button data-r="year">年間</button></div>
     <div class="stat">
-      <div class="card"><b class="n-new" id="sNew">0</b><small>新規(契約)</small></div>
+      <div class="card"><b class="n-new" id="sNew">0</b><small>新規</small></div>
       <div class="card"><b class="n-act" id="sAct">0</b><small>対応中</small></div>
       <div class="card"><b id="sRecv">0</b><small>受付</small></div>
     </div>
-    <div class="note" style="margin:-2px 4px 10px">新規=契約日がこの期間の件数 / 対応中=現在対応中の件数(期間に関係なく) / 受付=受付日がこの期間の件数</div>
+    <div class="note" style="margin:-2px 4px 10px">新規=契約日(レンタル)・完了日(販売・住宅改修)がこの期間の件数 / 対応中=現在対応中の件数(期間に関係なく) / 受付=受付日がこの期間の件数</div>
     <div class="card"><div class="h3">居宅・ケアマネ別</div><div id="byOffice"></div></div>
     <div class="card" id="trendCard"><div class="h3">月別の新規件数</div><div id="trend"></div></div>
   </section>
@@ -230,8 +230,11 @@ nav .plus svg{width:28px;height:28px}
 
 <script>
 const KEY='anken_v3';
-const DEF_TYPES=['レンタル','購入','住宅改修','その他'];
-const ST={active:'対応中',contracted:'新規(契約)',cancelled:'見送り'};
+const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
+const ST={active:'対応中',contracted:'新規',cancelled:'見送り'};
+// レンタルを含む案件は「契約」、販売・住宅改修のみの案件は「完了」
+function actLabel(c){const t=(c&&c.types)||[];return t.length&&!t.includes('レンタル')?'完了':'契約'}
+function stLabel(c){return c.status==='contracted'?'新規('+actLabel(c)+')':ST[c.status]}
 const $=id=>document.getElementById(id);
 let S=load();
 let filter='active', editId=null, undoSnap=null, fStatus='active', selTypes=[], statMonth=null, range='month', curView='list';
@@ -262,6 +265,7 @@ function load(){
     }catch(e){}
   }
   d.cases=d.cases||[];d.offices=d.offices||[];d.types=d.types||DEF_TYPES.slice();
+  d.types=d.types.map(t=>t==='購入'?'販売':t);d.cases.forEach(c=>{c.types=(c.types||[]).map(t=>t==='購入'?'販売':t)});
   return d;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('保存に失敗しました:'+e.message)}}
@@ -298,7 +302,7 @@ function renderList(){
   const td=today(), m=ym(td);
   const act=S.cases.filter(c=>c.status==='active').length;
   const nw=S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===m).length;
-  $('cAct').textContent=act;$('cNew').textContent=nw;$('cNewLbl').textContent=`${+m.slice(5)}月の新規(契約)`;
+  $('cAct').textContent=act;$('cNew').textContent=nw;$('cNewLbl').textContent=`${+m.slice(5)}月の新規(契約・完了)`;
   $('subtitle').textContent=`${fmtD(td)}`;
   const days=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
   $('backupAlert').innerHTML=(S.cases.length&&(days===null||days>=14))?`<div class="alert"><span>${days===null?'まだバックアップがありません':`最後のバックアップから${days}日経過`}</span><button class="btn sm" onclick="exportJson()">保存</button></div>`:'';
@@ -311,16 +315,16 @@ function renderList(){
   if(!arr.length){el.innerHTML=`<div class="empty">${S.cases.length?(filter==='active'&&!words.length?'対応中の案件はありません':'該当する案件はありません'):'まだ案件がありません。<br>下の「+」から登録してください。'}</div>`;return}
   let h='',last='';
   arr.forEach(c=>{
-    if(filter!=='active'){const mm=ym(key(c));if(mm!==last){const n=arr.filter(x=>ym(key(x))===mm).length;h+=`<div class="daylabel">${mm.slice(0,4)}年${+mm.slice(5)}月${filter==='contracted'?' 契約':''} ・${n}件</div>`;last=mm}}
+    if(filter!=='active'){const mm=ym(key(c));if(mm!==last){const n=arr.filter(x=>ym(key(x))===mm).length;h+=`<div class="daylabel">${mm.slice(0,4)}年${+mm.slice(5)}月${filter==='contracted'?' 計上':''} ・${n}件</div>`;last=mm}}
     const age=c.status==='active'?diff(td,c.date):0;
     h+=`<div class="card case ${c.status}">
-      ${c.status==='cancelled'?'':`<button class="kbtn ${c.status==='contracted'?'on':''}" onclick="toggleContract('${c.id}')"><i>✓</i>契約</button>`}
+      ${c.status==='cancelled'?'':`<button class="kbtn ${c.status==='contracted'?'on':''}" onclick="toggleContract('${c.id}')"><i>✓</i>${actLabel(c)}</button>`}
       <div class="body" onclick="openForm('${c.id}')">
-        <div class="top"><span>受付 ${fmtD(c.date)}${c.status==='active'?` ・${age}日経過`:''}</span><span class="st ${c.status}">${ST[c.status]}</span></div>
+        <div class="top"><span>受付 ${fmtD(c.date)}${c.status==='active'?` ・${age}日経過`:''}</span><span class="st ${c.status}">${stLabel(c)}</span></div>
         <div class="name">${esc(c.client||'(利用者名なし)')}</div>
         <div class="who">${esc(c.office||'居宅未設定')}${c.cm?` <span>/ ${esc(c.cm)} CM</span>`:''}</div>
         ${c.content?`<div class="content">${esc(c.content)}</div>`:''}
-        <div class="tags">${(c.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${c.status==='contracted'?`<span class="tag k" style="color:var(--ok)">契約 ${fmtD(c.cDate)}</span>`:''}</div>
+        <div class="tags">${(c.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${c.status==='contracted'?`<span class="tag k" style="color:var(--ok)">${actLabel(c)} ${fmtD(c.cDate)}</span>`:''}</div>
       </div></div>`;
   });
   el.innerHTML=h;
@@ -331,7 +335,7 @@ function toggleContract(id){
   save();
   const btn=event&&event.currentTarget;if(btn)btn.classList.toggle('on',c.status==='contracted');
   setTimeout(renderList,c.status==='contracted'?450:0);
-  toast(c.status==='contracted'?`${c.client||'案件'} を新規として計上しました`:'対応中に戻しました',true);
+  toast(c.status==='contracted'?`${actLabel(c)}:${c.client||'案件'} を新規として計上しました`:'対応中に戻しました',true);
 }
 
 /* ---------- 入力 ---------- */
@@ -351,8 +355,10 @@ $('addOfficeBtn').onclick=()=>{const n=$('newOffice').value.trim();if(!n)return;
 $('addCmBtn').onclick=()=>{const of=office($('fOffice').value),n=$('newCm').value.trim();if(!of||!n)return;if(!of.cms.includes(n))of.cms.push(n);save();fillCms(n);$('newCm').value=''};
 function renderTypes(){
   $('fTypes').innerHTML=S.types.map(t=>`<button type="button" class="chip ${selTypes.includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
-  $('fTypes').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const t=b.dataset.t;selTypes=selTypes.includes(t)?selTypes.filter(x=>x!==t):[...selTypes,t];b.classList.toggle('on')});
+  $('fTypes').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const t=b.dataset.t;selTypes=selTypes.includes(t)?selTypes.filter(x=>x!==t):[...selTypes,t];b.classList.toggle('on');updAct()});
+  updAct();
 }
+function updAct(){const a=actLabel({types:selTypes});$('fActBtn').textContent=a+' ✓';$('fCDateLbl').textContent=a+'日(この月の「新規」として計上)'}
 function setStatus(s){
   fStatus=s;document.querySelectorAll('#fStatus button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
   $('cDateBox').style.display=s==='contracted'?'':'none';
@@ -440,9 +446,9 @@ $('impJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
   r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.cases)||(d.cases[0]&&!d.cases[0].status))throw 0;if(!confirm(`${d.cases.length}件の案件で現在のデータを置き換えますか?`))return;snap();S=d;S.types=S.types||DEF_TYPES.slice();S.offices=S.offices||[];save();refresh();toast('復元しました',true)}catch(err){alert('このアプリのバックアップファイルではありません')}};
   r.readAsText(f);e.target.value=''};
 $('expCsv').onclick=()=>{
-  const h=['受付日','居宅','ケアマネ','利用者','依頼内容','品目・詳細','メモ','状態','契約日'];
+  const h=['受付日','居宅','ケアマネ','利用者','依頼内容','品目・詳細','メモ','状態','契約・完了日'];
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[...S.cases].sort((a,b)=>a.date.localeCompare(b.date)).map(c=>[c.date,c.office,c.cm,c.client,(c.types||[]).join('・'),c.content,c.memo,ST[c.status],c.cDate].map(q).join(','));
+  const rows=[...S.cases].sort((a,b)=>a.date.localeCompare(b.date)).map(c=>[c.date,c.office,c.cm,c.client,(c.types||[]).join('・'),c.content,c.memo,stLabel(c),c.cDate].map(q).join(','));
   download(`anken_${today()}.csv`,'﻿'+[h.map(q).join(','),...rows].join('\r\n'),'text/csv');
 };
 $('mergeBtn').onclick=()=>$('mergeFile').click();
