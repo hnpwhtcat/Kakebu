@@ -192,7 +192,7 @@ nav .plus svg{width:28px;height:28px}
       <label class="l">区</label>
       <select class="f" id="fKu"></select>
       <div class="inline-add" id="addKuBox" style="display:none"><input class="f" id="newKu" placeholder="例:東海市、大治町"><button class="mini" id="addKuBtn">追加</button></div>
-      <label class="l">居宅介護支援事業所</label>
+      <label class="l">居宅介護支援事業所 <span style="font-weight:500">(未定なら空欄でOK)</span></label>
       <select class="f" id="fOffice"></select>
       <div class="inline-add" id="addOfficeBox" style="display:none"><input class="f" id="newOffice" placeholder="居宅名を入力"><button class="mini" id="addOfficeBtn">追加</button></div>
       <label class="l">ケアマネ</label>
@@ -290,7 +290,7 @@ nav .plus svg{width:28px;height:28px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const APP_VER='2026-12-15.9';
+const APP_VER='2026-12-16.1';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
@@ -463,8 +463,7 @@ function openForm(id){
   show('form');
 }
 $('saveBtn').onclick=()=>{
-  const off=$('fOffice').value;
-  if(!off||off==='__new'){alert('居宅を選択してください');return}
+  let off=$('fOffice').value;if(off==='__new')off='';
   if(!$('fDate').value){alert('受付日を入力してください');return}
   snap();
   const data={date:$('fDate').value,office:off,cm:$('fCm').value==='__new'?'':$('fCm').value,client:$('fClient').value.trim(),types:selTypes,
