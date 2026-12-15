@@ -112,6 +112,15 @@ textarea.f{min-height:76px;resize:vertical}
 .linkbtn{border:0;background:none;color:var(--pri);font-size:14px;font-weight:600;padding:6px 4px}
 .linkbtn.red{color:var(--danger)}
 .kusel{border:1px solid var(--line);border-radius:8px;background:#f6f8fb;font-size:13px;padding:4px 6px;color:var(--ink)}
+.ofc{border-top:1px solid var(--line);margin-top:6px}
+.ofc-h{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:12px 2px;text-align:left;font-size:16px;color:var(--ink);font-family:inherit}
+.ofc-h b{flex:1;min-width:0}
+.ofc-n{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.arw{display:inline-block;width:14px;color:var(--pri);font-weight:800;transition:transform .2s}
+.ofc.open .arw,.arw.rot{transform:rotate(90deg)}
+.ofc-b{background:#f7f9fc;border-radius:12px;padding:10px 12px;margin-bottom:10px;animation:fade .2s ease}
+.ofc-row{display:flex;align-items:center;gap:10px;padding:5px 0}
+.ofc-l{flex:0 0 62px;font-size:13px;color:var(--sub);font-weight:700}
 .kuhead{font-size:13px;font-weight:800;color:var(--pri);margin:16px 0 0}
 .alert{background:var(--warn-soft);color:#a3420a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .alert .btn{margin:0}
@@ -213,10 +222,12 @@ nav .plus svg{width:28px;height:28px}
       <div id="officeList"></div>
     </div>
     <div class="card">
-      <div class="h3">区・市町村</div>
-      <div class="note">使わない区は ✕ で削除できます。登録画面の「区」の選択肢に反映されます。</div>
+      <button class="ofc-h" style="padding:0" onclick="kuOpen=!kuOpen;renderSet()"><span class="arw" id="kuArw">›</span><b class="h3" style="margin:0">区・市町村</b><span class="ofc-n" id="kuSum"></span></button>
+      <div id="kuBody">
+      <div class="note" style="margin-top:6px">使わない区は ✕ で削除できます。登録画面の「区」の選択肢に反映されます。</div>
       <div class="cmchips" id="kuList"></div>
       <div class="inline-add"><input class="f" id="setKuIn" placeholder="区・市町村を追加(例:東海市)"><button class="mini" id="setKuAdd">追加</button></div>
+      </div>
     </div>
     <div class="card">
       <div class="h3">依頼内容の項目</div>
@@ -253,7 +264,7 @@ nav .plus svg{width:28px;height:28px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const APP_VER='2026-12-15.6';
+const APP_VER='2026-12-15.7';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
@@ -461,15 +472,22 @@ function renderStats(){
 }
 
 /* ---------- 設定 ---------- */
+const openSet=new Set();let kuOpen=false;
+function toggleSetOffice(n){openSet.has(n)?openSet.delete(n):openSet.add(n);renderSet()}
 function renderSet(){
   $('subtitle').textContent=`居宅 ${S.offices.length}件`;
   const cnt={};S.cases.forEach(c=>cnt[c.office]=(cnt[c.office]||0)+1);
   $('setNewKu').innerHTML='<option value="">区</option>'+S.kus.map(k=>`<option ${k===S.lastKu?'selected':''}>${esc(k)}</option>`).join('');
   const groups=[...S.kus.map(k=>[k,S.offices.map((o,i)=>[o,i]).filter(([o])=>o.ku===k)]),['区未設定',S.offices.map((o,i)=>[o,i]).filter(([o])=>!o.ku||!S.kus.includes(o.ku))]].filter(g=>g[1].length);
-  $('officeList').innerHTML=groups.map(([k,list])=>`<div class="kuhead">${esc(k)}</div>`+list.map(([o,i])=>`<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:8px">
-    <div class="office-head"><b>${esc(o.name)} <span style="font-size:12px;color:var(--sub)">${cnt[o.name]||0}件</span></b>
-    <span><select class="kusel" onchange="setOfficeKu(${i},this.value)"><option value="">区未設定</option>${S.kus.map(x=>`<option ${x===o.ku?'selected':''}>${esc(x)}</option>`).join('')}</select><button class="linkbtn" onclick="moveOffice(${i})">↑</button><button class="linkbtn" onclick="renameOffice(${i})">変更</button><button class="linkbtn red" onclick="delOffice(${i})">削除</button></span></div>
-    <div class="cmchips">${o.cms.map((c,j)=>`<span class="cmchip" onclick="renameCm(${i},${j})">${esc(c)}<button onclick="event.stopPropagation();delCm(${i},${j})">✕</button></span>`).join('')}<button class="linkbtn" onclick="addCm(${i})">+ ケアマネ</button></div></div>`).join('')).join('')||'<div class="note" style="margin-top:8px">案件登録時にも追加できます</div>';
+  $('officeList').innerHTML=groups.map(([k,list])=>`<div class="kuhead">${esc(k)} <span style="color:var(--sub);font-weight:600">${list.length}</span></div>`+list.map(([o,i])=>{const op=openSet.has(o.name);return `<div class="ofc ${op?'open':''}">
+    <button class="ofc-h" onclick="toggleSetOffice('${esc(o.name).replace(/'/g,"\\'")}')"><span class="arw">›</span><b>${esc(o.name)}</b><span class="ofc-n">CM ${o.cms.length}名 ・ ${cnt[o.name]||0}件</span></button>
+    ${op?`<div class="ofc-b">
+      <div class="ofc-row"><span class="ofc-l">区</span><select class="kusel" onchange="setOfficeKu(${i},this.value)"><option value="">区未設定</option>${S.kus.map(x=>`<option ${x===o.ku?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+      <div class="ofc-row" style="align-items:flex-start"><span class="ofc-l" style="padding-top:6px">ケアマネ</span><div class="cmchips" style="margin:0;flex:1">${o.cms.map((c,j)=>`<span class="cmchip" onclick="renameCm(${i},${j})">${esc(c)}<button onclick="event.stopPropagation();delCm(${i},${j})">✕</button></span>`).join('')}<button class="linkbtn" onclick="addCm(${i})">+ 追加</button></div></div>
+      <div class="ofc-row" style="justify-content:flex-end;gap:4px"><button class="linkbtn" onclick="moveOffice(${i})">↑ 上へ</button><button class="linkbtn" onclick="renameOffice(${i})">名前変更</button><button class="linkbtn red" onclick="delOffice(${i})">削除</button></div>
+    </div>`:''}</div>`}).join('')).join('')||'<div class="note" style="margin-top:8px">案件登録時にも追加できます</div>';
+  $('kuBody').style.display=kuOpen?'':'none';$('kuArw').classList.toggle('rot',kuOpen);
+  $('kuSum').textContent=`${S.kus.length}件`;
   $('kuList').innerHTML=S.kus.map((k,i)=>{const n=S.offices.filter(o=>o.ku===k).length;return `<span class="cmchip">${esc(k)}${n?`<small style="color:var(--sub)">${n}</small>`:''}<button onclick="delKu(${i})">✕</button></span>`}).join('')||'<span class="note">区がありません</span>';
   $('typeList').innerHTML=S.types.map((t,i)=>`<span class="cmchip">${esc(t)}<button onclick="delType(${i})">✕</button></span>`).join('');
   $('lastBackup').textContent=S.lastBackup?`最終バックアップ:${S.lastBackup.slice(0,10)}`:'まだバックアップしていません';
