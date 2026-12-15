@@ -208,7 +208,7 @@ tr.tap td:first-child::after,.rk.tap .rt span:first-child::after,.dr.tap>span:fi
 .shp .br{grid-template-columns:40px 1fr auto}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}@keyframes sheetDown{to{transform:translateY(100%)}}
 @keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
-</style></head><body>
+.lh{display:inline;margin-left:6px;font-size:11px;color:var(--mute)}.snp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.snp span{background:var(--soft);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--mute)}.snp b{color:var(--ink);font-weight:600;margin-left:3px}</style></head><body>
 <header><div class="hrow"><h1>가계부</h1><input type="month" id="vm" aria-label="조회 월"><div id="vcw" class="seg vcw"><button data-c="JPY" onclick="setVC('JPY')">¥</button><button data-c="KRW" onclick="setVC('KRW')">₩</button></div><button id="ub" class="ghost" onclick="undo()" aria-label="되돌리기" title="되돌리기">↩</button></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -242,13 +242,14 @@ function vIn(){
  return `<section class="card"><h2>${ed?'지출 수정':'지출 입력'}<small>${ed?'고친 뒤 수정 저장을 누르세요':'날짜는 오늘로 시작해요'}</small></h2><div class="grid">
  <label>날짜<input id="fd" type="date" value="${ed?ed.date:ld(new Date())}"></label>
  <label>큰항목<select id="fc">${ed&&![...S.reg,...S.irr].includes(ed.cat)?o(ed.cat):''}${S.reg.map(o).join('')}<optgroup label="비정기">${S.irr.map(o).join('')}</optgroup></select></label>
- <label class="w2">가게/내용<input id="fs" autocomplete="off" oninput="upS()" onfocus="upS()" onblur="setTimeout(()=>{SG=[];const g=$('#sg');g&&(g.innerHTML='')},250)" value="${esc(ed?ed.shop:'')}"><div id="sg" class="sg"></div></label><label class="w2">금액<div class="amt">${curSel(ed?ed.c:S.lc)}<input id="fa" type="text" inputmode="numeric" autocomplete="off" oninput="prevA()" value="${ed?(ed.ex||ed.amt):''}"><button type="button" class="plus" aria-label="더하기" onclick="plusA()">+</button></div><div id="ap" class="ap"></div></label><label class="w2">비고<input id="fn" value="${esc(ed?ed.note:'')}"></label>${fuSel(ed)}</div>
+ <label class="w2">가게 · 내용 · 금액<small class="lh">띄어쓰기로 구분</small><input id="fs" autocomplete="off" enterkeyhint="done" placeholder="예: Amazon ミルク 5000" oninput="upS()" onfocus="upS()" onblur="setTimeout(()=>{SG=[];const g=$('#sg');g&&(g.innerHTML='')},250)" value="${esc(ed?[ed.shop,ed.note].filter(Boolean).join(' '):'')}"><div id="sg" class="sg"></div><div id="snp" class="snp"></div></label><label class="w2">금액<div class="amt">${curSel(ed?ed.c:S.lc)}<input id="fa" type="text" inputmode="numeric" autocomplete="off" oninput="this.dataset.auto='';prevA();parseLine()" value="${ed?(ed.ex||ed.amt):''}"><button type="button" class="plus" aria-label="더하기" onclick="plusA()">+</button></div><div id="ap" class="ap"></div></label>${fuSel(ed)}</div>
  <button class="pri" onclick="addE()">${ed?'수정 저장':'추가'}</button>${ed?'<button style="width:100%;margin-top:8px" onclick="EID=null;render()">취소</button>':''}</section>
  ${calCard()}<section class="card"><h2>${q?'검색 결과':S.vm+' 지출 내역'}<small>${list.length}건 · ${sum}</small></h2><input id="q" type="search" enterkeyhint="search" placeholder="🔍 검색 · 쉼표로 여러 개 (フェルナ、カネスエ)" value="${esc(Q)}" onchange="setQ(this.value)" style="margin:0 0 8px">${list.length?'<div class="hint" style="margin:-4px 0 4px">← 왼쪽으로 밀면 삭제 버튼이 나와요</div>':''}${list.length?grp(list,e=>`<div class="swr${e.id===JUST?' new':''}"><button class="swd" onclick="delE(${e.id})">삭제</button><div class="swc it"><div class="m" onclick="editE(${e.id})"><b>${esc(e.shop||e.cat)}</b><span>${esc(e.cat)} <span class="tag">${S.reg.includes(e.cat)?'정기':'비정기'}</span>${e.fu&&fName(e.fu)?` <span class="tag">${esc(fName(e.fu))} 적립</span>`:''}${e.ex?' · '+esc(e.ex):''}${e.note?' · '+esc(e.note):''}</span></div><b>${fmc(e.amt,e.c)}</b></div></div>`):'<div class="empty">이 달의 지출이 아직 없어요. 위에서 첫 지출을 추가하세요.</div>'}</section>`}
 function addE(){const date=$('#fd').value,amt=calc($('#fa').value);
  if(!date)return flash('날짜를 입력하세요');if(!(amt>0))return flash($('#fa').value.trim()?'금액 형식을 확인하세요 (예: 500+300)':'금액을 입력하세요');
  const fu=($('#ffu')||{}).value||undefined,cur=($('#fcur')||{}).value||'JPY',fd=fu&&S.funds.find(f=>f.id===fu);if(fd&&(fd.c||'JPY')!==cur)return flash(`「${fd.n}」은 ${(fd.c||'JPY')==='KRW'?'원':'엔'} 적립이라 통화가 달라요`);
- snap();const o={date,cat:$('#fc').value,shop:$('#fs').value.trim(),amt,note:$('#fn').value.trim(),ex:exOf($('#fa').value),c:cur,fu},up=EID;const br=($('button.pri')||{getBoundingClientRect:()=>null}).getBoundingClientRect();if(EID){JUST=EID;Object.assign(S.entries.find(e=>e.id===EID)||{},o);EID=null}else{JUST=Date.now();S.entries.push({id:JUST,...o})}setTimeout(()=>{floatTxt('−'+fmc(amt,cur),br);JUST=null},30);S.ld=date;S.vm=mk(date);Q='';save();render();
+ const QP=parseQ($('#fs').value),QS=splitSN(($('#fa').dataset.auto==='1'&&QP.amt)?QP.rest:$('#fs').value);
+ snap();const o={date,cat:$('#fc').value,shop:QS[0],amt,note:QS[1],ex:exOf($('#fa').value),c:cur,fu},up=EID;const br=($('button.pri')||{getBoundingClientRect:()=>null}).getBoundingClientRect();if(EID){JUST=EID;Object.assign(S.entries.find(e=>e.id===EID)||{},o);EID=null}else{JUST=Date.now();S.entries.push({id:JUST,...o})}setTimeout(()=>{floatTxt('−'+fmc(amt,cur),br);JUST=null},30);S.ld=date;S.vm=mk(date);Q='';save();render();
  const w=(S.reg.includes(o.cat)?wv(o.c,()=>warnT(o.cat,entM(mk(date),e=>e.cat===o.cat&&!e.w,o.c),+(o.c==='KRW'?S.budgetK||{}:S.budget)[o.cat]||0)):'');flash(fd?`${fd.n} 적립에서 ${fmc(amt,cur)} 꺼냈어요 · 남은 적립 ${fmc(fBal(fd,mk(ld(new Date()))).bal,cur)}`:w||(up?'수정했어요':'추가했어요'))}
 function delE(id){snap();S.entries=S.entries.filter(e=>e.id!==id);save();render()}
 function vDb(){
@@ -349,12 +350,12 @@ function prevA(){const v=$('#fa').value,t=calc(v),p=$('#ap');if(p)p.textContent=
 /* v4: income, savings goal, salary trend, calendar, shop suggestions */
 let MODE='exp',IID=null,LV='list',SD=ld(new Date()),GE=false,SG=[];
 const cdSel=()=>mk(SD)===S.vm?SD:S.vm+'-01';
-function upS(){const el=$('#fs'),sg=$('#sg');if(!el||!sg)return;const v=el.value.trim().toLowerCase(),inc=MODE==='inc',m={};
+function upS(){const el=$('#fs'),sg=$('#sg');if(!el||!sg)return;parseLine();if(/\s/.test(el.value.replace(/\u3000/g,' ').trim())){SG=[];sg.innerHTML='';return}const v=el.value.trim().toLowerCase(),inc=MODE==='inc',m={};
  (inc?S.inc:S.entries).forEach(e=>{const n=inc?e.src:e.shop;if(!n)return;const o=m[n]||(m[n]={n,c:0,cat:e.cat,d:e.date});o.c++;if(e.date>=o.d){o.d=e.date;o.cat=e.cat}});
  SG=Object.values(m).filter(o=>!v||o.n.toLowerCase().includes(v)).sort((a,b)=>b.c-a.c||b.d.localeCompare(a.d)).slice(0,6);
  if(SG.length===1&&SG[0].n.toLowerCase()===v)SG=[];
  sg.innerHTML=SG.map((o,i)=>`<button type="button" class="sgc" onmousedown="event.preventDefault()" onclick="event.preventDefault();pickS(${i})">${esc(o.n)}</button>`).join('')}
-function pickS(i){const o=SG[i];if(!o)return;$('#fs').value=o.n;const c=$('#fc');if([...c.options].some(x=>x.value===o.cat))c.value=o.cat;SG=[];$('#sg').innerHTML='';$('#fa').focus()}
+function pickS(i){const o=SG[i];if(!o)return;$('#fs').value=o.n;const c=$('#fc');if([...c.options].some(x=>x.value===o.cat))c.value=o.cat;SG=[];$('#sg').innerHTML='';const fs=$('#fs');fs.value=o.n+' ';fs.focus();fs.setSelectionRange(fs.value.length,fs.value.length);parseLine()}
 
 
 let FO=false,CE=null;
@@ -573,10 +574,21 @@ function drawDet(){if(!DET)return;const{t,k,ms,c}=DET,inK=e=>t==='c'?e.cat===k:(
  let w=$('#sheet');if(!w){w=document.createElement('div');w.id='sheet';w.innerHTML='<div class="shb" onclick="closeDet()"></div><div class="shp"></div>';document.body.appendChild(w);document.body.style.overflow='hidden'}
  w.querySelector('.shp').innerHTML=body}
 /* v17: auto-update from GitHub Pages */
-const APPV=202612152020;
+const APPV=202612152035;
 async function chkUpd(){if(!/github\.io$/.test(location.hostname))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}),t=await r.text(),m=t.match(/const APPV=(\d+)/);if(!m)return;const nv=+m[1];
  let done='';try{done=sessionStorage.getItem('upd')||''}catch(e){}if(nv>APPV&&done!==String(nv)){try{sessionStorage.setItem('upd',nv)}catch(e){}save();location.replace(location.pathname+'?v='+nv)}}catch(e){}}
 setTimeout(chkUpd,1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
+/* v18: one-line entry "가게 내용 금액" */
+function splitSN(v){v=(v||'').replace(/　/g,' ').replace(/\s+/g,' ').trim();if(!v)return['',''];const lv=v.toLowerCase();
+ const k=[...new Set(S.entries.map(e=>e.shop).filter(Boolean))].sort((a,b)=>b.length-a.length).find(n=>{const ln=n.toLowerCase();return lv===ln||lv.startsWith(ln+' ')});
+ if(k)return[k,v.slice(k.length).trim()];const i=v.indexOf(' ');return i<0?[v,'']:[v.slice(0,i),v.slice(i+1).trim()]}
+function parseQ(raw){const v=(raw||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/　/g,' ').replace(/＋/g,'+').replace(/[−－]/g,'-').trim();
+ const m=v.match(/(?:^|\s)([¥₩]?\s*\d[\d,]*(?:\s*[+\-]\s*\d[\d,]*)*)\s*(円|엔|원)?$/);if(!m)return{amt:'',cur:null,rest:v};
+ const a=m[1],cur=/₩/.test(a)||m[2]==='원'?'KRW':/¥/.test(a)||m[2]==='円'||m[2]==='엔'?'JPY':null;return{amt:a.replace(/[¥₩\s,]/g,''),cur,rest:v.slice(0,m.index).trim()}}
+function parseLine(){const fs=$('#fs'),fa=$('#fa'),pv=$('#snp');if(!fs||!fa)return;const p=parseQ(fs.value);
+ if(p.amt){if(!fa.value||fa.dataset.auto==='1'){fa.value=p.amt;fa.dataset.auto='1';prevA()}}const fc=$('#fcur');if(fc){const want=p.amt&&p.cur?p.cur:(fc.dataset.auto?S.lc||'JPY':null);if(want&&want!==fc.value){fc.value=want;document.querySelectorAll('.cbn').forEach(b=>b.classList.toggle('on',b.dataset.c===want));prevA()}fc.dataset.auto=p.amt&&p.cur?'1':''}if(!p.amt&&fa.dataset.auto==='1'){fa.value='';fa.dataset.auto='';prevA()}
+ const useA=fa.dataset.auto==='1'&&p.amt,[sh,nt]=splitSN(useA?p.rest:fs.value),t=calc(fa.value);
+ if(pv)pv.innerHTML=fs.value.trim()?`<span>가게 <b>${esc(sh||'–')}</b></span><span>내용 <b>${esc(nt||'–')}</b></span><span>금액 <b>${t>0?fmc(t,($('#fcur')||{}).value):'–'}</b></span>`:''}
 /* shell */
 const TABS=[['in','입력',vInW],['db','대시보드',vDb],['an','분석',vAnW],['as','자산',vAs],['bd','예산',vBd],['st','설정',vSt]];
 $('#vm').onchange=function(){if(this.value){S.vm=this.value;save();render()}};
