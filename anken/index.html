@@ -121,6 +121,10 @@ textarea.f{min-height:76px;resize:vertical}
 .ofc-b{background:#f7f9fc;border-radius:12px;padding:10px 12px;margin-bottom:10px;animation:fade .2s ease}
 .ofc-row{display:flex;align-items:center;gap:10px;padding:5px 0}
 .ofc-l{flex:0 0 62px;font-size:13px;color:var(--sub);font-weight:700}
+.brk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.bk{border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:1px}
+.bk b{font-size:24px;line-height:1.1}.bk span{font-size:13px;font-weight:800}.bk small{font-size:10.5px;color:var(--sub)}
+.bk.rental{background:var(--pri-soft);color:var(--pri)}.bk.work{background:var(--warn-soft);color:var(--warn)}.bk.sale{background:var(--ok-soft);color:var(--ok)}
 .kuhead{font-size:13px;font-weight:800;color:var(--pri);margin:16px 0 0}
 .alert{background:var(--warn-soft);color:#a3420a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .alert .btn{margin:0}
@@ -209,6 +213,7 @@ nav .plus svg{width:28px;height:28px}
       <div class="card"><b id="sRecv">0</b><small>受付</small></div>
     </div>
     <div class="note" style="margin:-2px 4px 10px">新規=契約日(レンタル)・完了日(販売・住宅改修)がこの期間の件数 / 対応中=現在対応中の件数(期間に関係なく) / 受付=受付日がこの期間の件数</div>
+    <div class="card"><div class="h3">新規の内訳</div><div class="brk" id="brk"></div><div class="note" id="brkNote" style="margin-top:6px"></div></div>
     <div class="card"><div class="h3">居宅・ケアマネ別</div><div id="byOffice"></div></div>
     <div class="card" id="trendCard"><div class="h3">月別の新規件数</div><div id="trend"></div></div>
   </section>
@@ -264,13 +269,15 @@ nav .plus svg{width:28px;height:28px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const APP_VER='2026-12-15.7';
+const APP_VER='2026-12-15.8';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
 const ST={active:'対応中',contracted:'新規',cancelled:'見送り'};
 // レンタルを含む案件は「契約」、販売・住宅改修のみの案件は「完了」
 function actLabel(c){const t=(c&&c.types)||[];return t.length&&!t.includes('レンタル')?'完了':'契約'}
+// 新規の内訳区分
+function cat(c){const t=(c.types||[]);if(t.includes('レンタル'))return 'rental';const core=t.filter(x=>x!=='その他');if(core.length===1&&core[0]==='住宅改修')return 'work';if(core.length===1&&core[0]==='販売')return 'sale';return 'other'}
 function stLabel(c){return c.status==='contracted'?'新規('+actLabel(c)+')':ST[c.status]}
 const $=id=>document.getElementById(id);
 let S=load();
@@ -455,6 +462,9 @@ function renderStats(){
   const news=S.cases.filter(c=>c.status==='contracted'&&inP(c.cDate));
   const acts=S.cases.filter(c=>c.status==='active');
   const recv=S.cases.filter(c=>inP(c.date));
+  const B={rental:0,work:0,sale:0,other:0};news.forEach(c=>B[cat(c)]++);
+  $('brk').innerHTML=[['rental','レンタル','レンタル含む'],['work','工事','住宅改修のみ'],['sale','販売','販売のみ']].map(([k,l,d])=>`<div class="bk ${k}"><b>${B[k]}</b><span>${l}</span><small>${d}</small></div>`).join('');
+  $('brkNote').textContent=B.other?`※ その他・未分類 ${B.other}件(依頼内容が未選択、または販売+工事など)`:'';
   $('sNew').textContent=news.length;$('sAct').textContent=acts.length;$('sRecv').textContent=recv.length;
   // 居宅・CM別
   const O={};
