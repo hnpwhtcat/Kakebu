@@ -104,6 +104,8 @@ textarea.f{min-height:76px;resize:vertical}
 .cmchip button{border:0;background:#dde2ea;width:22px;height:22px;border-radius:50%;font-size:12px;color:#556;padding:0}
 .linkbtn{border:0;background:none;color:var(--pri);font-size:14px;font-weight:600;padding:6px 4px}
 .linkbtn.red{color:var(--danger)}
+.kusel{border:1px solid var(--line);border-radius:8px;background:#f6f8fb;font-size:13px;padding:4px 6px;color:var(--ink)}
+.kuhead{font-size:13px;font-weight:800;color:var(--pri);margin:16px 0 0}
 .alert{background:var(--warn-soft);color:#a3420a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .alert .btn{margin:0}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--safe-b))}
@@ -146,6 +148,9 @@ nav .plus svg{width:28px;height:28px}
     <div class="card">
       <label class="l">受付日</label>
       <input class="f" type="date" id="fDate">
+      <label class="l">区</label>
+      <select class="f" id="fKu"></select>
+      <div class="inline-add" id="addKuBox" style="display:none"><input class="f" id="newKu" placeholder="例:東海市、大治町"><button class="mini" id="addKuBtn">追加</button></div>
       <label class="l">居宅介護支援事業所</label>
       <select class="f" id="fOffice"></select>
       <div class="inline-add" id="addOfficeBox" style="display:none"><input class="f" id="newOffice" placeholder="居宅名を入力"><button class="mini" id="addOfficeBtn">追加</button></div>
@@ -197,7 +202,7 @@ nav .plus svg{width:28px;height:28px}
     <div class="card">
       <div class="h3">居宅・ケアマネ</div>
       <div class="note">名前を変更すると、登録済みの案件にも反映されます。</div>
-      <div class="inline-add"><input class="f" id="setNewOffice" placeholder="居宅名を追加"><button class="mini" id="setAddOffice">追加</button></div>
+      <div class="inline-add"><select class="f" id="setNewKu" style="flex:0 0 110px"></select><input class="f" id="setNewOffice" placeholder="居宅名を追加"><button class="mini" id="setAddOffice">追加</button></div>
       <div id="officeList"></div>
     </div>
     <div class="card">
@@ -230,6 +235,7 @@ nav .plus svg{width:28px;height:28px}
 
 <script>
 const KEY='anken_v3';
+const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
 const ST={active:'対応中',contracted:'新規',cancelled:'見送り'};
 // レンタルを含む案件は「契約」、販売・住宅改修のみの案件は「完了」
@@ -265,6 +271,7 @@ function load(){
     }catch(e){}
   }
   d.cases=d.cases||[];d.offices=d.offices||[];d.types=d.types||DEF_TYPES.slice();
+  d.kus=d.kus||DEF_KUS.slice();
   d.types=d.types.map(t=>t==='購入'?'販売':t);d.cases.forEach(c=>{c.types=(c.types||[]).map(t=>t==='購入'?'販売':t)});
   return d;
 }
@@ -322,7 +329,7 @@ function renderList(){
       <div class="body" onclick="openForm('${c.id}')">
         <div class="top"><span>受付 ${fmtD(c.date)}${c.status==='active'?` ・${age}日経過`:''}</span><span class="st ${c.status}">${stLabel(c)}</span></div>
         <div class="name">${esc(c.client||'(利用者名なし)')}</div>
-        <div class="who">${esc(c.office||'居宅未設定')}${c.cm?` <span>/ ${esc(c.cm)} CM</span>`:''}</div>
+        <div class="who">${office(c.office)?.ku?`<span>${esc(office(c.office).ku)}</span> `:''}${esc(c.office||'居宅未設定')}${c.cm?` <span>/ ${esc(c.cm)} CM</span>`:''}</div>
         ${c.content?`<div class="content">${esc(c.content)}</div>`:''}
         <div class="tags">${(c.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${c.status==='contracted'?`<span class="tag k" style="color:var(--ok)">${actLabel(c)} ${fmtD(c.cDate)}</span>`:''}</div>
       </div></div>`;
@@ -339,8 +346,19 @@ function toggleContract(id){
 }
 
 /* ---------- 入力 ---------- */
+function fillKus(sel){
+  const hasNone=S.offices.some(o=>!o.ku);
+  $('fKu').innerHTML='<option value="">すべての区</option>'+S.kus.map(k=>`<option ${k===sel?'selected':''}>${esc(k)}</option>`).join('')+(hasNone?`<option value="__none" ${sel==='__none'?'selected':''}>区未設定の居宅</option>`:'')+'<option value="__new">+ 区・市町村を追加</option>';
+  $('addKuBox').style.display='none';
+}
+function kuOffices(){const k=$('fKu').value;return S.offices.filter(o=>!k||k==='__new'||(k==='__none'?!o.ku:o.ku===k))}
+$('fKu').onchange=()=>{
+  if($('fKu').value==='__new'){$('addKuBox').style.display='flex';$('fKu').value='';$('newKu').focus()}else $('addKuBox').style.display='none';
+  const cur=$('fOffice').value,o=office(cur);fillOffices(o&&kuOffices().includes(o)?cur:'');fillCms(o&&kuOffices().includes(o)?$('fCm').value:'');
+};
+$('addKuBtn').onclick=()=>{const n=$('newKu').value.trim();if(!n)return;if(!S.kus.includes(n))S.kus.push(n);save();fillKus(n);$('newKu').value='';fillOffices('');fillCms('')};
 function fillOffices(sel){
-  $('fOffice').innerHTML='<option value="">選択してください</option>'+S.offices.map(x=>`<option ${x.name===sel?'selected':''}>${esc(x.name)}</option>`).join('')+'<option value="__new">+ 新しい居宅を追加</option>';
+  $('fOffice').innerHTML='<option value="">選択してください</option>'+kuOffices().map(x=>`<option ${x.name===sel?'selected':''}>${esc(x.name)}</option>`).join('')+'<option value="__new">+ 新しい居宅を追加</option>';
   if(sel&&!office(sel))$('fOffice').insertAdjacentHTML('afterbegin',`<option selected>${esc(sel)}</option>`);
 }
 function fillCms(sel){
@@ -351,7 +369,7 @@ function fillCms(sel){
 }
 $('fOffice').onchange=()=>{if($('fOffice').value==='__new'){$('addOfficeBox').style.display='flex';$('fOffice').value='';$('newOffice').focus()}else $('addOfficeBox').style.display='none';fillCms('')};
 $('fCm').onchange=()=>{if($('fCm').value==='__new'){$('addCmBox').style.display='flex';$('fCm').value='';$('newCm').focus()}};
-$('addOfficeBtn').onclick=()=>{const n=$('newOffice').value.trim();if(!n)return;if(!office(n))S.offices.push({name:n,cms:[]});save();fillOffices(n);fillCms('');$('newOffice').value='';$('addOfficeBox').style.display='none'};
+$('addOfficeBtn').onclick=()=>{const n=$('newOffice').value.trim();if(!n)return;const k=$('fKu').value;if(!office(n))S.offices.push({name:n,cms:[],ku:(k&&!k.startsWith('__'))?k:''});save();fillOffices(n);fillCms('');$('newOffice').value='';$('addOfficeBox').style.display='none'};
 $('addCmBtn').onclick=()=>{const of=office($('fOffice').value),n=$('newCm').value.trim();if(!of||!n)return;if(!of.cms.includes(n))of.cms.push(n);save();fillCms(n);$('newCm').value=''};
 function renderTypes(){
   $('fTypes').innerHTML=S.types.map(t=>`<button type="button" class="chip ${selTypes.includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
@@ -368,6 +386,8 @@ document.querySelectorAll('#fStatus button').forEach(b=>b.onclick=()=>setStatus(
 function openForm(id){
   editId=id;const c=id?S.cases.find(x=>x.id===id):null;
   $('fDate').value=c?c.date:today();
+  const co=c?office(c.office):null;
+  fillKus(c?(co?(co.ku||'__none'):''):(S.lastKu||''));
   fillOffices(c?.office||'');fillCms(c?.cm||'');$('addOfficeBox').style.display='none';
   $('fClient').value=c?.client||'';
   selTypes=c?[...(c.types||[])]:[];renderTypes();
@@ -383,6 +403,7 @@ $('saveBtn').onclick=()=>{
   snap();
   const data={date:$('fDate').value,office:off,cm:$('fCm').value==='__new'?'':$('fCm').value,client:$('fClient').value.trim(),types:selTypes,
     content:$('fContent').value.trim(),memo:$('fMemo').value.trim(),status:fStatus,cDate:fStatus==='contracted'?($('fCDate').value||today()):''};
+  const ku=office(off)?.ku;if(ku)S.lastKu=ku;
   if(editId){Object.assign(S.cases.find(x=>x.id===editId),data);toast('保存しました',true)}
   else{S.cases.push({id:uid(),...data});toast('登録しました',true)}
   save();editId=null;show('list');setFilter(data.status);
@@ -421,14 +442,17 @@ function renderStats(){
 function renderSet(){
   $('subtitle').textContent=`居宅 ${S.offices.length}件`;
   const cnt={};S.cases.forEach(c=>cnt[c.office]=(cnt[c.office]||0)+1);
-  $('officeList').innerHTML=S.offices.map((o,i)=>`<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
+  $('setNewKu').innerHTML='<option value="">区</option>'+S.kus.map(k=>`<option ${k===S.lastKu?'selected':''}>${esc(k)}</option>`).join('');
+  const groups=[...S.kus.map(k=>[k,S.offices.map((o,i)=>[o,i]).filter(([o])=>o.ku===k)]),['区未設定',S.offices.map((o,i)=>[o,i]).filter(([o])=>!o.ku||!S.kus.includes(o.ku))]].filter(g=>g[1].length);
+  $('officeList').innerHTML=groups.map(([k,list])=>`<div class="kuhead">${esc(k)}</div>`+list.map(([o,i])=>`<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:8px">
     <div class="office-head"><b>${esc(o.name)} <span style="font-size:12px;color:var(--sub)">${cnt[o.name]||0}件</span></b>
-    <span><button class="linkbtn" onclick="moveOffice(${i})">↑</button><button class="linkbtn" onclick="renameOffice(${i})">変更</button><button class="linkbtn red" onclick="delOffice(${i})">削除</button></span></div>
-    <div class="cmchips">${o.cms.map((c,j)=>`<span class="cmchip" onclick="renameCm(${i},${j})">${esc(c)}<button onclick="event.stopPropagation();delCm(${i},${j})">✕</button></span>`).join('')}<button class="linkbtn" onclick="addCm(${i})">+ ケアマネ</button></div></div>`).join('')||'<div class="note" style="margin-top:8px">案件登録時にも追加できます</div>';
+    <span><select class="kusel" onchange="setOfficeKu(${i},this.value)"><option value="">区未設定</option>${S.kus.map(x=>`<option ${x===o.ku?'selected':''}>${esc(x)}</option>`).join('')}</select><button class="linkbtn" onclick="moveOffice(${i})">↑</button><button class="linkbtn" onclick="renameOffice(${i})">変更</button><button class="linkbtn red" onclick="delOffice(${i})">削除</button></span></div>
+    <div class="cmchips">${o.cms.map((c,j)=>`<span class="cmchip" onclick="renameCm(${i},${j})">${esc(c)}<button onclick="event.stopPropagation();delCm(${i},${j})">✕</button></span>`).join('')}<button class="linkbtn" onclick="addCm(${i})">+ ケアマネ</button></div></div>`).join('')).join('')||'<div class="note" style="margin-top:8px">案件登録時にも追加できます</div>';
   $('typeList').innerHTML=S.types.map((t,i)=>`<span class="cmchip">${esc(t)}<button onclick="delType(${i})">✕</button></span>`).join('');
   $('lastBackup').textContent=S.lastBackup?`最終バックアップ:${S.lastBackup.slice(0,10)}`:'まだバックアップしていません';
 }
-$('setAddOffice').onclick=()=>{const n=$('setNewOffice').value.trim();if(!n)return;if(office(n)){alert('同じ名前の居宅があります');return}S.offices.push({name:n,cms:[]});save();$('setNewOffice').value='';renderSet()};
+function setOfficeKu(i,k){S.offices[i].ku=k;save();renderSet();toast(k?`${k}に設定しました`:'区を外しました')}
+$('setAddOffice').onclick=()=>{const n=$('setNewOffice').value.trim();if(!n)return;if(office(n)){alert('同じ名前の居宅があります');return}S.offices.push({name:n,cms:[],ku:$('setNewKu').value});save();$('setNewOffice').value='';renderSet()};
 function moveOffice(i){if(!i)return;[S.offices[i-1],S.offices[i]]=[S.offices[i],S.offices[i-1]];save();renderSet()}
 function renameOffice(i){const o=S.offices[i],n=prompt('居宅名',o.name);if(!n||!n.trim()||n.trim()===o.name)return;if(office(n.trim())){alert('同じ名前の居宅があります');return}snap();S.cases.forEach(c=>{if(c.office===o.name)c.office=n.trim()});o.name=n.trim();save();renderSet();toast('変更しました',true)}
 function delOffice(i){if(!confirm(`「${S.offices[i].name}」を削除しますか?(案件は残ります)`))return;snap();S.offices.splice(i,1);save();renderSet();toast('削除しました',true)}
