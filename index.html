@@ -193,7 +193,22 @@ header h1{font-size:22px}header input#vm{flex:0 1 136px;width:136px}.vcw button{
 .ht th:first-child,.ht td:first-child{position:sticky;left:0;background:var(--card);z-index:1}
 .ht td,.ht th{padding:6px 3px;font-size:12px}.hc{min-width:40px}
 .cmp td small{display:block;font-size:11px;opacity:.85}
-.ht small.av{display:block;font-size:10px;color:var(--mute);white-space:nowrap}.ht td:first-child{min-width:60px;white-space:nowrap;padding-right:6px}.ht td.hc{min-width:0;padding:7px 1px;font-size:11px;letter-spacing:-.3px}.ht{border-collapse:separate;border-spacing:2px}</style></head><body>
+.ht small.av{display:block;font-size:10px;color:var(--mute);white-space:nowrap}.ht td:first-child{min-width:60px;white-space:nowrap;padding-right:6px}.ht td.hc{min-width:0;padding:7px 1px;font-size:11px;letter-spacing:-.3px}.ht{border-collapse:separate;border-spacing:2px}
+/* v16 detail sheet */
+.tap{cursor:pointer}.tap:active{background:var(--soft)}
+tr.tap td:first-child::after,.rk.tap .rt span:first-child::after,.dr.tap>span:first-child::after{content:" ›";color:var(--mute);font-weight:400}
+#sheet{position:fixed;inset:0;z-index:40}
+.shb{position:absolute;inset:0;background:rgba(0,0,0,.35);animation:fadeIn .2s both}
+.shp{position:absolute;left:0;right:0;bottom:0;max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card);border-radius:16px 16px 0 0;padding:8px 18px calc(24px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(0,0,0,.18);animation:sheetUp .28s cubic-bezier(.2,.8,.2,1) both}
+.shp::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+#sheet.out .shp{animation:sheetDown .22s ease-in both}#sheet.out .shb{animation:fadeOut .22s both}
+.shd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}.shd b{font-size:20px;display:block}.shd span{font-size:12px;color:var(--mute)}
+.shx{border:0;background:var(--soft);border-radius:50%;width:34px;height:34px;padding:0;font-size:15px}
+.shp h3{font-size:14px;font-weight:600;margin:16px 0 6px;color:var(--ink)}.shp h3 small{font-weight:400;color:var(--mute);margin-left:6px;font-size:12px}
+.shp .br{grid-template-columns:40px 1fr auto}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}@keyframes sheetDown{to{transform:translateY(100%)}}
+@keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
+</style></head><body>
 <header><div class="hrow"><h1>가계부</h1><input type="month" id="vm" aria-label="조회 월"><div id="vcw" class="seg vcw"><button data-c="JPY" onclick="setVC('JPY')">¥</button><button data-c="KRW" onclick="setVC('KRW')">₩</button></div><button id="ub" class="ghost" onclick="undo()" aria-label="되돌리기" title="되돌리기">↩</button></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -238,7 +253,7 @@ function addE(){const date=$('#fd').value,amt=calc($('#fa').value);
 function delE(id){snap();S.entries=S.entries.filter(e=>e.id!==id);save();render()}
 function vDb(){
  const m=S.vm,t=tot(m),p=tot(addM(m,-1)),d=t.all-p.all,y=+m.slice(0,4);
- const cr=S.reg.map(c=>{const a=entM(m,e=>e.cat===c&&!e.w),b=entM(addM(m,-1),e=>e.cat===c&&!e.w);return`<tr><td>${esc(c)}</td><td>${yen(a)}</td><td>${yen(b)}</td><td class="${d2(a-b)}">${sg(a-b)}<small>${b?pct((a-b)/b):'–'}</small></td></tr>`}).join('');
+ const cr=S.reg.map(c=>{const a=entM(m,e=>e.cat===c&&!e.w),b=entM(addM(m,-1),e=>e.cat===c&&!e.w);return`<tr class="tap"${dA('c',c,[m])}><td>${esc(c)}</td><td>${yen(a)}</td><td>${yen(b)}</td><td class="${d2(a-b)}">${sg(a-b)}<small>${b?pct((a-b)/b):'–'}</small></td></tr>`}).join('');
  return `${heroes(m)}
  ${bdMini(m)}${fixCard(m)}<section class="card"><h2>카테고리별 비교<small>정기 변동비</small></h2><div class="sc"><table class="cmp"><tr><th>항목</th><th>이번달</th><th>지난달</th><th>차이</th></tr>${cr}</table></div></section>`}
 const warnT=(c,a,b)=>!b?'':a>=b?`${c} 예산을 ${Math.round(a-b).toLocaleString()}${VC==='KRW'?'원':'엔'} 초과했습니다!`:a/b>=.8?`${c} 예산 ${Math.round(a/b*100)}% 소진`:'';
@@ -319,7 +334,7 @@ function vYr(){const y=+S.vm.slice(0,4),cm=mk(today),fm=[...S.entries.map(e=>mk(
  let ta=0,tb=0;const ms=Array.from({length:12},(_,i)=>{const x=y+'-'+pad(i+1),px=(y-1)+'-'+pad(i+1),a=has(x)?tot(x).all:null,b=has(px)?tot(px).all:null;if(a!==null&&b!==null){ta+=a;tb+=b}return{m:i+1,a,b}});
  const mx=Math.max(1,...ms.map(o=>o.a||0)),f=v=>v===null?'–':yen(v);
  const rows=ms.map(o=>`<tr><td>${o.m}월</td><td>${f(o.a)}</td><td>${f(o.b)}</td><td class="${o.a!==null&&o.b!==null?d2(o.a-o.b):''}">${o.a!==null&&o.b!==null?sg(o.a-o.b):'–'}</td></tr>`).join('');
- const cats=[...S.reg,...S.irr].map(c=>{const a=yrSum(y,c),b=yrSum(y-1,c);return a||b?`<tr><td>${esc(c)}</td><td>${yen(a)}</td><td>${yen(b)}</td><td class="${d2(a-b)}">${sg(a-b)}</td></tr>`:''}).join('');
+ const cats=[...S.reg,...S.irr].map(c=>{const a=yrSum(y,c),b=yrSum(y-1,c);return a||b?`<tr class="tap"${dA('c',c,Array.from({length:12},(_,i)=>y+'-'+pad(i+1)))}><td>${esc(c)}</td><td>${yen(a)}</td><td>${yen(b)}</td><td class="${d2(a-b)}">${sg(a-b)}</td></tr>`:''}).join('');
  return `<section class="card"><h2>${y}년 월별 총지출<small>고정비·광열비 포함</small></h2>${ms.filter(o=>o.a!==null).map(o=>`<div class="br"><span>${o.m}월</span><i style="width:${o.a/mx*100}%"></i><b>${yen(o.a)}</b></div>`).join('')||'<div class="empty">아직 데이터가 없어요.</div>'}</section>
  <section class="card"><h2>작년 같은 달과 비교</h2><div class="sc"><table><tr><th>월</th><th>${y}</th><th>${y-1}</th><th>차이</th></tr>${rows}<tr><td><b>합계</b></td><td><b>${yen(ta)}</b></td><td><b>${yen(tb)}</b></td><td class="${d2(ta-tb)}"><b>${sg(ta-tb)}</b></td></tr></table></div><div class="hint" style="margin:8px 0 0">합계는 두 해 모두 데이터가 있는 달만 더해요</div></section>
  ${irCard(y)}${utTbl(y)}<section class="card"><h2>항목별 연간 지출<small>고정비·광열비 제외</small></h2><div class="sc"><table><tr><th>항목</th><th>${y}</th><th>${y-1}</th><th>차이</th></tr>${cats||'<tr><td colspan=4 class="empty">기록이 없어요</td></tr>'}</table></div></section>`}
@@ -452,19 +467,19 @@ const anSrc=ms=>{const n=ms.length||1,o=[];
  return o.filter(x=>x.v>0).sort((a,b)=>b.v-a.v)};
 function anWhere(ms){if(!ms.length)return `<section class="card"><h2>어디서 돈이 많이 나가나</h2><div class="empty">완료된 달의 기록이 아직 없어요.</div></section>`;
  const all=anSrc(ms),r=all.filter(x=>!x.inv),iv=all.filter(x=>x.inv),t=r.reduce((s,x)=>s+x.v,0),mx=Math.max(1,...r.map(x=>x.v));
- return `<section class="card"><h2>어디서 돈이 많이 나가나<small>${ym2(ms[0])}~${ym2(ms[ms.length-1])} 월평균 · ${ms.length}개월</small></h2><div class="big2">${yen(Math.round(t))} <small>/ 월</small></div>${r.map(x=>`<div class="rk"><div class="rt"><span>${esc(x.n)} <span class="tag">${x.k}</span></span><b>${yen(Math.round(x.v))} <small>${Math.round(x.v/t*100)}%</small></b></div><div class="bar"><i style="width:${x.v/mx*100}%"></i></div></div>`).join('')}${iv.length?`<h2 style="margin:16px 0 4px">투자 · 모으는 돈<small>위 합계에는 넣지 않았어요</small></h2>${iv.map(x=>`<div class="dr"><span>${esc(x.n)}</span><b>${yen(Math.round(x.v))} <small>/ 월</small></b></div>`).join('')}`:''}<div class="hint" style="margin:6px 0 0">진행 중인 이번 달은 빼고, 끝난 달만으로 계산해요.</div></section>`}
+ return `<section class="card"><h2>어디서 돈이 많이 나가나<small>${ym2(ms[0])}~${ym2(ms[ms.length-1])} 월평균 · ${ms.length}개월</small></h2><div class="big2">${yen(Math.round(t))} <small>/ 월</small></div>${r.map(x=>`<div class="rk${x.k==='고정비'?'':' tap'}"${x.k==='고정비'?'':dA('c',x.n,ms)}><div class="rt"><span>${esc(x.n)} <span class="tag">${x.k}</span></span><b>${yen(Math.round(x.v))} <small>${Math.round(x.v/t*100)}%</small></b></div><div class="bar"><i style="width:${x.v/mx*100}%"></i></div></div>`).join('')}${iv.length?`<h2 style="margin:16px 0 4px">투자 · 모으는 돈<small>위 합계에는 넣지 않았어요</small></h2>${iv.map(x=>`<div class="dr"><span>${esc(x.n)}</span><b>${yen(Math.round(x.v))} <small>/ 월</small></b></div>`).join('')}`:''}<div class="hint" style="margin:6px 0 0">진행 중인 이번 달은 빼고, 끝난 달만으로 계산해요.</div></section>`}
 function anAvg(){const m=S.vm,base=monthsTo(addM(m,-1),AP),n=base.length;if(!n)return '';
  const cm=mk(ld(new Date())),run=m===cm,av=f=>base.reduce((s,x)=>s+f(x),0)/n;
  const r=[...(run&&!S.utils.some(u=>u.ym===m)?[]:[{n:'광열비',a:uM(m),b:av(x=>uM(x))}]),...[...S.reg,...S.irr].map(c=>({n:c,a:entM(m,e=>e.cat===c),b:av(x=>entM(x,e=>e.cat===c))}))].filter(x=>x.a||x.b).map(x=>({...x,d:x.a-x.b})).sort((p,q)=>q.d-p.d);
- return `<section class="card"><h2>${ym2(m)}, 평소보다 많이 쓴 곳<small>최근 ${n}개월 평균과 비교</small></h2>${run?`<div class="hint" style="margin:-4px 0 8px">이번 달은 아직 진행 중이에요 (${new Date().getDate()}일째). 월말까지 금액이 늘어요.${S.utils.some(u=>u.ym===m)?'':' 광열비는 입력 후에 비교돼요.'}</div>`:''}${r.map(x=>`<div class="dr"><span>${esc(x.n)}<br><small>이번 달 ${yen(x.a)} · 평균 ${yen(Math.round(x.b))}</small></span><b class="${x.d>0?'up':x.d<0?'dn':''}">${sg(Math.round(x.d))}${x.b>0?` <small>${pct(x.d/x.b)}</small>`:''}</b></div>`).join('')||'<div class="empty">비교할 기록이 없어요.</div>'}</section>`}
+ return `<section class="card"><h2>${ym2(m)}, 평소보다 많이 쓴 곳<small>최근 ${n}개월 평균과 비교</small></h2>${run?`<div class="hint" style="margin:-4px 0 8px">이번 달은 아직 진행 중이에요 (${new Date().getDate()}일째). 월말까지 금액이 늘어요.${S.utils.some(u=>u.ym===m)?'':' 광열비는 입력 후에 비교돼요.'}</div>`:''}${r.map(x=>`<div class="dr${x.n==='광열비'?'':' tap'}"${x.n==='광열비'?'':dA('c',x.n,[m])}><span>${esc(x.n)}<br><small>이번 달 ${yen(x.a)} · 평균 ${yen(Math.round(x.b))}</small></span><b class="${x.d>0?'up':x.d<0?'dn':''}">${sg(Math.round(x.d))}${x.b>0?` <small>${pct(x.d/x.b)}</small>`:''}</b></div>`).join('')||'<div class="empty">비교할 기록이 없어요.</div>'}</section>`}
 function anTrend(){const ms=monthsTo(S.vm,AP);if(!ms.length)return '';
  const rows=[{n:'고정비',f:x=>fixedBase(x)},{n:'광열비',f:x=>uM(x)},...[...S.reg,...S.irr].map(c=>({n:c,f:x=>entM(x,e=>e.cat===c)}))].map(r=>({n:r.n,v:ms.map(r.f)})).filter(r=>r.v.some(Boolean));
  const cell=(v,mx)=>{const p=mx?Math.round(v/mx*70):0;return `<td class="hc" style="background:color-mix(in srgb,var(--ai) ${p}%,transparent);${p>40?'color:#fff':''}">${v?kf(v,VC):'–'}</td>`};
- return `<section class="card"><h2>항목별 추이<small>색이 진할수록 그 항목에서 많이 쓴 달</small></h2><div class="sc"><table class="ht"><tr><th>항목</th>${ms.map(x=>`<th>${ym2(x)}</th>`).join('')}</tr>${rows.map(r=>{const mx=Math.max(...r.v);return `<tr><td>${esc(r.n)}<small class="av">평균 ${kf(Math.round(r.v.reduce((s,v)=>s+v,0)/ms.length),VC)}</small></td>${r.v.map(v=>cell(v,mx)).join('')}</tr>`}).join('')}</table></div></section>`}
+ return `<section class="card"><h2>항목별 추이<small>색이 진할수록 그 항목에서 많이 쓴 달</small></h2><div class="sc"><table class="ht"><tr><th>항목</th>${ms.map(x=>`<th>${ym2(x)}</th>`).join('')}</tr>${rows.map(r=>{const mx=Math.max(...r.v);return `<tr${['고정비','광열비'].includes(r.n)?'':' class="tap"'+dA('c',r.n,ms)}><td>${esc(r.n)}<small class="av">평균 ${kf(Math.round(r.v.reduce((s,v)=>s+v,0)/ms.length),VC)}</small></td>${r.v.map(v=>cell(v,mx)).join('')}</tr>`}).join('')}</table></div></section>`}
 function anShop(ms){if(!ms.length)return '';const sh={};
  S.entries.filter(e=>ms.includes(mk(e.date))&&(e.c||'JPY')===VC).forEach(e=>{const k=e.shop||'(가게 없음)';const o=sh[k]=sh[k]||{n:k,a:0,c:0};o.a+=e.amt;o.c++});
  const r=Object.values(sh).sort((a,b)=>b.a-a.a).slice(0,10),n=ms.length;
- return `<section class="card"><h2>가게별 지출<small>${ym2(ms[0])}~${ym2(ms[n-1])} · 상위 10곳</small></h2>${r.map(x=>`<div class="dr"><span>${esc(x.n)}${x.c/n>=4?' <span class="tag">자주</span>':''}<br><small>${x.c}회 · 1회 평균 ${yen(Math.round(x.a/x.c))} · 월 ${yen(Math.round(x.a/n))}</small></span><b>${yen(x.a)}</b></div>`).join('')||'<div class="empty">가게 기록이 없어요.</div>'}<div class="hint" style="margin:6px 0 0">"자주"는 한 달에 4번 이상 간 곳이에요. 작게 자주 나가는 지출을 찾는 데 써 보세요.</div></section>`}
+ return `<section class="card"><h2>가게별 지출<small>${ym2(ms[0])}~${ym2(ms[n-1])} · 상위 10곳</small></h2>${r.map(x=>`<div class="dr tap"${dA('s',x.n,ms)}><span>${esc(x.n)}${x.c/n>=4?' <span class="tag">자주</span>':''}<br><small>${x.c}회 · 1회 평균 ${yen(Math.round(x.a/x.c))} · 월 ${yen(Math.round(x.a/n))}</small></span><b>${yen(x.a)}</b></div>`).join('')||'<div class="empty">가게 기록이 없어요.</div>'}<div class="hint" style="margin:6px 0 0">"자주"는 한 달에 4번 이상 간 곳이에요. 작게 자주 나가는 지출을 찾는 데 써 보세요.</div></section>`}
 function anFix(){const m=S.vm,r=S.fixed.filter(f=>f.u&&(f.c||'JPY')===VC).map(f=>({n:f.n,v:amtAt(f,m)*12,inv:f.inv})).filter(x=>x.v>0),u12=monthsTo(anEnd(),12),uv=u12.reduce((s,x)=>s+uM(x),0);
  if(uv)r.push({n:`광열비 (최근 ${u12.length}개월 실제)`,v:uv});r.sort((a,b)=>b.v-a.v);const iv=r.filter(x=>x.inv),rr=r.filter(x=>!x.inv),t=rr.reduce((s,x)=>s+x.v,0);
  return `<section class="card"><h2>고정비 1년 환산<small>연간 ${yen(t)}</small></h2>${rr.map(x=>`<div class="dr"><span>${esc(x.n)}</span><b>${yen(x.v)} <small>/년</small></b></div>`).join('')||'<div class="empty">고정비가 없어요.</div>'}${iv.length?`<h2 style="margin:16px 0 4px">투자 · 모으는 돈<small>연간 ${yen(iv.reduce((s,x)=>s+x.v,0))} · 위 합계와 별도</small></h2>${iv.map(x=>`<div class="dr"><span>${esc(x.n)}</span><b>${yen(x.v)} <small>/년</small></b></div>`).join('')}`:''}<div class="hint" style="margin:6px 0 0">${m} 기준 월 금액 × 12예요. 구독이나 보험을 다시 볼 때 참고하세요.</div></section>`}
@@ -539,6 +554,24 @@ function animIn(key){const app=$('#app');if(key===LK||RM()){app.classList.remove
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.scale!==undefined&&e.scale!==1)e.preventDefault()},{passive:false});
 let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<300&&!e.target.closest('input,select,textarea'))e.preventDefault();lastTouch=n},{passive:false});
+/* v16: tap a category/shop to see its breakdown */
+const dA=(t,k,ms)=>` data-t="${t}" data-k="${esc(k)}" data-ms="${ms.join(',')}" onclick="openDet(this)"`;
+let DET=null;
+function openDet(el){DET={t:el.dataset.t,k:el.dataset.k,ms:el.dataset.ms.split(','),c:VC};drawDet()}
+function closeDet(){DET=null;const w=$('#sheet');if(!w)return;w.classList.add('out');document.body.style.overflow='';setTimeout(()=>w.remove(),RM()?0:220)}
+function drawDet(){if(!DET)return;const{t,k,ms,c}=DET,inK=e=>t==='c'?e.cat===k:(e.shop||'(가게 없음)')===k;
+ const L=S.entries.filter(e=>(e.c||'JPY')===c&&ms.includes(mk(e.date))&&inK(e)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id),tot=L.reduce((s,e)=>s+e.amt,0),f=v=>fmc(v,c);
+ const per=ms.length>1?`${ms[0].replace('-','.')}~${ms[ms.length-1].replace('-','.')}`:ms[0].replace('-','.');
+ const grpBy=(key)=>{const o={};L.forEach(e=>{const g=key(e);(o[g]=o[g]||{n:g,a:0,c:0}).a+=e.amt;o[g].c++});return Object.values(o)};
+ const sub=t==='c'?grpBy(e=>e.shop||'(가게 없음)').sort((a,b)=>b.a-a.a).slice(0,8):grpBy(e=>e.cat).sort((a,b)=>b.a-a.a);
+ const mx=Math.max(1,...sub.map(x=>x.a)),mon=ms.length>1?ms.map(x=>({n:x,a:L.filter(e=>mk(e.date)===x).reduce((s,e)=>s+e.amt,0)})):[],mm=Math.max(1,...mon.map(x=>x.a));
+ const body=`<div class="shd"><div><b>${esc(k)}</b><span>${per} · ${t==='c'?'항목':'가게'}</span></div><button class="shx" onclick="closeDet()" aria-label="닫기">✕</button></div>
+ <div class="big2">${f(tot)}</div><div class="hint" style="margin:0 0 12px">${L.length}건${L.length?` · 1건 평균 ${f(Math.round(tot/L.length))}`:''}${ms.length>1?` · 월평균 ${f(Math.round(tot/ms.length))}`:''}</div>
+ ${mon.length?`<h3>월별</h3>${mon.map(x=>`<div class="br"><span>${+x.n.slice(5)}월</span><i style="width:${x.a/mm*100}%"></i><b>${f(x.a)}</b></div>`).join('')}`:''}
+ ${sub.length>1?`<h3>${t==='c'?'가게별':'항목별'}</h3>${sub.map(x=>`<div class="rk"><div class="rt"><span>${esc(x.n)} <small>${x.c}회</small></span><b>${f(x.a)} <small>${Math.round(x.a/Math.max(1,tot)*100)}%</small></b></div><div class="bar"><i style="width:${x.a/mx*100}%"></i></div></div>`).join('')}`:''}
+ <h3>내역<small>누르면 수정</small></h3>${L.map(e=>`<div class="it tap" onclick="closeDet();editE(${e.id})"><div class="m"><b>${esc(e.shop||e.cat)}</b><span>${e.date.slice(5).replace('-','/')}${(t==='c'?e.note:e.cat)?' · '+esc(t==='c'?e.note:e.cat):''}</span></div><b>${f(e.amt)}</b></div>`).join('')||'<div class="empty">내역이 없어요.</div>'}`;
+ let w=$('#sheet');if(!w){w=document.createElement('div');w.id='sheet';w.innerHTML='<div class="shb" onclick="closeDet()"></div><div class="shp"></div>';document.body.appendChild(w);document.body.style.overflow='hidden'}
+ w.querySelector('.shp').innerHTML=body}
 /* shell */
 const TABS=[['in','입력',vInW],['db','대시보드',vDb],['an','분석',vAnW],['as','자산',vAs],['bd','예산',vBd],['st','설정',vSt]];
 $('#vm').onchange=function(){if(this.value){S.vm=this.value;save();render()}};
