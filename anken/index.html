@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="新規案件">
 <meta name="theme-color" content="#f3f5f9">
+<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>新規案件管理</title>
@@ -222,6 +223,11 @@ nav .plus svg{width:28px;height:28px}
       <div class="cmchips" id="typeList"></div>
       <div class="inline-add"><input class="f" id="newType" placeholder="項目を追加"><button class="mini" id="addType">追加</button></div>
     </div>
+    <div class="card">
+      <div class="h3">アプリの更新</div>
+      <div class="note" style="margin-bottom:8px">修正が反映されない時に押してください(データは消えません)。<br>現在のバージョン:<span id="verLbl"></span></div>
+      <button class="btn sm" id="updBtn">最新版に更新</button>
+    </div>
     <div class="card" id="backupCard">
       <div class="h3">バックアップ</div>
       <div class="note" style="margin-bottom:8px">データはこの端末のブラウザ内だけに保存されます(GitHubには送信されません)。<br><span id="lastBackup"></span></div>
@@ -243,9 +249,11 @@ nav .plus svg{width:28px;height:28px}
   <button data-v="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>保存</button>
 </nav>
 
+<div id="updBanner" style="display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:60;background:var(--pri);color:#fff;border-radius:14px;padding:12px 14px;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 6px 18px rgba(31,94,255,.35);font-size:14px;font-weight:600"><span>新しいバージョンがあります</span><button onclick="reloadLatest()" style="border:0;background:#fff;color:var(--pri);font-weight:800;border-radius:10px;padding:8px 14px;font-size:14px">更新</button></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
+const APP_VER='2026-12-15.6';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
@@ -503,6 +511,18 @@ $('mergeFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new F
     snap();add.forEach(c=>{S.cases.push(c);if(c.office){let o=office(c.office);if(!o){o={name:c.office,cms:[]};S.offices.push(o)}if(c.cm&&!o.cms.includes(c.cm))o.cms.push(c.cm)}});
     save();show('list');setFilter('all');toast(`${add.length}件を追加しました`,true)}catch(err){alert('ファイルを読み込めませんでした')}};
   r.readAsText(f);e.target.value=''};
+/* ---------- アプリ更新 ---------- */
+$('verLbl').textContent=APP_VER;
+async function latestVer(){const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/APP_VER='([^']+)'/);return m?m[1]:null}
+function reloadLatest(){location.replace(location.pathname+'?v='+Date.now())}
+$('updBtn').onclick=async()=>{
+  $('updBtn').textContent='確認中…';
+  try{const v=await latestVer();if(v&&v!==APP_VER){toast('最新版に更新します');setTimeout(reloadLatest,500)}else{$('updBtn').textContent='最新版に更新';toast('すでに最新版です')}}
+  catch(e){reloadLatest()}
+};
+async function checkUpdate(){try{const v=await latestVer();if(v&&v!==APP_VER){$('updBanner').style.display='flex'}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();checkUpdate()}});
+setTimeout(checkUpdate,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 save();show('list');
 </script>
