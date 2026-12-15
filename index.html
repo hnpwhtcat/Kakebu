@@ -365,7 +365,7 @@ function vSt(){const ef=S.eff||S.vm,N=S.fixed.length;
   ?`<div class="fo"><span class="fn">${esc(f.n)}</span><span class="fa">${fmc(amtAt(f,ef),f.c)}</span><button aria-label="위로" onclick="mvF(${i},-1)"${i?'':' disabled'}>▲</button><button aria-label="아래로" onclick="mvF(${i},1)"${i<N-1?'':' disabled'}>▼</button></div>`
   :`<div class="fi${f.u?'':' off'}"><div class="swr nb"><button class="swd" onclick="delF(${i})">삭제</button><div class="swc"><div class="fr fx"><input value="${esc(f.n)}" aria-label="항목" onchange="setF(${i},'n',this.value)"><input type="number" inputmode="numeric" value="${amtAt(f,ef)}" aria-label="금액" onchange="setA(${i},+this.value||0)"><button type="button" class="cb" onclick="togFC(${i})">${(f.c||'JPY')==='KRW'?'₩':'¥'}</button><button type="button" class="cb iv${f.inv?' on':''}" aria-pressed="${!!f.inv}" onclick="togInv(${i})">투자</button></div></div></div>${f.u?'':`<div class="hs">합계에서 제외 중 · <a onclick="setF(${i},'u',1)">다시 포함</a></div>`}${f.h.length>1?`<div class="hs">${f.h.map(([m,a])=>(m<'0001'?'처음':m.replace('-','.'))+'~ '+fmc(a,f.c)).join(' → ')}</div>`:''}</div>`).join('');
  return `<section class="card"><h2>고정비 기본설정<small>매월 반영되는 항목</small></h2><label>금액을 바꾸면 이 달부터 적용돼요<input id="ef" type="month" value="${ef}" onchange="S.eff=this.value||S.vm;save();render()"></label><div class="hint">${ef} 기준 합계 ${bothSum(c=>fixedBase(ef,c))} · ${FO?'▲▼ 버튼으로 순서를 바꾸세요':'이전 달 금액은 그대로 · 항목을 왼쪽으로 밀면 삭제'}</div><div class="fbar"><button onclick="FO=!FO;render()">${FO?'순서 변경 완료':'↕ 순서 변경'}</button></div>${fr}${FO?'':'<button onclick="addF()">+ 항목 추가</button>'}</section>
- ${accCard()}${fundCard()}${catCard()}${bk()}`}
+ ${accCard()}${fundCard()}${catCard()}${bk()}${updCard()}`}
 /* v5: housework section */
 const qsm=e=>{const t=Q.toLowerCase().split(/[,，、;；]+/).map(x=>x.trim()).filter(Boolean);if(!t.length)return true;const h=[e.shop,e.cat,e.note,e.ex||'',e.amt,e.date].join(' ').toLowerCase();return t.some(x=>h.includes(x))};
 /* v6: reorder categories, savings records, fixed-cost card, analysis tab */
@@ -574,7 +574,7 @@ function drawDet(){if(!DET)return;const{t,k,ms,c}=DET,inK=e=>t==='c'?e.cat===k:(
  let w=$('#sheet');if(!w){w=document.createElement('div');w.id='sheet';w.innerHTML='<div class="shb" onclick="closeDet()"></div><div class="shp"></div>';document.body.appendChild(w);document.body.style.overflow='hidden'}
  w.querySelector('.shp').innerHTML=body}
 /* v17: auto-update from GitHub Pages */
-const APPV=202612160710;
+const APPV=202612160715;
 async function chkUpd(){if(!/github\.io$/.test(location.hostname))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}),t=await r.text(),m=t.match(/const APPV=(\d+)/);if(!m)return;const nv=+m[1];
  let done='';try{done=sessionStorage.getItem('upd')||''}catch(e){}if(nv>APPV&&done!==String(nv)){try{sessionStorage.setItem('upd',nv)}catch(e){}save();location.replace(location.pathname+'?v='+nv)}}catch(e){}}
 setTimeout(chkUpd,1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
@@ -589,6 +589,15 @@ function parseLine(){const fs=$('#fs'),fa=$('#fa'),pv=$('#snp');if(!fs||!fa)retu
  if(p.amt){if(!fa.value||fa.dataset.auto==='1'){fa.value=p.amt;fa.dataset.auto='1';prevA()}}const fc=$('#fcur');if(fc){const want=p.amt&&p.cur?p.cur:(fc.dataset.auto?S.lc||'JPY':null);if(want&&want!==fc.value){fc.value=want;document.querySelectorAll('.cbn').forEach(b=>b.classList.toggle('on',b.dataset.c===want));prevA()}fc.dataset.auto=p.amt&&p.cur?'1':''}if(!p.amt&&fa.dataset.auto==='1'){fa.value='';fa.dataset.auto='';prevA()}
  const useA=fa.dataset.auto==='1'&&p.amt,[sh,nt]=splitSN(useA?p.rest:fs.value),t=calc(fa.value);
  if(pv)pv.innerHTML=fs.value.trim()?`<span>가게 <b>${esc(sh||'–')}</b></span><span>내용 <b>${esc(nt||'–')}</b></span><span>금액 <b>${t>0?fmc(t,($('#fcur')||{}).value):'–'}</b></span>`:''}
+/* v19: manual update button */
+const verTxt=v=>{const s=String(v);return `${s.slice(0,4)}.${s.slice(4,6)}.${s.slice(6,8)} ${s.slice(8,10)}:${s.slice(10,12)}`};
+const updCard=()=>`<section class="card"><h2>앱 업데이트<small>현재 버전 ${verTxt(APPV)}</small></h2><button class="pri" id="updBtn" onclick="manualUpd()">최신 버전으로 업데이트</button><div class="hint" style="margin:8px 0 0">수정한 내용이 안 보이면 눌러 주세요. 데이터는 그대로 남아요.</div></section>`;
+async function manualUpd(){const b=$('#updBtn');if(b){b.textContent='확인 중…';b.disabled=true}save();
+ if(!/github\.io$/.test(location.hostname)){location.reload();return}
+ try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}),m=(await r.text()).match(/const APPV=(\d+)/),nv=m?+m[1]:0;
+  if(nv>APPV){flash('최신 버전으로 업데이트해요');setTimeout(()=>location.replace(location.pathname+'?v='+nv),500)}
+  else{flash('✓ 이미 최신 버전이에요');if(b){b.textContent='최신 버전으로 업데이트';b.disabled=false}}}
+ catch(e){location.replace(location.pathname+'?v='+Date.now())}}
 /* shell */
 const TABS=[['in','입력',vInW],['db','대시보드',vDb],['an','분석',vAnW],['as','자산',vAs],['bd','예산',vBd],['st','설정',vSt]];
 $('#vm').onchange=function(){if(this.value){S.vm=this.value;save();render()}};
