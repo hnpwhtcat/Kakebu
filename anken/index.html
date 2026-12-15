@@ -211,6 +211,8 @@ nav .plus svg{width:28px;height:28px}
       <button class="btn sm" id="expJson">バックアップ保存</button>
       <button class="btn sm ghost" id="impJsonBtn">復元</button>
       <button class="btn sm ghost" id="expCsv">CSV出力</button>
+      <button class="btn sm ghost" id="mergeBtn">案件を追加読み込み</button>
+      <input type="file" id="mergeFile" accept=".json,application/json" style="display:none">
       <input type="file" id="impJson" accept=".json,application/json" style="display:none">
     </div>
   </section>
@@ -443,6 +445,15 @@ $('expCsv').onclick=()=>{
   const rows=[...S.cases].sort((a,b)=>a.date.localeCompare(b.date)).map(c=>[c.date,c.office,c.cm,c.client,(c.types||[]).join('・'),c.content,c.memo,ST[c.status],c.cDate].map(q).join(','));
   download(`anken_${today()}.csv`,'﻿'+[h.map(q).join(','),...rows].join('\r\n'),'text/csv');
 };
+$('mergeBtn').onclick=()=>$('mergeFile').click();
+$('mergeFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.cases))throw 0;
+    const add=d.cases.filter(c=>c&&c.id&&c.status&&!S.cases.some(x=>x.id===c.id));
+    if(!add.length){alert('追加できる新しい案件はありません(すでに読み込み済み)');return}
+    if(!confirm(`${add.length}件の案件を今のデータに追加しますか?(既存のデータは消えません)`))return;
+    snap();add.forEach(c=>{S.cases.push(c);if(c.office){let o=office(c.office);if(!o){o={name:c.office,cms:[]};S.offices.push(o)}if(c.cm&&!o.cms.includes(c.cm))o.cms.push(c.cm)}});
+    save();show('list');setFilter('all');toast(`${add.length}件を追加しました`,true)}catch(err){alert('ファイルを読み込めませんでした')}};
+  r.readAsText(f);e.target.value=''};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 save();show('list');
 </script>
