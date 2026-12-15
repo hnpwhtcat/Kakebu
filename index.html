@@ -572,6 +572,11 @@ function drawDet(){if(!DET)return;const{t,k,ms,c}=DET,inK=e=>t==='c'?e.cat===k:(
  <h3>내역<small>누르면 수정</small></h3>${L.map(e=>`<div class="it tap" onclick="closeDet();editE(${e.id})"><div class="m"><b>${esc(e.shop||e.cat)}</b><span>${e.date.slice(5).replace('-','/')}${(t==='c'?e.note:e.cat)?' · '+esc(t==='c'?e.note:e.cat):''}</span></div><b>${f(e.amt)}</b></div>`).join('')||'<div class="empty">내역이 없어요.</div>'}`;
  let w=$('#sheet');if(!w){w=document.createElement('div');w.id='sheet';w.innerHTML='<div class="shb" onclick="closeDet()"></div><div class="shp"></div>';document.body.appendChild(w);document.body.style.overflow='hidden'}
  w.querySelector('.shp').innerHTML=body}
+/* v17: auto-update from GitHub Pages */
+const APPV=202612152020;
+async function chkUpd(){if(!/github\.io$/.test(location.hostname))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}),t=await r.text(),m=t.match(/const APPV=(\d+)/);if(!m)return;const nv=+m[1];
+ let done='';try{done=sessionStorage.getItem('upd')||''}catch(e){}if(nv>APPV&&done!==String(nv)){try{sessionStorage.setItem('upd',nv)}catch(e){}save();location.replace(location.pathname+'?v='+nv)}}catch(e){}}
+setTimeout(chkUpd,1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
 /* shell */
 const TABS=[['in','입력',vInW],['db','대시보드',vDb],['an','분석',vAnW],['as','자산',vAs],['bd','예산',vBd],['st','설정',vSt]];
 $('#vm').onchange=function(){if(this.value){S.vm=this.value;save();render()}};
