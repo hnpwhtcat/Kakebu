@@ -29,6 +29,27 @@ main{padding:4px 14px 20px;max-width:720px;margin:0 auto}
 .view{display:none;animation:fade .22s ease}
 .view.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes leave{0%{opacity:1;transform:none}60%{opacity:0;transform:translateX(50px)}100%{opacity:0;transform:translateX(50px);max-height:0;padding-top:0;padding-bottom:0;margin-bottom:0}}
+@keyframes pop{0%{transform:scale(.2)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,163,107,.5)}100%{box-shadow:0 0 0 14px rgba(18,163,107,0)}}
+@keyframes navpop{0%{transform:scale(1)}40%{transform:scale(1.25) translateY(-2px)}100%{transform:scale(1)}}
+.case.in{animation:rise .38s cubic-bezier(.2,.8,.2,1) both}
+.case.leave{animation:leave .45s ease forwards;overflow:hidden}
+.kbtn.on i{animation:pop .4s cubic-bezier(.2,.8,.3,1.2)}
+.kbtn.on{animation:pulse .6s ease-out}
+.sum div,.stat .card,.bk{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+.sum div:nth-child(2),.stat .card:nth-child(2),.bk:nth-child(2){animation-delay:.06s}
+.stat .card:nth-child(3),.bk:nth-child(3){animation-delay:.12s}
+.otbl tr.cm td{animation:fade .25s ease both}
+.btn,.chip,.kbtn,.mini,.seg button,nav button,.linkbtn,.monthnav button,.ofc-h,.stsel button{transition:transform .12s ease,background .25s,color .25s,border-color .25s,box-shadow .25s}
+.btn:active,.chip:active,.kbtn:active,.mini:active,.seg button:active,.linkbtn:active,.monthnav button:active,.stsel button:active{transform:scale(.94)}
+.case .body{transition:transform .12s}.case .body:active{transform:scale(.985)}
+nav button.on svg{animation:navpop .35s ease}
+nav .plus{transition:transform .2s cubic-bezier(.2,.8,.3,1.4)}
+nav .plus:active{transform:scale(.88) rotate(90deg)}
+.chip.on{animation:pop .25s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,30,50,.05)}
 .seg{display:flex;background:#e6e9f0;border-radius:12px;padding:3px;margin:4px 0 10px}
 .seg button{flex:1;border:0;background:none;padding:9px 2px;border-radius:10px;font-size:14px;font-weight:600;color:var(--sub)}
@@ -134,7 +155,7 @@ nav button svg{width:24px;height:24px}
 nav button.on{color:var(--pri)}
 nav .plus{flex:none;width:58px;height:58px;margin:-22px 8px 0;border-radius:50%;background:var(--pri);color:#fff !important;box-shadow:0 6px 16px rgba(31,94,255,.35);justify-content:center}
 nav .plus svg{width:28px;height:28px}
-.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#1d2533;color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;display:flex;gap:14px;align-items:center;z-index:50;max-width:92vw;width:max-content}
+.toast{transition:all .35s cubic-bezier(.2,1.3,.4,1)!important;position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#1d2533;color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;display:flex;gap:14px;align-items:center;z-index:50;max-width:92vw;width:max-content}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 .toast button{white-space:nowrap;border:0;background:none;color:#8fb0ff;font-weight:700;font-size:14px}
 </style>
@@ -269,7 +290,7 @@ nav .plus svg{width:28px;height:28px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const APP_VER='2026-12-15.8';
+const APP_VER='2026-12-15.9';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
@@ -278,6 +299,9 @@ const ST={active:'対応中',contracted:'新規',cancelled:'見送り'};
 function actLabel(c){const t=(c&&c.types)||[];return t.length&&!t.includes('レンタル')?'完了':'契約'}
 // 新規の内訳区分
 function cat(c){const t=(c.types||[]);if(t.includes('レンタル'))return 'rental';const core=t.filter(x=>x!=='その他');if(core.length===1&&core[0]==='住宅改修')return 'work';if(core.length===1&&core[0]==='販売')return 'sale';return 'other'}
+// 数字のカウントアップ
+function countUp(el,to){if(!el)return;const from=+el.dataset.v||0;el.dataset.v=to;if(from===to||matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=to;return}
+  const t0=performance.now(),d=450;const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 function stLabel(c){return c.status==='contracted'?'新規('+actLabel(c)+')':ST[c.status]}
 const $=id=>document.getElementById(id);
 let S=load();
@@ -342,12 +366,13 @@ function refresh(){({list:renderList,stats:renderStats,set:renderSet}[curView]||
 /* ---------- 一覧 ---------- */
 document.querySelectorAll('#filterSeg button').forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
 function setFilter(f){filter=f;document.querySelectorAll('#filterSeg button').forEach(x=>x.classList.toggle('on',x.dataset.f===f));renderList()}
-$('q').oninput=renderList;
+let animList=true;
+$('q').oninput=()=>{animList=false;renderList();animList=true};
 function renderList(){
   const td=today(), m=ym(td);
   const act=S.cases.filter(c=>c.status==='active').length;
-  const nw=S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===m).length;
-  $('cAct').textContent=act;$('cNew').textContent=nw;$('cNewLbl').textContent=`${+m.slice(5)}月の新規(契約・完了)`;
+  const nw=S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===m&&cat(c)==='rental').length;
+  countUp($('cAct'),act);countUp($('cNew'),nw);$('cNewLbl').textContent=`${+m.slice(5)}月の新規(レンタル)`;
   $('subtitle').textContent=`${fmtD(td)}`;
   const days=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
   $('backupAlert').innerHTML=(S.cases.length&&(days===null||days>=14))?`<div class="alert"><span>${days===null?'まだバックアップがありません':`最後のバックアップから${days}日経過`}</span><button class="btn sm" onclick="exportJson()">保存</button></div>`:'';
@@ -359,10 +384,11 @@ function renderList(){
   const el=$('list');
   if(!arr.length){el.innerHTML=`<div class="empty">${S.cases.length?(filter==='active'&&!words.length?'対応中の案件はありません':'該当する案件はありません'):'まだ案件がありません。<br>下の「+」から登録してください。'}</div>`;return}
   let h='',last='';
+  let idx=0;
   arr.forEach(c=>{
     if(filter!=='active'){const mm=ym(key(c));if(mm!==last){const n=arr.filter(x=>ym(key(x))===mm).length;h+=`<div class="daylabel">${mm.slice(0,4)}年${+mm.slice(5)}月${filter==='contracted'?' 計上':''} ・${n}件</div>`;last=mm}}
     const age=c.status==='active'?diff(td,c.date):0;
-    h+=`<div class="card case ${c.status}">
+    h+=`<div class="card case ${c.status} ${animList?'in':''}" style="animation-delay:${Math.min(idx++,10)*40}ms">
       ${c.status==='cancelled'?'':`<button class="kbtn ${c.status==='contracted'?'on':''}" onclick="toggleContract('${c.id}')"><i>✓</i>${actLabel(c)}</button>`}
       <div class="body" onclick="openForm('${c.id}')">
         <div class="top"><span>受付 ${fmtD(c.date)}${c.status==='active'?` ・${age}日経過`:''}</span><span class="st ${c.status}">${stLabel(c)}</span></div>
@@ -379,7 +405,9 @@ function toggleContract(id){
   if(c.status==='contracted'){c.status='active';c.cDate=''}else{c.status='contracted';c.cDate=today()}
   save();
   const btn=event&&event.currentTarget;if(btn)btn.classList.toggle('on',c.status==='contracted');
-  setTimeout(renderList,c.status==='contracted'?450:0);
+  const card=btn&&btn.closest('.case');
+  if(card&&filter!=='all'){card.style.maxHeight=card.offsetHeight+'px';setTimeout(()=>card.classList.add('leave'),300);setTimeout(()=>{animList=false;renderList();animList=true},750)}
+  else{animList=false;renderList();animList=true}
   toast(c.status==='contracted'?`${actLabel(c)}:${c.client||'案件'} を新規として計上しました`:'対応中に戻しました',true);
 }
 
@@ -465,7 +493,8 @@ function renderStats(){
   const B={rental:0,work:0,sale:0,other:0};news.forEach(c=>B[cat(c)]++);
   $('brk').innerHTML=[['rental','レンタル','レンタル含む'],['work','工事','住宅改修のみ'],['sale','販売','販売のみ']].map(([k,l,d])=>`<div class="bk ${k}"><b>${B[k]}</b><span>${l}</span><small>${d}</small></div>`).join('');
   $('brkNote').textContent=B.other?`※ その他・未分類 ${B.other}件(依頼内容が未選択、または販売+工事など)`:'';
-  $('sNew').textContent=news.length;$('sAct').textContent=acts.length;$('sRecv').textContent=recv.length;
+  countUp($('sNew'),news.length);countUp($('sAct'),acts.length);countUp($('sRecv'),recv.length);
+  document.querySelectorAll('#brk .bk b').forEach(e=>{const t=+e.textContent;e.textContent='0';countUp(e,t)});
   // 居宅・CM別
   const O={};
   const add=(c,k)=>{const o=c.office||'居宅未設定',m=c.cm||'CM未設定';O[o]=O[o]||{n:0,a:0,cms:{}};O[o][k]++;O[o].cms[m]=O[o].cms[m]||{n:0,a:0};O[o].cms[m][k]++};
