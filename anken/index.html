@@ -206,6 +206,12 @@ nav .plus svg{width:28px;height:28px}
       <div id="officeList"></div>
     </div>
     <div class="card">
+      <div class="h3">区・市町村</div>
+      <div class="note">使わない区は ✕ で削除できます。登録画面の「区」の選択肢に反映されます。</div>
+      <div class="cmchips" id="kuList"></div>
+      <div class="inline-add"><input class="f" id="setKuIn" placeholder="区・市町村を追加(例:東海市)"><button class="mini" id="setKuAdd">追加</button></div>
+    </div>
+    <div class="card">
       <div class="h3">依頼内容の項目</div>
       <div class="cmchips" id="typeList"></div>
       <div class="inline-add"><input class="f" id="newType" placeholder="項目を追加"><button class="mini" id="addType">追加</button></div>
@@ -448,9 +454,14 @@ function renderSet(){
     <div class="office-head"><b>${esc(o.name)} <span style="font-size:12px;color:var(--sub)">${cnt[o.name]||0}件</span></b>
     <span><select class="kusel" onchange="setOfficeKu(${i},this.value)"><option value="">区未設定</option>${S.kus.map(x=>`<option ${x===o.ku?'selected':''}>${esc(x)}</option>`).join('')}</select><button class="linkbtn" onclick="moveOffice(${i})">↑</button><button class="linkbtn" onclick="renameOffice(${i})">変更</button><button class="linkbtn red" onclick="delOffice(${i})">削除</button></span></div>
     <div class="cmchips">${o.cms.map((c,j)=>`<span class="cmchip" onclick="renameCm(${i},${j})">${esc(c)}<button onclick="event.stopPropagation();delCm(${i},${j})">✕</button></span>`).join('')}<button class="linkbtn" onclick="addCm(${i})">+ ケアマネ</button></div></div>`).join('')).join('')||'<div class="note" style="margin-top:8px">案件登録時にも追加できます</div>';
+  $('kuList').innerHTML=S.kus.map((k,i)=>{const n=S.offices.filter(o=>o.ku===k).length;return `<span class="cmchip">${esc(k)}${n?`<small style="color:var(--sub)">${n}</small>`:''}<button onclick="delKu(${i})">✕</button></span>`}).join('')||'<span class="note">区がありません</span>';
   $('typeList').innerHTML=S.types.map((t,i)=>`<span class="cmchip">${esc(t)}<button onclick="delType(${i})">✕</button></span>`).join('');
   $('lastBackup').textContent=S.lastBackup?`最終バックアップ:${S.lastBackup.slice(0,10)}`:'まだバックアップしていません';
 }
+function delKu(i){const k=S.kus[i],n=S.offices.filter(o=>o.ku===k).length;
+  if(!confirm(n?`「${k}」を削除しますか?\nこの区の居宅${n}件は「区未設定」になります(居宅・案件は消えません)`:`「${k}」を削除しますか?`))return;
+  snap();S.kus.splice(i,1);S.offices.forEach(o=>{if(o.ku===k)o.ku=''});if(S.lastKu===k)S.lastKu='';save();renderSet();toast('削除しました',true)}
+$('setKuAdd').onclick=()=>{const n=$('setKuIn').value.trim();if(!n)return;if(S.kus.includes(n)){alert('すでにあります');return}S.kus.push(n);save();$('setKuIn').value='';renderSet();toast(`${n}を追加しました`)};
 function setOfficeKu(i,k){S.offices[i].ku=k;save();renderSet();toast(k?`${k}に設定しました`:'区を外しました')}
 $('setAddOffice').onclick=()=>{const n=$('setNewOffice').value.trim();if(!n)return;if(office(n)){alert('同じ名前の居宅があります');return}S.offices.push({name:n,cms:[],ku:$('setNewKu').value});save();$('setNewOffice').value='';renderSet()};
 function moveOffice(i){if(!i)return;[S.offices[i-1],S.offices[i]]=[S.offices[i],S.offices[i-1]];save();renderSet()}
