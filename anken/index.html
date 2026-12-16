@@ -34,8 +34,17 @@ main{padding:4px 14px 20px;max-width:720px;margin:0 auto}
 @keyframes pop{0%{transform:scale(.2)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,163,107,.5)}100%{box-shadow:0 0 0 14px rgba(18,163,107,0)}}
 @keyframes navpop{0%{transform:scale(1)}40%{transform:scale(1.25) translateY(-2px)}100%{transform:scale(1)}}
-.case.in{animation:rise .38s cubic-bezier(.2,.8,.2,1) both}
-.case.leave{animation:leave .45s ease forwards;overflow:hidden}
+.swrap.in{animation:rise .38s cubic-bezier(.2,.8,.2,1) both}
+.swrap.leave{animation:leave .45s ease forwards;overflow:hidden}
+.swrap{position:relative;margin-bottom:10px;border-radius:var(--r)}
+.swrap .case{margin:0;position:relative;z-index:1;will-change:transform;touch-action:pan-y}
+.sw-act{position:absolute;top:0;bottom:0;display:flex;gap:0;border-radius:var(--r);overflow:hidden;opacity:0;transition:opacity .15s}
+.sw-l{left:0;width:60%}.sw-r{right:0;width:60%;justify-content:flex-end}
+.swrap.show-l .sw-l,.swrap.show-r .sw-r{opacity:1}
+.sw-act button{border:0;color:#fff;font-size:14px;font-weight:800;font-family:inherit}
+.sw-l button{width:110px;padding-left:4px}
+.sw-r button{width:85px}
+.sw-act .ok{background:var(--ok)}.sw-act .back{background:var(--pri)}.sw-act .gray{background:#8a94a3}.sw-act .red{background:var(--danger)}
 .kbtn.on i{animation:pop .4s cubic-bezier(.2,.8,.3,1.2)}
 .kbtn.on{animation:pulse .6s ease-out}
 .sum div,.stat .card,.bk{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
@@ -290,7 +299,7 @@ nav .plus svg{width:28px;height:28px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const APP_VER='2026-12-16.1';
+const APP_VER='2026-12-16.2';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
@@ -388,26 +397,80 @@ function renderList(){
   arr.forEach(c=>{
     if(filter!=='active'){const mm=ym(key(c));if(mm!==last){const n=arr.filter(x=>ym(key(x))===mm).length;h+=`<div class="daylabel">${mm.slice(0,4)}年${+mm.slice(5)}月${filter==='contracted'?' 計上':''} ・${n}件</div>`;last=mm}}
     const age=c.status==='active'?diff(td,c.date):0;
-    h+=`<div class="card case ${c.status} ${animList?'in':''}" style="animation-delay:${Math.min(idx++,10)*40}ms">
-      ${c.status==='cancelled'?'':`<button class="kbtn ${c.status==='contracted'?'on':''}" onclick="toggleContract('${c.id}')"><i>✓</i>${actLabel(c)}</button>`}
-      <div class="body" onclick="openForm('${c.id}')">
+    const la=c.status==='contracted'?['対応中へ','back']:c.status==='cancelled'?['対応中へ','back']:[actLabel(c),'ok'];
+    h+=`<div class="swrap ${animList?'in':''}" data-id="${c.id}" style="animation-delay:${Math.min(idx++,10)*40}ms">
+      <div class="sw-act sw-l"><button class="${la[1]}" onclick="swAct('${c.id}','left')">${la[1]==='ok'?'✓ ':'↩ '}${la[0]}</button></div>
+      <div class="sw-act sw-r"><button class="gray" onclick="swAct('${c.id}','cancel')">${c.status==='cancelled'?'↩ 戻す':'見送り'}</button><button class="red" onclick="swAct('${c.id}','del')">削除</button></div>
+      <div class="card case ${c.status}">
+      ${c.status==='cancelled'?'':`<button class="kbtn ${c.status==='contracted'?'on':''}" onclick="if(!swGuard())toggleContract('${c.id}')"><i>✓</i>${actLabel(c)}</button>`}
+      <div class="body" onclick="if(!swGuard())openForm('${c.id}')">
         <div class="top"><span>受付 ${fmtD(c.date)}${c.status==='active'?` ・${age}日経過`:''}</span><span class="st ${c.status}">${stLabel(c)}</span></div>
         <div class="name">${esc(c.client||'(利用者名なし)')}</div>
         <div class="who">${office(c.office)?.ku?`<span>${esc(office(c.office).ku)}</span> `:''}${esc(c.office||'居宅未設定')}${c.cm?` <span>/ ${esc(c.cm)} CM</span>`:''}</div>
         ${c.content?`<div class="content">${esc(c.content)}</div>`:''}
         <div class="tags">${(c.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${c.status==='contracted'?`<span class="tag k" style="color:var(--ok)">${actLabel(c)} ${fmtD(c.cDate)}</span>`:''}</div>
-      </div></div>`;
+      </div></div></div>`;
   });
   el.innerHTML=h;
 }
+function animateOut(wrap,delay){
+  if(wrap&&filter!=='all'){wrap.style.maxHeight=wrap.offsetHeight+'px';setTimeout(()=>wrap.classList.add('leave'),delay);setTimeout(()=>{animList=false;renderList();animList=true},delay+450)}
+  else{animList=false;renderList();animList=true}
+}
+/* ---------- スワイプ操作 ---------- */
+let sw=null,swOpen=null,swMoved=0;
+const SW_L=110,SW_R=170;
+function swGuard(){if(Date.now()-swMoved<350)return true;if(swOpen){closeSw();return true}return false}
+function closeSw(){if(!swOpen)return;const c=swOpen.querySelector('.case');c.style.transition='transform .25s cubic-bezier(.2,.8,.2,1)';c.style.transform='';const w=swOpen;w.classList.remove('open-l','open-r');setTimeout(()=>{if(!w.classList.contains('open-l')&&!w.classList.contains('open-r'))w.classList.remove('show-l','show-r')},260);swOpen=null}
+function swAct(id,kind){
+  const wrap=document.querySelector(`.swrap[data-id="${id}"]`);const c=S.cases.find(x=>x.id===id);if(!c)return;
+  if(kind==='left'){
+    if(c.status==='cancelled'){snap();c.status='active';c.cDate='';save();swOpen=null;animateOut(wrap,50);toast('対応中に戻しました',true);return}
+    swOpen=null;toggleContract(id);return}
+  if(kind==='cancel'){snap();const was=c.status;c.status=was==='cancelled'?'active':'cancelled';c.cDate='';save();swOpen=null;animateOut(wrap,50);toast(was==='cancelled'?'対応中に戻しました':`${c.client||'案件'} を見送りにしました`,true);return}
+  if(kind==='del'){if(!confirm(`「${c.client||'この案件'}」を削除しますか?`)){closeSw();return}snap();S.cases=S.cases.filter(x=>x.id!==id);save();swOpen=null;
+    if(wrap){wrap.style.maxHeight=wrap.offsetHeight+'px';wrap.classList.add('leave');setTimeout(()=>{animList=false;renderList();animList=true},450)}else renderList();
+    toast('削除しました',true)}
+}
+(function(){
+  const list=$('list');
+  list.addEventListener('touchstart',e=>{
+    const w=e.target.closest('.swrap');if(!w||e.target.closest('.sw-act'))return;
+    if(swOpen&&swOpen!==w)closeSw();
+    const c=w.querySelector('.case');c.style.transition='none';
+    const base=w.classList.contains('open-r')?-SW_R:w.classList.contains('open-l')?SW_L:0;
+    sw={w,c,x:e.touches[0].clientX,y:e.touches[0].clientY,base,dx:0,lock:null};
+  },{passive:true});
+  list.addEventListener('touchmove',e=>{
+    if(!sw)return;const dx=e.touches[0].clientX-sw.x,dy=e.touches[0].clientY-sw.y;
+    if(sw.lock===null&&(Math.abs(dx)>8||Math.abs(dy)>8))sw.lock=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
+    if(sw.lock!=='x')return;
+    e.preventDefault();
+    let v=sw.base+dx;
+    if(v>SW_L)v=SW_L+(v-SW_L)*.25; if(v<-SW_R)v=-SW_R+(v+SW_R)*.25;
+    sw.dx=dx;sw.c.style.transform=`translateX(${v}px)`;
+    sw.w.classList.toggle('show-l',v>0);sw.w.classList.toggle('show-r',v<0);
+  },{passive:false});
+  list.addEventListener('touchend',()=>{
+    if(!sw)return;const {w,c,base,dx,lock}=sw;sw=null;
+    if(lock!=='x'){c.style.transition='';if(!base)c.style.transform='';return}
+    swMoved=Date.now();
+    const v=base+dx;c.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';
+    w.classList.remove('open-l','open-r');
+    if(v>60){c.style.transform=`translateX(${SW_L}px)`;w.classList.add('open-l','show-l');w.classList.remove('show-r');swOpen=w}
+    else if(v<-70){c.style.transform=`translateX(${-SW_R}px)`;w.classList.add('open-r','show-r');w.classList.remove('show-l');swOpen=w}
+    else{c.style.transform='';swOpen=null;setTimeout(()=>w.classList.remove('show-l','show-r'),280)}
+  });
+  document.addEventListener('touchstart',e=>{if(swOpen&&!swOpen.contains(e.target))closeSw()},{passive:true});
+})();
 function toggleContract(id){
   const c=S.cases.find(x=>x.id===id);if(!c)return;snap();
   if(c.status==='contracted'){c.status='active';c.cDate=''}else{c.status='contracted';c.cDate=today()}
   save();
-  const btn=event&&event.currentTarget;if(btn)btn.classList.toggle('on',c.status==='contracted');
-  const card=btn&&btn.closest('.case');
-  if(card&&filter!=='all'){card.style.maxHeight=card.offsetHeight+'px';setTimeout(()=>card.classList.add('leave'),300);setTimeout(()=>{animList=false;renderList();animList=true},750)}
-  else{animList=false;renderList();animList=true}
+  const btn=event&&event.currentTarget;const wrap=btn&&btn.closest('.swrap');const kb=wrap&&wrap.querySelector('.kbtn');
+  if(kb)kb.classList.toggle('on',c.status==='contracted');
+  if(wrap){wrap.querySelector('.case').style.transform='';wrap.classList.remove('open-l','open-r')}
+  animateOut(wrap,300);
   toast(c.status==='contracted'?`${actLabel(c)}:${c.client||'案件'} を新規として計上しました`:'対応中に戻しました',true);
 }
 
