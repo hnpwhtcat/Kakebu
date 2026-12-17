@@ -49,6 +49,7 @@ main{padding:4px 14px 20px;max-width:720px;margin:0 auto}
 .kbtn.on{animation:pulse .6s ease-out}
 .sum div,.stat .card,.bk{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
 .sum div:nth-child(2),.stat .card:nth-child(2),.bk:nth-child(2){animation-delay:.06s}
+.sum div:nth-child(3){animation-delay:.1s}.sum div:nth-child(4){animation-delay:.14s}
 .stat .card:nth-child(3),.bk:nth-child(3){animation-delay:.12s}
 .otbl tr.cm td{animation:fade .25s ease both}
 .btn,.chip,.kbtn,.mini,.seg button,nav button,.linkbtn,.monthnav button,.ofc-h,.stsel button{transition:transform .12s ease,background .25s,color .25s,border-color .25s,box-shadow .25s}
@@ -65,7 +66,7 @@ nav .plus:active{transform:scale(.88) rotate(90deg)}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .search{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 14px;font-size:16px;margin-bottom:10px}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
-.sum div{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 2px rgba(20,30,50,.05)}
+.sum div{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 2px rgba(20,30,50,.05);border:2px solid transparent}
 .sum b{display:block;font-size:28px;line-height:1.1}
 .sum small{font-size:12.5px;color:var(--sub);font-weight:600}
 .sum .o b{color:var(--warn)} .sum .g b{color:var(--ok)}
@@ -155,6 +156,13 @@ textarea.f{min-height:76px;resize:vertical}
 .bk{border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:1px}
 .bk b{font-size:24px;line-height:1.1}.bk span{font-size:13px;font-weight:800}.bk small{font-size:10.5px;color:var(--sub)}
 .bk.rental{background:var(--pri-soft);color:var(--pri)}.bk.work{background:var(--warn-soft);color:var(--warn)}.bk.sale{background:var(--ok-soft);color:var(--ok)}
+.sum .p{position:relative}.sum .p b{color:#7048e8}
+.sum .p em{display:block;font-style:normal;font-size:11px;color:var(--sub);margin-top:2px}
+.sum .tap{cursor:pointer;transition:transform .12s,box-shadow .2s;border:2px solid transparent}
+.sum .tap:active{transform:scale(.96)}
+.sum .tap.sel{border-color:#7048e8;box-shadow:0 0 0 3px rgba(112,72,232,.12)}
+.pchip{border:0;background:#f0ebff;color:#7048e8;font-weight:700;font-size:13px;border-radius:16px;padding:7px 12px;margin:-4px 0 10px;animation:pop .25s ease}
+.tag.sm{background:#f0ebff;color:#7048e8}
 .kuhead{font-size:13px;font-weight:800;color:var(--pri);margin:16px 0 0}
 .alert{background:var(--warn-soft);color:#a3420a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .alert .btn{margin:0}
@@ -182,7 +190,10 @@ nav .plus svg{width:28px;height:28px}
     <div class="sum">
       <div class="o"><b id="cAct">0</b><small>対応中(全体)</small></div>
       <div class="g"><b id="cNew">0</b><small id="cNewLbl">今月の新規</small></div>
+      <div class="p tap" id="tThis" onclick="setPlan(0)"><b id="cThis">0</b><small id="cThisLbl">今月の売上予定</small><em id="cThisSub"></em></div>
+      <div class="p tap" id="tNext" onclick="setPlan(1)"><b id="cNext">0</b><small id="cNextLbl">来月の売上予定</small><em id="cNextSub"></em></div>
     </div>
+    <div id="planChip"></div>
     <div class="seg" id="filterSeg">
       <button data-f="active" class="on">対応中</button>
       <button data-f="contracted">新規</button>
@@ -198,6 +209,11 @@ nav .plus svg{width:28px;height:28px}
     <div class="card">
       <label class="l">受付日</label>
       <input class="f" type="date" id="fDate">
+      <label class="l">売上予定月</label>
+      <div class="chips" id="smQuick" style="margin-bottom:8px">
+        <button type="button" class="chip" data-m="0">今月</button><button type="button" class="chip" data-m="1">来月</button><button type="button" class="chip" data-m="2">再来月</button><button type="button" class="chip" data-m="none">未定</button>
+      </div>
+      <input class="f" type="month" id="fSM">
       <label class="l">区</label>
       <select class="f" id="fKu"></select>
       <div class="inline-add" id="addKuBox" style="display:none"><input class="f" id="newKu" placeholder="例:東海市、大治町"><button class="mini" id="addKuBtn">追加</button></div>
@@ -299,7 +315,7 @@ nav .plus svg{width:28px;height:28px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const APP_VER='2026-12-16.2';
+const APP_VER='2026-12-17.1';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
@@ -374,6 +390,11 @@ function refresh(){({list:renderList,stats:renderStats,set:renderSet}[curView]||
 
 /* ---------- 一覧 ---------- */
 document.querySelectorAll('#filterSeg button').forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
+let planM='';
+function setPlan(n){const m=shiftM(ym(today()),n);planM=planM===m?'':m;if(planM)setFilter('all');else renderList()}
+function markSM(){const v=$('fSM').value;document.querySelectorAll('#smQuick .chip').forEach(b=>{const d=b.dataset.m;b.classList.toggle('on',d==='none'?!v:v===shiftM(ym(today()),+d))})}
+document.querySelectorAll('#smQuick .chip').forEach(b=>b.onclick=()=>{const d=b.dataset.m;$('fSM').value=d==='none'?'':shiftM(ym(today()),+d);markSM()});
+$('fSM').onchange=markSM;
 function setFilter(f){filter=f;document.querySelectorAll('#filterSeg button').forEach(x=>x.classList.toggle('on',x.dataset.f===f));renderList()}
 let animList=true;
 $('q').oninput=()=>{animList=false;renderList();animList=true};
@@ -381,12 +402,17 @@ function renderList(){
   const td=today(), m=ym(td);
   const act=S.cases.filter(c=>c.status==='active').length;
   const nw=S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===m&&cat(c)==='rental').length;
+  const mN=shiftM(m,1),plan=k=>S.cases.filter(c=>c.status!=='cancelled'&&c.sMonth===k);
+  [[m,'This'],[mN,'Next']].forEach(([k,id])=>{const a=plan(k),d=a.filter(c=>c.status==='contracted').length;countUp($('c'+id),a.length);
+    $('c'+id+'Lbl').textContent=`${+k.slice(5)}月の売上予定`;$('c'+id+'Sub').textContent=a.length?`計上済 ${d} ・ 対応中 ${a.length-d}`:'';$('t'+id).classList.toggle('sel',planM===k)});
+  $('planChip').innerHTML=planM?`<button class="pchip" onclick="planM='';renderList()">売上予定 ${+planM.slice(5)}月で絞り込み中 ✕</button>`:'';
   countUp($('cAct'),act);countUp($('cNew'),nw);$('cNewLbl').textContent=`${+m.slice(5)}月の新規(レンタル)`;
   $('subtitle').textContent=`${fmtD(td)}`;
   const days=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
   $('backupAlert').innerHTML=(S.cases.length&&(days===null||days>=14))?`<div class="alert"><span>${days===null?'まだバックアップがありません':`最後のバックアップから${days}日経過`}</span><button class="btn sm" onclick="exportJson()">保存</button></div>`:'';
   const words=$('q').value.trim().toLowerCase().split(/[\s、,]+/).filter(Boolean);
   let arr=S.cases.filter(c=>filter==='all'||c.status===filter);
+  if(planM)arr=arr.filter(c=>c.sMonth===planM&&c.status!=='cancelled');
   if(words.length)arr=arr.filter(c=>{const s=[c.client,c.office,c.cm,c.content,c.memo,(c.types||[]).join(' ')].join(' ').toLowerCase();return words.every(w=>s.includes(w))});
   const key=c=>filter==='contracted'?(c.cDate||c.date):c.date;
   arr.sort((a,b)=>filter==='active'?(a.date.localeCompare(b.date)||a.id.localeCompare(b.id)):(key(b).localeCompare(key(a))||b.id.localeCompare(a.id)));
@@ -408,7 +434,7 @@ function renderList(){
         <div class="name">${esc(c.client||'(利用者名なし)')}</div>
         <div class="who">${office(c.office)?.ku?`<span>${esc(office(c.office).ku)}</span> `:''}${esc(c.office||'居宅未設定')}${c.cm?` <span>/ ${esc(c.cm)} CM</span>`:''}</div>
         ${c.content?`<div class="content">${esc(c.content)}</div>`:''}
-        <div class="tags">${(c.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${c.status==='contracted'?`<span class="tag k" style="color:var(--ok)">${actLabel(c)} ${fmtD(c.cDate)}</span>`:''}</div>
+        <div class="tags">${c.sMonth?`<span class="tag sm">売上予定 ${+c.sMonth.slice(5)}月</span>`:''}${(c.types||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${c.status==='contracted'?`<span class="tag k" style="color:var(--ok)">${actLabel(c)} ${fmtD(c.cDate)}</span>`:''}</div>
       </div></div></div>`;
   });
   el.innerHTML=h;
@@ -521,6 +547,7 @@ function openForm(id){
   $('fClient').value=c?.client||'';
   selTypes=c?[...(c.types||[])]:[];renderTypes();
   $('fContent').value=c?.content||'';$('fMemo').value=c?.memo||'';
+  $('fSM').value=c?.sMonth||'';markSM();
   $('fCDate').value=c?.cDate||'';setStatus(c?.status||'active');
   $('saveBtn').textContent=c?'保存する':'登録する';$('delBtn').style.display=c?'':'none';
   show('form');
@@ -530,7 +557,7 @@ $('saveBtn').onclick=()=>{
   if(!$('fDate').value){alert('受付日を入力してください');return}
   snap();
   const data={date:$('fDate').value,office:off,cm:$('fCm').value==='__new'?'':$('fCm').value,client:$('fClient').value.trim(),types:selTypes,
-    content:$('fContent').value.trim(),memo:$('fMemo').value.trim(),status:fStatus,cDate:fStatus==='contracted'?($('fCDate').value||today()):''};
+    sMonth:$('fSM').value,content:$('fContent').value.trim(),memo:$('fMemo').value.trim(),status:fStatus,cDate:fStatus==='contracted'?($('fCDate').value||today()):''};
   const ku=office(off)?.ku;if(ku)S.lastKu=ku;
   if(editId){Object.assign(S.cases.find(x=>x.id===editId),data);toast('保存しました',true)}
   else{S.cases.push({id:uid(),...data});toast('登録しました',true)}
@@ -616,9 +643,9 @@ $('impJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
   r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.cases)||(d.cases[0]&&!d.cases[0].status))throw 0;if(!confirm(`${d.cases.length}件の案件で現在のデータを置き換えますか?`))return;snap();S=d;S.types=S.types||DEF_TYPES.slice();S.offices=S.offices||[];save();refresh();toast('復元しました',true)}catch(err){alert('このアプリのバックアップファイルではありません')}};
   r.readAsText(f);e.target.value=''};
 $('expCsv').onclick=()=>{
-  const h=['受付日','居宅','ケアマネ','利用者','依頼内容','品目・詳細','メモ','状態','契約・完了日'];
+  const h=['受付日','居宅','ケアマネ','利用者','依頼内容','品目・詳細','メモ','状態','契約・完了日','売上予定月'];
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[...S.cases].sort((a,b)=>a.date.localeCompare(b.date)).map(c=>[c.date,c.office,c.cm,c.client,(c.types||[]).join('・'),c.content,c.memo,stLabel(c),c.cDate].map(q).join(','));
+  const rows=[...S.cases].sort((a,b)=>a.date.localeCompare(b.date)).map(c=>[c.date,c.office,c.cm,c.client,(c.types||[]).join('・'),c.content,c.memo,stLabel(c),c.cDate,c.sMonth||''].map(q).join(','));
   download(`anken_${today()}.csv`,'﻿'+[h.map(q).join(','),...rows].join('\r\n'),'text/csv');
 };
 $('mergeBtn').onclick=()=>$('mergeFile').click();
