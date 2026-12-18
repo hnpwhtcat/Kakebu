@@ -137,7 +137,7 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 
 <script>
 'use strict';
-const APP_VER='2026-12-19-1';
+const APP_VER='2026-12-19-2';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -209,7 +209,7 @@ function save(){doc.updated=Date.now();store.docs[doc.id]=doc;store.cur=doc.id;t
 
 /* ================= state ================= */
 let tool='pen',sel=null,phase='after';
-let snapStep=+(localStorage.getItem('zumen_snap2')||227.5);
+let snapStep=+(localStorage.getItem('zumen_snap3')||455);
 let hlWidth=localStorage.getItem('zumen_hlw')||'中';
 let lastHlKind=localStorage.getItem('zumen_hlk')||'';
 let penSeen=localStorage.getItem('zumen_pen')==='1';
@@ -496,10 +496,12 @@ function render(){$('#world').innerHTML=drawAll(phase,true);drawUI();updTitle()}
 function applyView(){const r=svg.getBoundingClientRect();svg.setAttribute('viewBox',`${view.x} ${view.y} ${Math.max(1,r.width)*view.s} ${Math.max(1,r.height)*view.s}`);drawGrid();drawUI()}
 function drawGrid(){
   const r=svg.getBoundingClientRect(),x0=view.x,y0=view.y,x1=x0+r.width*view.s,y1=y0+r.height*view.s;
-  const st=view.s>55?1820:view.s>28?910:455;let minor='',major='';
-  for(let x=Math.floor(x0/st)*st;x<=x1;x+=st){if(x%910===0)major+=`M${x} ${y0}V${y1}`;else minor+=`M${x} ${y0}V${y1}`}
-  for(let y=Math.floor(y0/st)*st;y<=y1;y+=st){if(y%910===0)major+=`M${x0} ${y}H${x1}`;else minor+=`M${x0} ${y}H${x1}`}
-  $('#grid').innerHTML=`<path d="${minor}" stroke="#eef0f4" stroke-width="1"/><path d="${major}" stroke="#dfe3eb" stroke-width="1"/>`;
+  // 1マス＝910mm（約90cm）。拡大時は半マスの補助線を薄く表示
+  const big=view.s>45?1820:910,half=view.s<16;let minor='',major='';
+  for(let x=Math.floor(x0/big)*big;x<=x1;x+=big)major+=`M${x} ${y0}V${y1}`;
+  for(let y=Math.floor(y0/big)*big;y<=y1;y+=big)major+=`M${x0} ${y}H${x1}`;
+  if(half){for(let x=Math.floor(x0/910)*910+455;x<=x1;x+=910)minor+=`M${x} ${y0}V${y1}`;for(let y=Math.floor(y0/910)*910+455;y<=y1;y+=910)minor+=`M${x0} ${y}H${x1}`}
+  $('#grid').innerHTML=`<path d="${minor}" stroke="#eef0f4" stroke-width="1" stroke-dasharray="3 4"/><path d="${major}" stroke="#d9dee8" stroke-width="1"/>`;
 }
 function drawUI(){
   let s='';const o=sel&&getObj(sel);
@@ -956,10 +958,11 @@ function openMenu(){
   <div class="acts" style="margin-top:8px"><button id="nCopy">一覧をコピー</button></div>
   <div class="sec">設定</div>
   <div class="lb">マス目への吸い付き</div>
-  <div class="chips">${[[455,'1マス'],[227.5,'半マス'],[113.75,'細かく（1/4マス）']].map(([v,n])=>`<button data-snap="${v}" class="${snapStep==v?'on':''}">${n}</button>`).join('')}</div>
+  <div class="chips">${[[910,'1マス'],[455,'半マス'],[227.5,'細かく（1/4マス）']].map(([v,n])=>`<button data-snap="${v}" class="${snapStep==v?'on':''}">${n}</button>`).join('')}</div>
   <div class="lb">Apple Pencil</div>
   <div class="chips"><button id="nPen" class="${penSeen?'on':''}">ペンだけで描く（指は画面移動）</button></div>
   <div class="sec">データ</div>
+  <div class="acts" style="margin-bottom:8px"><button id="nScale">この図面を2倍に拡大（前のマス目で描いた図面用）</button></div>
   <div class="acts"><button id="nExp">この図面を書き出し（.json）</button><button id="nImp">読み込み</button><input type="file" id="nFile" accept=".json,application/json" hidden></div>
   <p class="note">図面はこの端末のブラウザに自動保存されます。別の端末で使う場合は書き出し→読み込みしてください。</p>`);
   $('#nNew').onclick=()=>{doc=newDoc();store.docs[doc.id]=doc;resetDoc();closeModal();openMeta()};
@@ -967,9 +970,20 @@ function openMenu(){
   $('#nGest').onclick=openGest;
   $('#mbox').querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{doc=store.docs[el.dataset.open];resetDoc();closeModal()});
   $('#mbox').querySelectorAll('[data-delete]').forEach(el=>el.onclick=()=>{const d=store.docs[el.dataset.delete];if(!confirm(`「${d.meta.name||'（無題）'}」を削除しますか？`))return;delete store.docs[d.id];if(d.id===doc.id){doc=Object.values(store.docs)[0]||newDoc();store.docs[doc.id]=doc;resetDoc()}else save();openMenu()});
-  $('#mbox').querySelectorAll('[data-snap]').forEach(el=>el.onclick=()=>{snapStep=+el.dataset.snap;localStorage.setItem('zumen_snap2',snapStep);openMenu()});
+  $('#mbox').querySelectorAll('[data-snap]').forEach(el=>el.onclick=()=>{snapStep=+el.dataset.snap;localStorage.setItem('zumen_snap3',snapStep);openMenu()});
   $('#nPen').onclick=()=>{penSeen=!penSeen;localStorage.setItem('zumen_pen',penSeen?'1':'0');updTools();openMenu()};
   $('#nCopy').onclick=async()=>{const t=modListText();try{await navigator.clipboard.writeText(t);toast('コピーしました')}catch(e){prompt('コピーしてください',t)}};
+  $('#nScale').onclick=()=>{
+    if(!confirm('壁・扉・手すり・階段・蛍光ペンの位置を2倍に広げます（家具と文字の大きさはそのまま）。よろしいですか？'))return;
+    pushHist();const k=2,P2=p=>({x:Math.round(p.x*k),y:Math.round(p.y*k)});
+    for(const o of doc.objs){
+      if('x1' in o){o.x1*=k;o.y1*=k;o.x2*=k;o.y2*=k}
+      if(o.pts)o.pts=o.pts.map(P2);
+      if(o.t==='furn'||o.t==='text'||o.t==='vrail'){o.x=Math.round(o.x*k);o.y=Math.round(o.y*k)}
+      if(o.t==='hl'&&o.w)o.w=o.w;
+    }
+    save();render();closeModal();fitView();toast('2倍に拡大しました（元に戻すは ↶）');
+  };
   $('#nExp').onclick=()=>{const blob=new Blob([JSON.stringify(doc)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${doc.meta.name||'図面'}_平面図.json`.replace(/[\\/:*?"<>|\s]+/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
   $('#nImp').onclick=()=>$('#nFile').click();
   $('#nFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=migrate(JSON.parse(await f.text()));if(!d.objs||!d.meta)throw 0;d.id='d'+Date.now().toString(36);doc=d;store.docs[d.id]=d;resetDoc();closeModal();toast('読み込みました')}catch(err){toast('読み込めませんでした')}};
@@ -1085,7 +1099,7 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('resize',applyView);
 buildTools();setTool('pen');updUndo();render();
-requestAnimationFrame(()=>{applyView();if(doc.objs.length)fitView();else{const r=svg.getBoundingClientRect();view.s=Math.max(7000/Math.max(1,r.width),6);view.x=-600;view.y=-600;applyView();$('#hint').textContent='黒ペンで壁を描きましょう。線はマス目に沿ってまっすぐ整います'}});
+requestAnimationFrame(()=>{applyView();if(doc.objs.length)fitView();else{const r=svg.getBoundingClientRect();view.s=Math.max(7000/Math.max(1,r.width),6);view.x=-600;view.y=-600;applyView();$('#hint').textContent='黒ペンで壁を描きましょう（1マス＝約90cm）。線はマス目に沿ってまっすぐ整います'}});
 </script>
 </body>
 </html>
