@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>住宅改修 図面作成</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="改修図面">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--bg:#f3f4f7;--card:#fff;--ink:#18202c;--mute:#6b7485;--line:#e1e4ea;--ai:#2f4b8f;--soft:#eef1f7;--red:#d4202a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top);-webkit-user-select:none;user-select:none}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;white-space:nowrap}
+button.pri{background:var(--ai);border-color:var(--ai);color:#fff;font-weight:700}
+button.dng{color:var(--red)}
+button:disabled{opacity:.4}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%;min-width:0;-webkit-user-select:text;user-select:text}
+label{display:block;font-size:12px;color:var(--mute)}
+header{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+header .ttl{flex:1;min-width:0;text-align:left;border:0;background:none;padding:4px 2px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+#phase{font-weight:700}
+#phase.before{background:#555;color:#fff;border-color:#555}
+#phase.after{background:var(--red);color:#fff;border-color:var(--red)}
+#tools{display:flex;gap:5px;padding:6px 8px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);scrollbar-width:none}
+#tools::-webkit-scrollbar{display:none}
+#tools button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:52px;padding:5px 6px;font-size:11px}
+#tools button svg{width:22px;height:22px}
+#tools button.on{background:var(--ai);border-color:var(--ai);color:#fff}
+#tools select{width:auto;font-size:13px;padding:4px 6px;align-self:center}
+#stage{flex:1;position:relative;overflow:hidden;background:#fbfbfc}
+#plan{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#plan *,.psvg *{vector-effect:non-scaling-stroke}
+#hint{position:absolute;left:8px;top:8px;right:8px;pointer-events:none;font-size:12px;color:var(--mute);background:rgba(255,255,255,.85);border-radius:6px;padding:4px 8px;width:max-content;max-width:calc(100% - 16px)}
+#zoom{position:absolute;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+#zoom button{width:40px;height:40px;padding:0;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#panel{position:absolute;left:0;right:0;bottom:0;max-height:52%;overflow:auto;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:none;-webkit-overflow-scrolling:touch}
+#panel.show{display:block}
+#panel h3{margin:0;font-size:15px;flex:1}
+.ph{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.fg .w2{grid-column:span 2}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.chips button{padding:4px 9px;font-size:12px;border-radius:14px}
+.chips button.on{background:var(--ai);color:#fff;border-color:var(--ai)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);padding:6px 0}
+.ck input{width:20px;height:20px}
+.ro{font-size:13px;color:var(--mute);padding:4px 0}
+#modal{position:fixed;inset:0;background:rgba(20,26,38,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal.show{display:flex}
+#modal .box{background:var(--card);width:100%;max-width:560px;max-height:88dvh;overflow:auto;border-radius:14px 14px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom))}
+@media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:14px}}
+#modal h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center}
+#modal h2 span{flex:1}
+.list .it{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.list .it .m{flex:1;min-width:0}
+.list .it .m b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .it .m span{font-size:12px;color:var(--mute)}
+.list .it.cur b{color:var(--ai)}
+.mods{margin:0;padding:0;list-style:none;font-size:13px}
+.mods li{padding:5px 0;border-bottom:1px solid var(--line)}
+.sec{font-size:12px;color:var(--mute);margin:12px 0 6px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:30;display:none}
+#print{display:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  html,body{height:auto;overflow:visible;display:block;background:#fff;padding:0}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+}
+.page{background:#fff;color:#000;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;display:flex;flex-direction:column;overflow:hidden;page-break-after:always;break-after:page}
+.page:last-child{page-break-after:auto;break-after:auto}
+.page.landscape{width:276mm;height:188mm}
+.page.portrait{width:189mm;height:275mm}
+.page .top{display:flex;align-items:flex-end;gap:6mm;border-bottom:.5mm solid #000;padding-bottom:2mm;margin-bottom:3mm}
+.page .top h1{font-size:6mm;margin:0;letter-spacing:.5mm;white-space:nowrap}
+.page .top table{border-collapse:collapse;font-size:3.2mm;flex:1}
+.page .top td{border:.25mm solid #000;padding:1mm 2mm;white-space:nowrap}
+.page .top td.k{background:#f0f0f0;width:1%}
+.page .body{flex:1;display:flex;gap:4mm;min-height:0}
+.page.portrait .body{flex-direction:column}
+.page .pv{flex:1;border:.25mm solid #000;min-height:0;min-width:0;position:relative}
+.page .pv svg{position:absolute;inset:2mm;width:calc(100% - 4mm);height:calc(100% - 4mm)}
+.page .side{width:82mm;font-size:3.1mm;display:flex;flex-direction:column;gap:2mm}
+.page.portrait .side{width:auto;flex:none;max-height:44%;flex-direction:row}
+.page.portrait .side>div{flex:1}
+.page .side h4{margin:0 0 1mm;font-size:3.4mm;border-bottom:.25mm solid #000}
+.page .lg{display:grid;grid-template-columns:12mm 1fr 12mm 1fr;gap:1mm 1.5mm;align-items:center}
+.page .lg svg{width:12mm;height:5mm}
+.page .ml{margin:0;padding:0;list-style:none}
+.page .ml li{padding:.6mm 0;border-bottom:.15mm dotted #888;line-height:1.35}
+.page .ml b{color:var(--red)}
+.page .memo{white-space:pre-wrap;border:.25mm solid #000;padding:1.5mm;min-height:10mm}
+.page .ft{font-size:2.8mm;text-align:right;margin-top:1mm}
+</style>
+</head>
+<body>
+<header>
+  <button class="ttl" id="btnMeta"><span id="ttlName">（無題）</span><small id="ttlSub">タップして利用者情報を入力</small></button>
+  <button id="btnUndo" title="元に戻す">↶</button>
+  <button id="btnRedo" title="やり直し">↷</button>
+  <button id="phase" class="after">改修後</button>
+  <button id="btnPrint" class="pri">印刷</button>
+  <button id="btnMenu">≡</button>
+</header>
+<div id="tools"></div>
+<div id="stage">
+  <svg id="plan" xmlns="http://www.w3.org/2000/svg">
+    <defs id="defs"></defs>
+    <g id="grid"></g>
+    <g id="world"></g>
+    <g id="ui"></g>
+  </svg>
+  <div id="hint"></div>
+  <div id="zoom"><button id="zIn">＋</button><button id="zOut">－</button><button id="zFit" style="font-size:12px">全体</button></div>
+  <div id="panel"></div>
+</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<div id="print"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
+const LS='zumen_store_v1';
+const ROOM_NAMES=['玄関','ポーチ','ホール','廊下','トイレ','浴室','洗面所','脱衣所','居室','寝室','和室','洋室','居間','LDK','台所','食堂','階段','納戸','勝手口','アプローチ','庭','駐車場'];
+const DOOR_KINDS={hinged:'開き戸',sliding:'引き戸',double:'引き違い戸',folding:'折れ戸',opening:'開口（扉なし）'};
+const STEP_KINDS=['段差解消','スロープ設置','敷居撤去','床のかさ上げ','式台設置','踏み台設置','上がり框の段差解消'];
+const TOOLS=[
+  ['select','選択','<path d="M5 3l14 8-6 1.5L10 19z" fill="currentColor"/>'],
+  ['room','部屋','<rect x="3" y="4" width="18" height="16" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 4v7H3" fill="none" stroke="currentColor" stroke-width="1.6"/>'],
+  ['door','扉','<path d="M3 20h18M5 20V6M5 6a14 14 0 0 1 14 14" fill="none" stroke="currentColor" stroke-width="2"/>'],
+  ['rail','手すり','<path d="M3 12h18" stroke="#d4202a" stroke-width="3.2"/><circle cx="4" cy="12" r="2.4" fill="#d4202a"/><circle cx="20" cy="12" r="2.4" fill="#d4202a"/>'],
+  ['step','段差','<path d="M12 4L3 19h18z" fill="#d4202a"/>'],
+  ['floor','床材','<rect x="3" y="4" width="18" height="16" fill="none" stroke="#d4202a" stroke-width="2" stroke-dasharray="3 2"/><path d="M3 12l8-8M3 20L19 4M11 20l10-10" stroke="#d4202a" stroke-width="1.3"/>'],
+  ['toilet','便器','<rect x="7" y="2.5" width="10" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="14.5" rx="5" ry="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'],
+  ['bath','浴槽','<rect x="2.5" y="5" width="19" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="5" y="7.5" width="14" height="9" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/>'],
+  ['stairs','階段','<rect x="4" y="2.5" width="16" height="19" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 7h16M4 11h16M4 15h16M4 19h16" stroke="currentColor" stroke-width="1.2"/>'],
+  ['text','文字','<path d="M5 5h14M12 5v15" stroke="currentColor" stroke-width="2.6"/>'],
+  ['dim','寸法','<path d="M3 12h18M3 8v8M21 8v8M6 9l-3 3 3 3M18 9l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6"/>'],
+];
+const HINTS={
+  select:'タップで選択・ドラッグで移動（赤い文字や部屋名はドラッグで位置調整）。何もない所をドラッグで画面移動、2本指で拡大縮小',
+  room:'ドラッグして部屋（四角）を描きます',
+  door:'壁に沿ってドラッグして扉を置きます（開口幅）',
+  rail:'ドラッグ＝横手すり／タップ＝縦手すり',
+  step:'段差を解消する位置をタップ',
+  floor:'床材を変更する範囲をドラッグ',
+  toilet:'便器を置く位置をタップ',
+  bath:'浴槽の範囲をドラッグ',
+  stairs:'階段の範囲をドラッグ',
+  text:'文字を置く位置をタップ',
+  dim:'寸法を測る2点間をドラッグ',
+};
+const RECT_T=['room','floor','bath','stairs'], LINE_T=['door','rail','dim'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const circ=n=>n<=20?String.fromCharCode(0x2460+n-1):n<=35?String.fromCharCode(0x3251+n-21):`(${n})`;
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- storage ---------- */
+function newDoc(){return{id:'d'+Date.now().toString(36),updated:Date.now(),meta:{name:'',addr:'',date:today(),author:'株式会社一宮福祉サポート　福祉サポート港営業所',memo:'',fs:1,detail:true,orient:'landscape'},objs:[],seq:1}}
+let store;
+try{store=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!store||!store.docs)store={cur:null,docs:{}};
+let doc=store.docs[store.cur];
+if(!doc){doc=newDoc();store.docs[doc.id]=doc;store.cur=doc.id}
+function save(){doc.updated=Date.now();store.docs[doc.id]=doc;store.cur=doc.id;try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){toast('保存できませんでした（容量不足）')}}
+
+/* ---------- state ---------- */
+let tool='select',sel=null,phase='after',snapStep=455;
+let view={x:-600,y:-600,s:12};
+let hist=[],redoS=[];
+function pushHist(pre){hist.push(pre??JSON.stringify(doc.objs));if(hist.length>80)hist.shift();redoS=[];updUndo()}
+function undo(){if(!hist.length)return;redoS.push(JSON.stringify(doc.objs));doc.objs=JSON.parse(hist.pop());afterHist()}
+function redo(){if(!redoS.length)return;hist.push(JSON.stringify(doc.objs));doc.objs=JSON.parse(redoS.pop());afterHist()}
+function afterHist(){if(sel&&!getObj(sel))sel=null;save();render();openPanel();updUndo()}
+function updUndo(){$('#btnUndo').disabled=!hist.length;$('#btnRedo').disabled=!redoS.length}
+const getObj=id=>doc.objs.find(o=>o.id===id);
+
+/* ---------- geometry ---------- */
+const snap=v=>snapStep?Math.round(v/snapStep)*snapStep:Math.round(v/10)*10;
+const snapP=p=>({x:snap(p.x),y:snap(p.y)});
+const fs=b=>b*(doc.meta.fs||1);
+function lineInfo(o,side=1){const dx=o.x2-o.x1,dy=o.y2-o.y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;return{L,ux,uy,nx:-uy*side,ny:ux*side,mx:(o.x1+o.x2)/2,my:(o.y1+o.y2)/2}}
+function wallSnap(p,tol=220){
+  let best=null,bd=tol;
+  for(const r of doc.objs){if(r.t!=='room')continue;
+    const xs=[r.x,r.x+r.w],ys=[r.y,r.y+r.h];
+    for(const x of xs){if(p.y>=r.y-tol&&p.y<=r.y+r.h+tol){const d=Math.abs(p.x-x);if(d<bd){bd=d;best={x,y:p.y}}}}
+    for(const y of ys){if(p.x>=r.x-tol&&p.x<=r.x+r.w+tol){const d=Math.abs(p.y-y);if(d<bd){bd=d;best={x:p.x,y}}}}
+  }
+  return best||p;
+}
+function center(o){
+  if(RECT_T.includes(o.t))return{x:o.x+o.w/2,y:o.y+o.h/2};
+  if(LINE_T.includes(o.t))return{x:(o.x1+o.x2)/2,y:(o.y1+o.y2)/2};
+  return{x:o.x,y:o.y};
+}
+function roomOf(o){
+  const c=center(o);let best=null,ba=Infinity;
+  for(const r of doc.objs){if(r.t!=='room'||r===o)continue;
+    const m=60;if(c.x>=r.x-m&&c.x<=r.x+r.w+m&&c.y>=r.y-m&&c.y<=r.y+r.h+m){const a=r.w*r.h;if(a<ba){ba=a;best=r}}}
+  return best?best.name:'';
+}
+function bounds(objs){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  const add=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
+  for(const o of objs){
+    if(RECT_T.includes(o.t)){add(o.x,o.y);add(o.x+o.w,o.y+o.h)}
+    else if(LINE_T.includes(o.t)){add(o.x1,o.y1);add(o.x2,o.y2);const c=center(o);add(c.x-500,c.y-450);add(c.x+500,c.y+450)}
+    else if(o.t==='text'){add(o.x,o.y-o.size);add(o.x+String(o.text).length*o.size,o.y+o.size*.3)}
+    else{add(o.x-450,o.y-450);add(o.x+450,o.y+450)}
+  }
+  if(x0===Infinity)return{x:-500,y:-500,w:6000,h:4500};
+  return{x:x0,y:y0,w:x1-x0,h:y1-y0};
+}
+
+/* ---------- modification numbering & text ---------- */
+function isMod(o){return o.t==='rail'||o.t==='step'||o.t==='floor'||((o.t==='door'||o.t==='toilet')&&o.rep)}
+function modNums(){const m={};let n=1;for(const o of doc.objs)if(isMod(o))m[o.id]=n++;return m}
+function railLen(o){return Math.round(Math.hypot(o.x2-o.x1,o.y2-o.y1)/10)*10}
+function modText(o){
+  let s='';
+  if(o.t==='rail'){s=o.kind==='縦'?`手すり取付（縦）　L=${fmt(o.len)}mm　下端H=${fmt(o.h)}mm`:`手すり取付（横）　L=${fmt(railLen(o))}mm　H=${fmt(o.h)}mm`}
+  else if(o.t==='step'){s=o.kind+(o.mm?`（段差${o.mm}mm）`:'')}
+  else if(o.t==='floor'){s=`床材変更（${o.from||'既存'}→${o.material||''}）`}
+  else if(o.t==='door'){s=`扉取替（${DOOR_KINDS[o.bkind]}→${DOOR_KINDS[o.kind]}）`}
+  else if(o.t==='toilet'){s=`便器取替（${o.bkind}→${o.kind}便器）`}
+  if(o.note)s+=`　${o.note}`;
+  return s;
+}
+function modShort(o){
+  if(o.t==='rail')return o.kind==='縦'?`縦 L${o.len} 下端H${o.h}`:`L${railLen(o)} H${o.h}`;
+  if(o.t==='step')return o.kind+(o.mm?` ${o.mm}mm`:'');
+  if(o.t==='floor')return `床材変更（${o.material||''}）`;
+  if(o.t==='door')return '扉取替';
+  if(o.t==='toilet')return '便器取替';
+  return '';
+}
+
+/* ---------- drawing ---------- */
+const DEFS=`<pattern id="hatch" patternUnits="userSpaceOnUse" width="140" height="140" patternTransform="rotate(45)"><rect width="140" height="140" fill="#fff4f4"/><line x1="0" y1="0" x2="0" y2="140" stroke="${RED}" stroke-width="1"/></pattern>`;
+document.getElementById('defs').innerHTML=DEFS;
+function txt(x,y,s,size,o={}){return `<text x="${x}" y="${y}" font-size="${size}" fill="${o.fill||INK}" text-anchor="${o.anchor||'middle'}" dominant-baseline="${o.base||'middle'}" font-weight="${o.bold?700:400}" ${o.hit?'':'pointer-events="none"'} style="paint-order:stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">${esc(s)}</text>`}
+let LABS=null,LABID=false;
+function lab(o,x,y,str,size,opts={}){const lo=o.lo||{x:0,y:0},m=`<g data-lab="1">${txt(x+lo.x,y+lo.y,str,size,{...opts,hit:1})}</g>`;if(LABS){LABS.push(LABID?`<g data-id="${o.id}">${m}</g>`:m);return ''}return m}
+function hitLine(x1,y1,x2,y2){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="24" pointer-events="stroke"/>`}
+
+function drawObj(o,ph,nums,detail,tt=o.t){
+  const after=ph==='after',num=nums[o.id],B=num?circ(num):'';
+  switch(tt){
+  case 'room':{
+    return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="#fff" stroke="${INK}" stroke-width="2.6" pointer-events="none"/>`
+      +`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="none" stroke="transparent" stroke-width="20" pointer-events="stroke"/>`
+      ;
+  }
+  case 'roomlab':return lab(o,o.x+o.w/2,o.y+o.h/2,o.name,fs(200),{bold:1});
+  case 'floor':{
+    if(!after)return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="transparent" stroke="none"/>`;
+    return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="url(#hatch)" stroke="${RED}" stroke-width="1.6" stroke-dasharray="6 4"/>`
+      +lab(o,o.x+o.w/2,o.y+o.h/2+fs(230),detail?`${B} ${modShort(o)}`:B,fs(detail?150:170),{fill:RED,bold:1});
+  }
+  case 'bath':{
+    const i=Math.min(70,o.w/6,o.h/6);
+    return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`
+      +`<rect x="${o.x+i}" y="${o.y+i}" width="${Math.max(0,o.w-2*i)}" height="${Math.max(0,o.h-2*i)}" rx="${Math.min(o.w,o.h)/6}" fill="none" stroke="${INK}" stroke-width="1"/>`
+      +txt(o.x+o.w/2,o.y+o.h/2,o.label,fs(140));
+  }
+  case 'stairs':{
+    let s=`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`;
+    const vert=o.h>=o.w,len=vert?o.h:o.w,n=Math.max(2,Math.round(len/230)),st=len/n;
+    for(let k=1;k<n;k++){s+=vert?`<line x1="${o.x}" y1="${o.y+k*st}" x2="${o.x+o.w}" y2="${o.y+k*st}" stroke="${INK}" stroke-width="1"/>`:`<line x1="${o.x+k*st}" y1="${o.y}" x2="${o.x+k*st}" y2="${o.y+o.h}" stroke="${INK}" stroke-width="1"/>`}
+    return s+(o.label?txt(o.x+o.w/2,o.y+o.h/2,o.label,fs(150)):'');
+  }
+  case 'door':{
+    const red=after&&o.rep,c=red?RED:INK,kind=(o.rep&&!after)?o.bkind:o.kind;
+    const {L,ux,uy,nx,ny,mx,my}=lineInfo(o,o.side||1);if(L<10)return'';
+    const P=(x,y)=>`${Math.round(x)},${Math.round(y)}`;
+    let s=hitLine(o.x1,o.y1,o.x2,o.y2)+`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="#fff" stroke-width="6"/>`;
+    for(const [px,py] of [[o.x1,o.y1],[o.x2,o.y2]])s+=`<line x1="${px-nx*55}" y1="${py-ny*55}" x2="${px+nx*55}" y2="${py+ny*55}" stroke="${INK}" stroke-width="2.4"/>`;
+    const w=red?2.6:1.8;
+    if(kind==='hinged'){
+      const hx=o.flip?o.x2:o.x1,hy=o.flip?o.y2:o.y1,ox=o.flip?o.x1:o.x2,oy=o.flip?o.y1:o.y2;
+      const tx=hx+nx*L,ty=hy+ny*L;const cr=(tx-hx)*(oy-hy)-(ty-hy)*(ox-hx);
+      s+=`<line x1="${hx}" y1="${hy}" x2="${tx}" y2="${ty}" stroke="${c}" stroke-width="${w}"/><path d="M${P(tx,ty)} A${L} ${L} 0 0 ${cr>0?1:0} ${P(ox,oy)}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="5 4"/>`;
+    }else if(kind==='sliding'){
+      const off=45,d=o.flip?-1:1;
+      const ax=o.x1+nx*off,ay=o.y1+ny*off,bx=o.x2+nx*off,by=o.y2+ny*off;
+      s+=`<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="${w+1}"/>`;
+      const ex=mx+nx*(off+110),ey=my+ny*(off+110),al=Math.min(L*.3,260);
+      const hx2=ex+ux*al*d,hy2=ey+uy*al*d;
+      s+=`<line x1="${ex-ux*al*d}" y1="${ey-uy*al*d}" x2="${hx2}" y2="${hy2}" stroke="${c}" stroke-width="1"/><path d="M${P(hx2-ux*70*d+nx*40,hy2-uy*70*d+ny*40)}L${P(hx2,hy2)}L${P(hx2-ux*70*d-nx*40,hy2-uy*70*d-ny*40)}" fill="none" stroke="${c}" stroke-width="1"/>`;
+    }else if(kind==='double'){
+      const a=L*.55;
+      s+=`<line x1="${o.x1+nx*25}" y1="${o.y1+ny*25}" x2="${o.x1+ux*a+nx*25}" y2="${o.y1+uy*a+ny*25}" stroke="${c}" stroke-width="${w+1}"/>`;
+      s+=`<line x1="${o.x2+nx*70}" y1="${o.y2+ny*70}" x2="${o.x2-ux*a+nx*70}" y2="${o.y2-uy*a+ny*70}" stroke="${c}" stroke-width="${w+1}"/>`;
+    }else if(kind==='folding'){
+      const k=L*.3,pts=[[o.x1,o.y1],[o.x1+ux*L/4+nx*k,o.y1+uy*L/4+ny*k],[o.x1+ux*L/2,o.y1+uy*L/2],[o.x1+ux*L*3/4+nx*k,o.y1+uy*L*3/4+ny*k],[o.x2,o.y2]];
+      s+=`<polyline points="${pts.map(p=>P(p[0],p[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+    }
+    if(red)s+=lab(o,mx-nx*fs(230),my-ny*fs(230),detail?`${B} 扉取替`:B,fs(detail?150:170),{fill:RED,bold:1});
+    return s;
+  }
+  case 'rail':{
+    if(!after)return '';
+    const ls=o.ls||1;
+    if(o.kind==='縦'){
+      const r=55;
+      return `<circle cx="${o.x1}" cy="${o.y1}" r="160" fill="transparent"/><circle cx="${o.x1}" cy="${o.y1}" r="${r}" fill="${RED}" stroke="${RED}" stroke-width="1"/><circle cx="${o.x1}" cy="${o.y1}" r="${r*2}" fill="none" stroke="${RED}" stroke-width="2"/>`
+        +lab(o,o.x1+ls*fs(160),o.y1,detail?`${B} ${modShort(o)}`:B,fs(detail?140:170),{fill:RED,bold:1,anchor:ls>0?'start':'end'});
+    }
+    const {L,nx,ny,mx,my}=lineInfo(o,ls);if(L<10)return'';
+    const lx=mx+nx*fs(210),ly=my+ny*fs(210);
+    return hitLine(o.x1,o.y1,o.x2,o.y2)+`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${RED}" stroke-width="4.5" stroke-linecap="round"/><circle cx="${o.x1}" cy="${o.y1}" r="40" fill="${RED}"/><circle cx="${o.x2}" cy="${o.y2}" r="40" fill="${RED}"/>`
+      +lab(o,lx,ly,detail?`${B} ${modShort(o)}`:B,fs(detail?140:170),{fill:RED,bold:1});
+  }
+  case 'step':{
+    const ls=o.ls||1,z=fs(1);
+    if(!after){
+      return `<circle cx="${o.x}" cy="${o.y}" r="150" fill="transparent"/><path d="M${o.x},${o.y-110*z}L${o.x-100*z},${o.y+75*z}L${o.x+100*z},${o.y+75*z}Z" fill="none" stroke="${INK}" stroke-width="1.4"/>`
+        +(o.mm?lab(o,o.x+ls*fs(150),o.y,`段差${o.mm}mm`,fs(130),{anchor:ls>0?'start':'end'}):'');
+    }
+    return `<circle cx="${o.x}" cy="${o.y}" r="150" fill="transparent"/><path d="M${o.x},${o.y-120*z}L${o.x-110*z},${o.y+80*z}L${o.x+110*z},${o.y+80*z}Z" fill="${RED}"/>`
+      +lab(o,o.x+ls*fs(160),o.y,detail?`${B} ${modShort(o)}`:B,fs(detail?140:170),{fill:RED,bold:1,anchor:ls>0?'start':'end'});
+  }
+  case 'toilet':{
+    const red=after&&o.rep,c=red?RED:INK,kind=(o.rep&&!after)?o.bkind:o.kind,w=red?2.2:1.6;
+    let g=`<g transform="translate(${o.x} ${o.y}) rotate(${o.rot||0})">`;
+    if(kind==='洋式')g+=`<rect x="-200" y="-360" width="400" height="170" rx="25" fill="#fff" stroke="${c}" stroke-width="${w}"/><ellipse cx="0" cy="40" rx="185" ry="240" fill="#fff" stroke="${c}" stroke-width="${w}"/><ellipse cx="0" cy="55" rx="110" ry="150" fill="none" stroke="${c}" stroke-width="1"/>`;
+    else g+=`<rect x="-170" y="-330" width="340" height="640" rx="160" fill="#fff" stroke="${c}" stroke-width="${w}"/><path d="M-170,-150 A170 170 0 0 1 170,-150" fill="none" stroke="${c}" stroke-width="${w}"/><ellipse cx="0" cy="60" rx="90" ry="170" fill="none" stroke="${c}" stroke-width="1"/>`;
+    g+='</g>';
+    if(red)g+=lab(o,o.x+fs(330),o.y-fs(300),detail?`${B} 便器取替`:B,fs(detail?140:170),{fill:RED,bold:1,anchor:'start'});
+    return g;
+  }
+  case 'text':return txt(o.x,o.y,o.text,fs(o.size),{anchor:'start',hit:1,fill:o.red?RED:INK,bold:o.bold});
+  case 'dim':{
+    const {L,ux,uy,mx,my}=lineInfo(o);if(L<10)return'';
+    const nx=-uy,ny=ux,d=o.off,ax=o.x1+nx*d,ay=o.y1+ny*d,bx=o.x2+nx*d,by=o.y2+ny*d,e=Math.sign(d)*80;
+    const tk=(x,y)=>`<line x1="${x-(ux+nx)*50}" y1="${y-(uy+ny)*50}" x2="${x+(ux+nx)*50}" y2="${y+(uy+ny)*50}" stroke="#555" stroke-width="1.4"/>`;
+    const vert=Math.abs(uy)>Math.abs(ux);
+    const tx=mx+nx*(d+Math.sign(d||1)*fs(130)),ty=my+ny*(d+Math.sign(d||1)*fs(130));
+    return hitLine(ax,ay,bx,by)+`<line x1="${o.x1+nx*Math.sign(d)*30}" y1="${o.y1+ny*Math.sign(d)*30}" x2="${ax+nx*e}" y2="${ay+ny*e}" stroke="#555" stroke-width=".8"/><line x1="${o.x2+nx*Math.sign(d)*30}" y1="${o.y2+ny*Math.sign(d)*30}" x2="${bx+nx*e}" y2="${by+ny*e}" stroke="#555" stroke-width=".8"/><line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#555" stroke-width="1"/>`+tk(ax,ay)+tk(bx,by)
+      +(vert?`<g transform="rotate(-90 ${tx} ${ty})">${txt(tx,ty,fmt(L),fs(140),{fill:'#333'})}</g>`:txt(tx,ty,fmt(L),fs(140),{fill:'#333'}));
+  }}
+  return '';
+}
+const ORDER={room:0,floor:1,stairs:2,bath:3,toilet:4,roomlab:4.5,door:5,dim:6,rail:7,step:8,text:9};
+function drawAll(ph,withIds){
+  const nums=modNums(),detail=doc.meta.detail!==false;
+  const L=[];doc.objs.forEach((o,i)=>{L.push([o,i,o.t]);if(o.t==='room')L.push([o,i,'roomlab'])});
+  LABS=[];LABID=withIds;
+  const out=L.sort((a,b)=>(ORDER[a[2]]-ORDER[b[2]])||(a[1]-b[1]))
+    .map(([o,,tt])=>{const m=drawObj(o,ph,nums,detail,tt);return withIds?`<g data-id="${o.id}">${m}</g>`:m}).join('')+LABS.join('');
+  LABS=null;return out;
+}
+
+/* ---------- screen render ---------- */
+const svg=$('#plan');
+function render(){$('#world').innerHTML=drawAll(phase,true);drawUI();updTitle()}
+function applyView(){const r=svg.getBoundingClientRect();svg.setAttribute('viewBox',`${view.x} ${view.y} ${Math.max(1,r.width)*view.s} ${Math.max(1,r.height)*view.s}`);drawGrid();drawUI()}
+function drawGrid(){
+  const r=svg.getBoundingClientRect(),x0=view.x,y0=view.y,x1=x0+r.width*view.s,y1=y0+r.height*view.s;
+  let minor='',major='';
+  const st=view.s>40?1820:view.s>18?910:455;
+  for(let x=Math.floor(x0/st)*st;x<=x1;x+=st){(x%910===0)?major+=`M${x} ${y0}V${y1}`:minor+=`M${x} ${y0}V${y1}`}
+  for(let y=Math.floor(y0/st)*st;y<=y1;y+=st){(y%910===0)?major+=`M${x0} ${y}H${x1}`:minor+=`M${x0} ${y}H${x1}`}
+  $('#grid').innerHTML=`<path d="${minor}" stroke="#eceef3" stroke-width="1"/><path d="${major}" stroke="#dde1ea" stroke-width="1"/>`;
+}
+let preview='';
+function drawUI(){
+  let s=preview;
+  const o=sel&&getObj(sel);
+  if(o){
+    const hr=9*view.s,hs=(x,y,i)=>`<circle data-h="${i}" cx="${x}" cy="${y}" r="${hr}" fill="#fff" stroke="${BLUE}" stroke-width="2"/><circle data-h="${i}" cx="${x}" cy="${y}" r="${hr*2.2}" fill="transparent"/>`;
+    if(RECT_T.includes(o.t)){
+      s+=`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="rgba(47,111,224,.06)" stroke="${BLUE}" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>`;
+      [[o.x,o.y],[o.x+o.w,o.y],[o.x+o.w,o.y+o.h],[o.x,o.y+o.h]].forEach((p,i)=>s+=hs(p[0],p[1],i));
+      s+=txt(o.x+o.w/2,o.y-12*view.s,`${fmt(o.w)} × ${fmt(o.h)}`,12*view.s,{fill:BLUE});
+    }else if(LINE_T.includes(o.t)&&!(o.t==='rail'&&o.kind==='縦')){
+      s+=`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${BLUE}" stroke-width="2" stroke-dasharray="6 4" pointer-events="none"/>`;
+      s+=hs(o.x1,o.y1,0)+hs(o.x2,o.y2,1);
+    }else{
+      const c=LINE_T.includes(o.t)?{x:o.x1,y:o.y1}:{x:o.x,y:o.y};
+      s+=`<circle cx="${c.x}" cy="${c.y}" r="${16*view.s}" fill="none" stroke="${BLUE}" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`;
+    }
+  }
+  $('#ui').innerHTML=s;
+}
+function updTitle(){
+  $('#ttlName').textContent=doc.meta.name?`${doc.meta.name} 様`:'（無題）';
+  const n=Object.keys(modNums()).length;
+  $('#ttlSub').textContent=doc.meta.name?`改修箇所 ${n}件`:'タップして利用者情報を入力';
+}
+function fitView(){
+  const b=bounds(doc.objs),r=svg.getBoundingClientRect(),pad=1.15;
+  const ph=$('#panel').classList.contains('show')?$('#panel').offsetHeight:0,h=Math.max(100,r.height-ph);
+  view.s=Math.max(b.w*pad/Math.max(1,r.width),b.h*pad/h,2);
+  view.x=b.x+b.w/2-r.width*view.s/2;view.y=b.y+b.h/2-h*view.s/2;applyView();
+}
+function zoomAt(f,cx,cy){
+  const r=svg.getBoundingClientRect();cx??=r.left+r.width/2;cy??=r.top+r.height/2;
+  const wx=view.x+(cx-r.left)*view.s,wy=view.y+(cy-r.top)*view.s;
+  view.s=Math.min(120,Math.max(1.2,view.s*f));view.x=wx-(cx-r.left)*view.s;view.y=wy-(cy-r.top)*view.s;applyView();
+}
+
+/* ---------- tools ---------- */
+function buildTools(){
+  $('#tools').innerHTML=TOOLS.map(([k,n,ic])=>`<button data-tool="${k}" class="${tool===k?'on':''}"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('')
+   +`<select id="snapSel" title="グリッド"><option value="910">910</option><option value="455">455</option><option value="227.5">227.5</option><option value="50">50</option><option value="0">自由</option></select>`;
+  $('#snapSel').value=String(snapStep);
+  $('#snapSel').onchange=e=>{snapStep=+e.target.value;toast(snapStep?`吸着：${snapStep}mm`:'吸着なし（10mm単位）')};
+  $('#tools').querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+}
+function setTool(t){
+  tool=t;$('#tools').querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
+  if(t!=='select'){sel=null;openPanel();drawUI()}
+  if(t!=='select'&&phase==='before'&&['rail','step','floor'].includes(t)){setPhase('after');toast('改修後の表示に切り替えました')}
+  $('#hint').textContent=HINTS[t];
+}
+function defaults(t){
+  return {room:{name:'居室'},door:{kind:'hinged',side:1,flip:false,rep:false,bkind:'hinged'},rail:{kind:'横',h:750,len:600,note:'',ls:1},
+    step:{kind:'段差解消',mm:'',note:'',ls:1},floor:{from:'畳',material:'クッションフロア',note:''},toilet:{kind:'洋式',rep:false,bkind:'和式',rot:0,note:''},
+    bath:{label:'浴槽'},stairs:{label:'階段'},text:{text:'文字',size:200,red:false,bold:false},dim:{off:-350}}[t];
+}
+function addObj(o){pushHist();o.id='o'+(doc.seq++);doc.objs.push(o);sel=o.id;save();render();setTool('select');openPanel()}
+
+/* ---------- pointer ---------- */
+const ptrs=new Map();let g=null,pinch=null;
+function toW(e){const r=svg.getBoundingClientRect();return{x:view.x+(e.clientX-r.left)*view.s,y:view.y+(e.clientY-r.top)*view.s}}
+svg.addEventListener('pointerdown',e=>{
+  svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){
+    if(g&&g.moved&&g.pre){doc.objs=JSON.parse(g.pre);render()}
+    g=null;preview='';drawUI();
+    const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},v:{...view}};return;
+  }
+  if(ptrs.size>2)return;
+  const w=toW(e);
+  if(tool==='select'){
+    const h=e.target.closest('[data-h]');
+    if(h&&sel){g={type:'handle',h:+h.dataset.h,id:sel,orig:clone(getObj(sel)),pre:JSON.stringify(doc.objs),moved:false};return}
+    const lb=e.target.closest('[data-lab]'),t=e.target.closest('[data-id]');
+    if(lb&&t){const id=t.dataset.id;if(sel!==id){sel=id;openPanel()}drawUI();const o=getObj(id);g={type:'label',id,start:w,orig:{...(o.lo||{x:0,y:0})},pre:JSON.stringify(doc.objs),moved:false,sx:e.clientX,sy:e.clientY};return}
+    if(t){const id=t.dataset.id;if(sel!==id){sel=id;openPanel()}drawUI();g={type:'move',id,start:w,orig:clone(getObj(id)),pre:JSON.stringify(doc.objs),moved:false,sx:e.clientX,sy:e.clientY};return}
+    if(sel){sel=null;openPanel();drawUI()}
+    g={type:'pan',sx:e.clientX,sy:e.clientY,v:{...view}};return;
+  }
+  let a=snapP(w);if(tool==='door'||tool==='rail')a=wallSnap(a);
+  if(['step','toilet','text'].includes(tool)){g={type:'tap',a,sx:e.clientX,sy:e.clientY};return}
+  g={type:'draw',a,b:a,sx:e.clientX,sy:e.clientY,dragged:false};
+});
+svg.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){
+    const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},r=svg.getBoundingClientRect();
+    const s=Math.min(120,Math.max(1.2,pinch.v.s*pinch.d/d));
+    const wx=pinch.v.x+(pinch.m.x-r.left)*pinch.v.s,wy=pinch.v.y+(pinch.m.y-r.top)*pinch.v.s;
+    view={s,x:wx-(m.x-r.left)*s,y:wy-(m.y-r.top)*s};applyView();return;
+  }
+  if(!g)return;
+  if(g.type==='pan'){view.x=g.v.x-(e.clientX-g.sx)*view.s;view.y=g.v.y-(e.clientY-g.sy)*view.s;applyView();return}
+  const w=toW(e);
+  if(g.type==='label'){
+    if(!g.moved&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<6)return;
+    g.moved=true;const o=getObj(g.id);o.lo={x:Math.round(g.orig.x+w.x-g.start.x),y:Math.round(g.orig.y+w.y-g.start.y)};render();return;
+  }
+  if(g.type==='move'){
+    if(!g.moved&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<6)return;
+    g.moved=true;const o=getObj(g.id),O=g.orig,dx=w.x-g.start.x,dy=w.y-g.start.y;
+    if('x1' in O){const nx=snap(O.x1+dx)-O.x1,ny=snap(O.y1+dy)-O.y1;o.x1=O.x1+nx;o.y1=O.y1+ny;o.x2=O.x2+nx;o.y2=O.y2+ny}
+    else{o.x=snap(O.x+dx);o.y=snap(O.y+dy)}
+    render();return;
+  }
+  if(g.type==='handle'){
+    g.moved=true;const o=getObj(g.id),O=g.orig;let p=snapP(w);
+    if(RECT_T.includes(o.t)){
+      const c=[[O.x,O.y],[O.x+O.w,O.y],[O.x+O.w,O.y+O.h],[O.x,O.y+O.h]][(g.h+2)%4];
+      o.x=Math.min(c[0],p.x);o.y=Math.min(c[1],p.y);o.w=Math.max(snapStep||10,Math.abs(p.x-c[0]));o.h=Math.max(snapStep||10,Math.abs(p.y-c[1]));
+    }else{
+      if(o.t!=='dim'&&o.t!=='rail')p=wallSnap(p);
+      const fx=g.h===0?O.x2:O.x1,fy=g.h===0?O.y2:O.y1;
+      if(Math.abs(p.x-fx)>=Math.abs(p.y-fy))p.y=fy;else p.x=fx;
+      if(g.h===0){o.x1=p.x;o.y1=p.y}else{o.x2=p.x;o.y2=p.y}
+    }
+    render();return;
+  }
+  if(g.type==='draw'){
+    if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)>8)g.dragged=true;
+    let b=snapP(w);
+    if(LINE_T.includes(tool)){if(Math.abs(b.x-g.a.x)>=Math.abs(b.y-g.a.y))b.y=g.a.y;else b.x=g.a.x}
+    g.b=b;
+    const a=g.a;
+    if(RECT_T.includes(tool)){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),W=Math.abs(b.x-a.x),H=Math.abs(b.y-a.y);
+      preview=`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="rgba(47,111,224,.08)" stroke="${BLUE}" stroke-width="2" stroke-dasharray="6 4"/>`+txt(x+W/2,y-14*view.s,`${fmt(W)} × ${fmt(H)}`,13*view.s,{fill:BLUE,bold:1});}
+    else{const L=Math.hypot(b.x-a.x,b.y-a.y);preview=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${tool==='rail'?RED:BLUE}" stroke-width="4" stroke-linecap="round"/>`+txt((a.x+b.x)/2,(a.y+b.y)/2-18*view.s,fmt(L),13*view.s,{fill:BLUE,bold:1});}
+    drawUI();
+  }
+});
+function endPtr(e){
+  ptrs.delete(e.pointerId);
+  if(pinch){if(ptrs.size<2)pinch=null;g=null;return}
+  if(!g)return;const G=g;g=null;
+  if(G.type==='move'||G.type==='handle'||G.type==='label'){if(G.moved){pushHist(G.pre);save();openPanel()}return}
+  if(G.type==='tap'){
+    if(Math.hypot(e.clientX-G.sx,e.clientY-G.sy)>12)return;
+    addObj({t:tool,x:G.a.x,y:G.a.y,...defaults(tool)});return;
+  }
+  if(G.type==='draw'){
+    preview='';drawUI();const a=G.a,b=G.b;
+    if(RECT_T.includes(tool)){
+      const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
+      if(w<100||h<100){toast('ドラッグして範囲を描いてください');return}
+      addObj({t:tool,x,y,w,h,...defaults(tool)});
+    }else{
+      const L=Math.hypot(b.x-a.x,b.y-a.y);
+      if(tool==='rail'&&(!G.dragged||L<100)){addObj({t:'rail',x1:a.x,y1:a.y,x2:a.x+100,y2:a.y,...defaults('rail'),kind:'縦'});return}
+      if(L<100){toast('ドラッグして長さを指定してください');return}
+      addObj({t:tool,x1:a.x,y1:a.y,x2:b.x,y2:b.y,...defaults(tool)});
+    }
+  }
+}
+svg.addEventListener('pointerup',endPtr);
+svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;if(g&&g.moved&&g.pre){doc.objs=JSON.parse(g.pre);render()}g=null;preview='';drawUI()});
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+
+/* ---------- property panel ---------- */
+let panelPre=null,panelDirty=false;
+const TNAME={room:'部屋',door:'扉',rail:'手すり',step:'段差',floor:'床材変更',toilet:'便器',bath:'浴槽',stairs:'階段',text:'文字',dim:'寸法線'};
+function F(label,k,v,type='text',cls='',extra=''){return `<div class="${cls}"><label>${label}</label><input data-k="${k}" type="${type}" value="${esc(v)}" ${type==='number'?'inputmode="numeric"':''} ${extra}></div>`}
+function S(label,k,v,opts,cls=''){return `<div class="${cls}"><label>${label}</label><select data-k="${k}">${Object.entries(opts).map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select></div>`}
+function C(label,k,v){return `<label class="ck"><input type="checkbox" data-k="${k}" ${v?'checked':''}>${label}</label>`}
+const arr2obj=a=>Object.fromEntries(a.map(x=>[x,x]));
+function openPanel(){
+  const p=$('#panel'),o=sel&&getObj(sel);
+  if(!o){p.classList.remove('show');p.innerHTML='';return}
+  panelPre=JSON.stringify(doc.objs);panelDirty=false;
+  const num=modNums()[o.id],room=roomOf(o);
+  let h=`<div class="ph"><h3>${num?`<span style="color:${RED}">${circ(num)}</span> `:''}${TNAME[o.t]}${room&&o.t!=='room'?`<small style="font-weight:400;color:var(--mute)">〔${esc(room)}〕</small>`:''}</h3><button data-a="close">閉じる</button></div>`;
+  if(o.t==='room'){
+    h+=`<div class="fg">${F('部屋名','name',o.name,'text','w2')}</div><div class="chips">${ROOM_NAMES.map(n=>`<button data-a="rname" data-v="${n}" class="${o.name===n?'on':''}">${n}</button>`).join('')}</div>`;
+    h+=`<div class="fg">${F('幅 (mm)','w',o.w,'number')}${F('奥行 (mm)','h',o.h,'number')}</div>`;
+  }else if(o.t==='door'){
+    h+=`<div class="fg">${S('扉の種類（改修後）','kind',o.kind,DOOR_KINDS)}<div><label>開口幅</label><div class="ro">${fmt(lineInfo(o).L)} mm</div></div></div>`;
+    h+=C('扉を取り替える（改修箇所）','rep',o.rep);
+    if(o.rep)h+=`<div class="fg">${S('改修前の扉','bkind',o.bkind,DOOR_KINDS)}${F('備考','note',o.note||'','text','',' placeholder="例：戸車付き"')}</div>`;
+  }else if(o.t==='rail'){
+    h+=`<div class="chips"><button data-a="set" data-k="kind" data-v="横" class="${o.kind==='横'?'on':''}">横手すり</button><button data-a="set" data-k="kind" data-v="縦" class="${o.kind==='縦'?'on':''}">縦手すり</button></div>`;
+    if(o.kind==='縦')h+=`<div class="fg">${F('長さ L (mm)','len',o.len,'number')}${F('下端の高さ H (mm)','h',o.h,'number')}</div>`;
+    else h+=`<div class="fg">${F('長さ L (mm)','_len',railLen(o),'number')}${F('取付高さ H (mm)','h',o.h,'number')}</div>`;
+    h+=`<div class="chips">${(o.kind==='縦'?[600,800,1000]:[600,800,1200,1800]).map(v=>`<button data-a="len" data-v="${v}">L${v}</button>`).join('')}${[700,750,800,850].map(v=>`<button data-a="set" data-k="h" data-v="${v}" class="${o.h==v?'on':''}">H${v}</button>`).join('')}</div>`;
+    h+=`<div class="fg">${F('備考','note',o.note||'','text','w2',' placeholder="例：φ32 木製、L型"')}</div>`;
+  }else if(o.t==='step'){
+    h+=`<div class="fg">${S('内容','kind',o.kind,arr2obj(STEP_KINDS))}${F('段差 (mm)','mm',o.mm,'number','',' placeholder="例：30"')}${F('備考','note',o.note||'','text','w2',' placeholder="例：ミニスロープ設置"')}</div>`;
+  }else if(o.t==='floor'){
+    h+=`<div class="fg">${F('改修前の床材','from',o.from)}${F('改修後の床材','material',o.material)}</div>`;
+    h+=`<div class="chips">${['畳','じゅうたん','フローリング','タイル'].map(v=>`<button data-a="set" data-k="from" data-v="${v}">前:${v}</button>`).join('')}${['クッションフロア','フローリング','滑りにくい床材','ノンスリップシート'].map(v=>`<button data-a="set" data-k="material" data-v="${v}">後:${v}</button>`).join('')}</div>`;
+    h+=`<div class="fg">${F('備考','note',o.note||'','text','w2')}</div>`;
+  }else if(o.t==='toilet'){
+    h+=`<div class="fg">${S('便器（改修後）','kind',o.kind,{'洋式':'洋式','和式':'和式'})}<div></div></div>${C('便器を取り替える（改修箇所）','rep',o.rep)}`;
+    if(o.rep)h+=`<div class="fg">${S('改修前の便器','bkind',o.bkind,{'和式':'和式','洋式':'洋式'})}${F('備考','note',o.note||'','text','',' placeholder="例：暖房便座付き"')}</div>`;
+  }else if(o.t==='bath'||o.t==='stairs'){
+    h+=`<div class="fg">${F('表示名','label',o.label)}<div></div>${F('幅 (mm)','w',o.w,'number')}${F('奥行 (mm)','h',o.h,'number')}</div>`;
+  }else if(o.t==='text'){
+    h+=`<div class="fg">${F('文字','text',o.text,'text','w2')}${S('大きさ','size',o.size,{120:'小',160:'やや小',200:'中',260:'大',340:'特大'})}<div>${C('赤字','red',o.red)}</div></div>`;
+  }else if(o.t==='dim'){
+    h+=`<div class="ro">長さ ${fmt(lineInfo(o).L)} mm</div>`;
+  }
+  const acts=[];
+  if(o.t==='door')acts.push('<button data-a="flipSide">開く向き反転</button>','<button data-a="flipHinge">吊元反転</button>');
+  if(o.t==='rail'||o.t==='step')acts.push('<button data-a="flipLabel">ラベル左右/上下</button>');
+  if(o.t==='toilet')acts.push('<button data-a="rot">90°回転</button>');
+  if(o.t==='dim')acts.push('<button data-a="flipDim">寸法線の位置反転</button>');
+  if(o.lo)acts.push('<button data-a="resetLab">文字位置を戻す</button>');
+  acts.push('<button data-a="dup">複製</button>','<button data-a="del" class="dng">削除</button>');
+  h+=`<div class="acts">${acts.join('')}</div>`;
+  p.innerHTML=h;p.classList.add('show');
+}
+function touch(){if(!panelDirty){pushHist(panelPre);panelDirty=true}}
+$('#panel').addEventListener('input',e=>{
+  const el=e.target,k=el.dataset.k,o=getObj(sel);if(!k||!o)return;touch();
+  let v=el.type==='checkbox'?el.checked:el.value;
+  if(el.type==='number'||k==='size')v=v===''?'':+v;
+  if(k==='_len'){if(v>0)setRailLen(o,v)}
+  else if((k==='w'||k==='h')&&RECT_T.includes(o.t)){if(v>0)o[k]=v}
+  else o[k]=v;
+  save();render();
+  if(el.tagName==='SELECT'||el.type==='checkbox'){openPanel();panelDirty=true}
+});
+function setRailLen(o,v){const {ux,uy}=lineInfo(o);o.x2=Math.round(o.x1+ux*v);o.y2=Math.round(o.y1+uy*v)}
+$('#panel').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,o=getObj(sel);
+  if(a==='close'){sel=null;openPanel();drawUI();return}
+  if(!o)return;
+  if(a==='del'){pushHist();doc.objs=doc.objs.filter(x=>x!==o);sel=null;save();render();openPanel();return}
+  pushHist();
+  if(a==='rname')o.name=b.dataset.v;
+  else if(a==='set'){const k=b.dataset.k,v=b.dataset.v;o[k]=(k==='h')?+v:v}
+  else if(a==='len'){if(o.kind==='縦')o.len=+b.dataset.v;else setRailLen(o,+b.dataset.v)}
+  else if(a==='flipSide')o.side=-(o.side||1);
+  else if(a==='flipHinge')o.flip=!o.flip;
+  else if(a==='flipLabel')o.ls=-(o.ls||1);
+  else if(a==='rot')o.rot=((o.rot||0)+90)%360;
+  else if(a==='flipDim')o.off=-o.off;
+  else if(a==='resetLab')delete o.lo;
+  else if(a==='dup'){const c=clone(o);c.id='o'+(doc.seq++);const d=snapStep||455;if('x1' in c){c.x1+=d;c.x2+=d;c.y1+=d;c.y2+=d}else{c.x+=d;c.y+=d}doc.objs.push(c);sel=c.id}
+  save();render();openPanel();
+});
+
+/* ---------- phase ---------- */
+function setPhase(p){phase=p;const b=$('#phase');b.textContent=p==='after'?'改修後':'改修前';b.className=p;render()}
+$('#phase').onclick=()=>{setPhase(phase==='after'?'before':'after');toast(phase==='after'?'改修後（改修箇所を赤で表示）':'改修前（現況）')};
+
+/* ---------- modal ---------- */
+function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-m="close"]'))closeModal()});
+function toast(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2000)}
+
+$('#btnMeta').onclick=openMeta;
+function openMeta(){
+  const m=doc.meta;
+  modal(`<h2><span>利用者・図面情報</span><button data-m="close">閉じる</button></h2>
+  <div class="fg">
+   <div class="w2"><label>被保険者氏名</label><input id="mName" value="${esc(m.name)}" placeholder="例：名古屋　太郎"></div>
+   <div class="w2"><label>住宅の所在地</label><input id="mAddr" value="${esc(m.addr)}" placeholder="例：名古屋市港区○○町1-2-3"></div>
+   <div><label>作成日</label><input id="mDate" type="date" value="${esc(m.date)}"></div>
+   <div><label>用紙の向き</label><select id="mOrient"><option value="landscape" ${m.orient!=='portrait'?'selected':''}>A4 横</option><option value="portrait" ${m.orient==='portrait'?'selected':''}>A4 縦</option></select></div>
+   <div class="w2"><label>作成者</label><input id="mAuthor" value="${esc(m.author)}"></div>
+   <div class="w2"><label>備考（印刷時に表示）</label><textarea id="mMemo" rows="3" placeholder="例：手すりはすべてφ32、壁下地補強を含む">${esc(m.memo)}</textarea></div>
+   <div><label>図面の文字サイズ</label><select id="mFs">${[[.7,'小'],[.85,'やや小'],[1,'標準'],[1.2,'やや大'],[1.45,'大']].map(([v,n])=>`<option value="${v}" ${v==m.fs?'selected':''}>${n}</option>`).join('')}</select></div>
+   <div><label>図面の表記</label><select id="mDetail"><option value="1" ${m.detail!==false?'selected':''}>番号＋寸法</option><option value="0" ${m.detail===false?'selected':''}>番号のみ</option></select></div>
+  </div>
+  <button class="pri" id="mSave" style="width:100%">保存</button>`);
+  $('#mSave').onclick=()=>{Object.assign(m,{name:$('#mName').value.trim(),addr:$('#mAddr').value.trim(),date:$('#mDate').value,author:$('#mAuthor').value.trim(),memo:$('#mMemo').value,orient:$('#mOrient').value,fs:+$('#mFs').value,detail:$('#mDetail').value==='1'});save();render();closeModal()};
+}
+
+$('#btnMenu').onclick=openMenu;
+function openMenu(){
+  const docs=Object.values(store.docs).sort((a,b)=>b.updated-a.updated);
+  modal(`<h2><span>図面一覧</span><button data-m="close">閉じる</button></h2>
+  <div class="acts" style="margin-bottom:6px"><button class="pri" id="nNew">＋ 新しい図面</button><button id="nDup">この図面を複製</button></div>
+  <div class="list">${docs.map(d=>`<div class="it ${d.id===doc.id?'cur':''}"><div class="m" data-open="${d.id}"><b>${esc(d.meta.name||'（無題）')}${d.meta.name?' 様':''}</b><span>${esc(d.meta.addr||'')} ${new Date(d.updated).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}更新・${d.objs.length}要素</span></div><button data-open="${d.id}">開く</button><button class="dng" data-delete="${d.id}">削除</button></div>`).join('')}</div>
+  <div class="sec">改修箇所一覧（理由書・見積用）</div>
+  ${modListHTML()}
+  <div class="acts" style="margin-top:8px"><button id="nCopy">一覧をコピー</button></div>
+  <div class="sec">データ</div>
+  <div class="acts"><button id="nExp">この図面を書き出し（.json）</button><button id="nImp">読み込み</button><input type="file" id="nFile" accept=".json,application/json" hidden></div>
+  <p style="font-size:12px;color:var(--mute)">図面はこの端末のブラウザに自動保存されます。別の端末で使う場合は書き出し→読み込みしてください。</p>`);
+  $('#nNew').onclick=()=>{doc=newDoc();store.docs[doc.id]=doc;resetDoc();closeModal();openMeta()};
+  $('#nDup').onclick=()=>{const c=clone(doc);c.id='d'+Date.now().toString(36);c.meta.name=(c.meta.name||'無題')+'（コピー）';doc=c;store.docs[c.id]=c;resetDoc();closeModal();toast('複製しました')};
+  $('#mbox').querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{doc=store.docs[el.dataset.open];resetDoc();closeModal()});
+  $('#mbox').querySelectorAll('[data-delete]').forEach(el=>el.onclick=()=>{const d=store.docs[el.dataset.delete];if(!confirm(`「${d.meta.name||'（無題）'}」を削除しますか？`))return;delete store.docs[d.id];if(d.id===doc.id){doc=Object.values(store.docs)[0]||newDoc();store.docs[doc.id]=doc;resetDoc()}else save();openMenu()});
+  $('#nCopy').onclick=async()=>{const t=modListText();try{await navigator.clipboard.writeText(t);toast('コピーしました')}catch(e){prompt('コピーしてください',t)}};
+  $('#nExp').onclick=()=>{const blob=new Blob([JSON.stringify(doc,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${doc.meta.name||'図面'}_平面図.json`.replace(/[\\/:*?"<>|\s]+/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+  $('#nImp').onclick=()=>$('#nFile').click();
+  $('#nFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.objs||!d.meta)throw 0;d.id='d'+Date.now().toString(36);doc=d;store.docs[d.id]=d;resetDoc();closeModal();toast('読み込みました')}catch(err){toast('読み込めませんでした')}};
+}
+function modItems(){const nums=modNums();return doc.objs.filter(isMod).map(o=>({n:nums[o.id],room:roomOf(o),text:modText(o)}))}
+function modListHTML(){const it=modItems();if(!it.length)return '<div class="ro">改修箇所はまだありません</div>';return `<ul class="mods">${it.map(i=>`<li><b style="color:${RED}">${circ(i.n)}</b> ${i.room?`〔${esc(i.room)}〕`:''}${esc(i.text)}</li>`).join('')}</ul>`}
+function modListText(){return modItems().map(i=>`${circ(i.n)} ${i.room?`〔${i.room}〕`:''}${i.text}`).join('\n')}
+function resetDoc(){sel=null;hist=[];redoS=[];updUndo();save();setPhase('after');openPanel();requestAnimationFrame(fitView)}
+
+/* ---------- print ---------- */
+$('#btnPrint').onclick=()=>{
+  if(!doc.objs.length){toast('図面が空です');return}
+  modal(`<h2><span>印刷・PDF保存</span><button data-m="close">閉じる</button></h2>
+  <div class="list">
+   <div class="it"><div class="m"><b>改修前・改修後（2ページ）</b><span>申請用の基本セット</span></div><button class="pri" data-p="both">印刷</button></div>
+   <div class="it"><div class="m"><b>改修後のみ</b><span>改修箇所を赤で表示</span></div><button data-p="after">印刷</button></div>
+   <div class="it"><div class="m"><b>改修前のみ</b><span>現況図</span></div><button data-p="before">印刷</button></div>
+  </div>
+  <p style="font-size:12px;color:var(--mute)">iPhoneでは印刷画面で共有ボタン→「ファイルに保存」でPDFにできます。用紙の向きは利用者情報で変更できます（現在：A4 ${doc.meta.orient==='portrait'?'縦':'横'}）。</p>`);
+  $('#mbox').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{closeModal();doPrint(b.dataset.p)});
+};
+const LEGEND=[
+  ['手すり（横）',`<line x1="6" y1="12" x2="42" y2="12" stroke="${RED}" stroke-width="3"/><circle cx="6" cy="12" r="2.5" fill="${RED}"/><circle cx="42" cy="12" r="2.5" fill="${RED}"/>`],
+  ['手すり（縦）',`<circle cx="24" cy="10" r="2.5" fill="${RED}"/><circle cx="24" cy="10" r="6" fill="none" stroke="${RED}" stroke-width="1.5"/>`],
+  ['段差解消',`<path d="M24 2L16 18h16z" fill="${RED}"/>`],
+  ['床材変更',`<rect x="6" y="2" width="36" height="16" fill="url(#hatch2)" stroke="${RED}" stroke-dasharray="3 2"/>`],
+  ['扉取替',`<path d="M6 18h36M12 18V4M12 4a14 14 0 0 1 14 14" fill="none" stroke="${RED}" stroke-width="1.6"/>`],
+  ['便器取替',`<rect x="17" y="1" width="14" height="5" fill="none" stroke="${RED}" stroke-width="1.4"/><ellipse cx="24" cy="12.5" rx="6" ry="6.5" fill="none" stroke="${RED}" stroke-width="1.4"/>`],
+];
+function pageHTML(ph){
+  const m=doc.meta,b=bounds(doc.objs),pad=Math.max(b.w,b.h)*.04+300;
+  const vb=`${b.x-pad} ${b.y-pad} ${b.w+pad*2} ${b.h+pad*2}`;
+  const plan=`<svg class="psvg" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><defs>${DEFS}</defs>${drawAll(ph,false)}</svg>`;
+  const items=modItems();
+  const d=m.date?new Date(m.date+'T00:00'):null;
+  const ds=d?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`:'';
+  let side='';
+  if(ph==='after'){
+    side=`<div><h4>凡例</h4><div class="lg">${LEGEND.map(([n,s])=>`<svg viewBox="0 0 48 20"><defs><pattern id="hatch2" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="${RED}" stroke-width=".8"/></pattern></defs>${s}</svg><span>${n}</span>`).join('')}</div></div>
+    <div style="flex:1;min-height:0;overflow:hidden"><h4>改修内容</h4><ul class="ml">${items.length?items.map(i=>`<li><b>${circ(i.n)}</b> ${i.room?`〔${esc(i.room)}〕`:''}${esc(i.text)}</li>`).join(''):'<li>—</li>'}</ul></div>`;
+  }else{
+    const steps=doc.objs.filter(o=>o.t==='step'&&o.mm);
+    side=`<div><h4>現況</h4><ul class="ml">${steps.length?steps.map(o=>`<li>${roomOf(o)?`〔${esc(roomOf(o))}〕`:''}段差 ${o.mm}mm</li>`).join(''):'<li>改修前の状況を示す</li>'}</ul></div><div style="flex:1"></div>`;
+  }
+  side+=`<div><h4>備考</h4><div class="memo">${esc(m.memo)}</div><div class="ft">単位：mm　H＝床からの高さ</div></div>`;
+  return `<div class="page ${m.orient==='portrait'?'portrait':'landscape'}">
+   <div class="top"><h1>住宅改修 平面図（${ph==='after'?'改修後':'改修前'}）</h1>
+   <table><tr><td class="k">被保険者氏名</td><td>${esc(m.name)}${m.name?'　様':''}</td><td class="k">作成日</td><td>${ds}</td></tr>
+   <tr><td class="k">住宅の所在地</td><td>${esc(m.addr)}</td><td class="k">作成者</td><td>${esc(m.author)}</td></tr></table></div>
+   <div class="body"><div class="pv">${plan}</div><div class="side">${side}</div></div></div>`;
+}
+function doPrint(mode){
+  const pr=$('#print'),o=doc.meta.orient==='portrait'?'portrait':'landscape';
+  let st=document.getElementById('pageStyle');if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st)}
+  st.textContent=`@page{size:A4 ${o};margin:10mm}`;
+  pr.innerHTML=(mode==='both'?['before','after']:[mode]).map(pageHTML).join('');
+  setTimeout(()=>window.print(),80);
+}
+
+/* ---------- misc ---------- */
+$('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
+$('#zIn').onclick=()=>zoomAt(1/1.35);$('#zOut').onclick=()=>zoomAt(1.35);$('#zFit').onclick=fitView;
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select'))return;
+  if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+  if((e.key==='Delete'||e.key==='Backspace')&&sel){pushHist();doc.objs=doc.objs.filter(o=>o.id!==sel);sel=null;save();render();openPanel()}
+  if(e.key==='Escape'){sel=null;setTool('select');openPanel();drawUI()}
+});
+window.addEventListener('resize',applyView);
+buildTools();setTool('select');updUndo();render();
+requestAnimationFrame(()=>{applyView();if(doc.objs.length)fitView();else{const r=svg.getBoundingClientRect();view.s=Math.max(6000/Math.max(1,r.width),6);view.x=-600;view.y=-600;applyView();$('#hint').textContent='まず「部屋」で間取りを描きましょう（1マス＝910mm）'}});
+</script>
+</body>
+</html>
