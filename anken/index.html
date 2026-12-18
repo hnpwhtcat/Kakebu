@@ -155,7 +155,7 @@ textarea.f{min-height:76px;resize:vertical}
 .brk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .bk{border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:1px}
 .bk b{font-size:24px;line-height:1.1}.bk span{font-size:13px;font-weight:800}.bk small{font-size:10.5px;color:var(--sub)}
-.bk.rental{background:var(--pri-soft);color:var(--pri)}.bk.work{background:var(--warn-soft);color:var(--warn)}.bk.sale{background:var(--ok-soft);color:var(--ok)}
+.bk.rental{background:var(--pri-soft);color:var(--pri)}.bk.work{background:var(--warn-soft);color:var(--warn)}.bk.sale{background:var(--ok-soft);color:var(--ok)}.bk.other{background:#f1f3f6;color:#5a6678}
 .sum .p{position:relative}.sum .p b{color:#7048e8}
 .sum .p em{display:block;font-style:normal;font-size:11px;color:var(--sub);margin-top:2px}
 .sum .tap{cursor:pointer;transition:transform .12s,box-shadow .2s;border:2px solid transparent}
@@ -163,6 +163,17 @@ textarea.f{min-height:76px;resize:vertical}
 .sum .tap.sel{border-color:#7048e8;box-shadow:0 0 0 3px rgba(112,72,232,.12)}
 .pchip{border:0;background:#f0ebff;color:#7048e8;font-weight:700;font-size:13px;border-radius:16px;padding:7px 12px;margin:-4px 0 10px;animation:pop .25s ease}
 .tag.sm{background:#f0ebff;color:#7048e8}
+.sum .dv{font-size:11px;color:var(--pri);font-weight:700;white-space:nowrap}
+.sum .o.sel{border-color:var(--warn);box-shadow:0 0 0 3px rgba(232,89,12,.12)}
+.sum .g.sel{border-color:var(--ok);box-shadow:0 0 0 3px rgba(18,163,107,.12)}
+.dpanel{background:#fff;border-radius:var(--r);padding:12px 14px;margin:-4px 0 12px;box-shadow:0 1px 2px rgba(20,30,50,.05);animation:rise .3s cubic-bezier(.2,.8,.2,1) both}
+.dhead{display:flex;justify-content:space-between;align-items:center}
+.drow{border-top:1px solid var(--line);padding:9px 0}
+.dr-h{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+.dr-cm{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px;font-size:13px}
+.cmn{color:var(--sub);font-weight:700;margin-right:2px}
+.dname{border:0;background:#f1f3f6;border-radius:8px;padding:4px 8px;font-size:13px;color:var(--ink);font-family:inherit}
+.dname:active{transform:scale(.94)}
 .kuhead{font-size:13px;font-weight:800;color:var(--pri);margin:16px 0 0}
 .alert{background:var(--warn-soft);color:#a3420a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .alert .btn{margin:0}
@@ -188,11 +199,12 @@ nav .plus svg{width:28px;height:28px}
   <section class="view on" id="v-list">
     <div id="backupAlert"></div>
     <div class="sum">
-      <div class="o"><b id="cAct">0</b><small>対応中(全体)</small></div>
-      <div class="g"><b id="cNew">0</b><small id="cNewLbl">今月の新規</small></div>
+      <div class="o tap" id="tAct" onclick="setDetail('act')"><b id="cAct">0</b><small>対応中(全体) <span class="dv">内訳 ›</span></small></div>
+      <div class="g tap" id="tNew" onclick="setDetail('new')"><b id="cNew">0</b><small><span id="cNewLbl">今月の新規</span> <span class="dv">内訳 ›</span></small></div>
       <div class="p tap" id="tThis" onclick="setPlan(0)"><b id="cThis">0</b><small id="cThisLbl">今月の売上予定</small><em id="cThisSub"></em></div>
       <div class="p tap" id="tNext" onclick="setPlan(1)"><b id="cNext">0</b><small id="cNextLbl">来月の売上予定</small><em id="cNextSub"></em></div>
     </div>
+    <div id="detail"></div>
     <div id="planChip"></div>
     <div class="seg" id="filterSeg">
       <button data-f="active" class="on">対応中</button>
@@ -315,7 +327,7 @@ nav .plus svg{width:28px;height:28px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const APP_VER='2026-12-17.1';
+const APP_VER='2026-12-18.1';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
@@ -390,6 +402,23 @@ function refresh(){({list:renderList,stats:renderStats,set:renderSet}[curView]||
 
 /* ---------- 一覧 ---------- */
 document.querySelectorAll('#filterSeg button').forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
+let detail='';
+function setDetail(k){detail=detail===k?'':k;animList=false;renderList();animList=true}
+function renderDetail(m){
+  const el=$('detail');if(!detail){el.innerHTML='';return}
+  const arr=detail==='act'?S.cases.filter(c=>c.status==='active'):S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===m&&cat(c)==='rental');
+  let h=`<div class="dpanel"><div class="dhead"><b>${detail==='act'?'対応中の内訳':`${+m.slice(5)}月の新規(レンタル)の内訳`}</b><button class="linkbtn" onclick="setDetail('')">閉じる</button></div>`;
+  if(!arr.length){el.innerHTML=h+'<div class="note" style="padding:8px 0">該当する案件はありません</div></div>';return}
+  if(detail==='act'){
+    const B={rental:0,work:0,sale:0,other:0};arr.forEach(c=>B[cat(c)]++);
+    const td=today(),old=arr.filter(c=>diff(td,c.date)>=14).length;
+    h+=`<div class="brk" style="grid-template-columns:repeat(4,1fr);margin:6px 0 4px">${[['rental','レンタル'],['work','工事'],['sale','販売'],['other','未分類']].map(([k,l])=>`<div class="bk ${k}"><b>${B[k]}</b><span>${l}</span></div>`).join('')}</div>`;
+    if(old)h+=`<div class="note" style="color:var(--warn);font-weight:700;margin:4px 2px">⚠ 受付から2週間以上:${old}件</div>`;
+  }
+  const O={};arr.forEach(c=>{const o=c.office||'居宅未設定',k=c.cm||'CM未設定';(O[o]=O[o]||{n:0,cms:{}}).n++;(O[o].cms[k]=O[o].cms[k]||[]).push(c)});
+  h+=Object.entries(O).sort((a,b)=>b[1].n-a[1].n).map(([o,v])=>`<div class="drow"><div class="dr-h"><span>${esc(o)}</span><b>${v.n}件</b></div>${Object.entries(v.cms).sort((a,b)=>b[1].length-a[1].length).map(([k,list])=>`<div class="dr-cm"><span class="cmn">${esc(k)}</span>${list.map(c=>`<button class="dname" onclick="openForm('${c.id}')">${esc(c.client||'(名前なし)')}</button>`).join('')}</div>`).join('')}</div>`).join('');
+  el.innerHTML=h+'</div>';
+}
 let planM='';
 function setPlan(n){const m=shiftM(ym(today()),n);planM=planM===m?'':m;if(planM)setFilter('all');else renderList()}
 function markSM(){const v=$('fSM').value;document.querySelectorAll('#smQuick .chip').forEach(b=>{const d=b.dataset.m;b.classList.toggle('on',d==='none'?!v:v===shiftM(ym(today()),+d))})}
@@ -406,6 +435,8 @@ function renderList(){
   [[m,'This'],[mN,'Next']].forEach(([k,id])=>{const a=plan(k),d=a.filter(c=>c.status==='contracted').length;countUp($('c'+id),a.length);
     $('c'+id+'Lbl').textContent=`${+k.slice(5)}月の売上予定`;$('c'+id+'Sub').textContent=a.length?`計上済 ${d} ・ 対応中 ${a.length-d}`:'';$('t'+id).classList.toggle('sel',planM===k)});
   $('planChip').innerHTML=planM?`<button class="pchip" onclick="planM='';renderList()">売上予定 ${+planM.slice(5)}月で絞り込み中 ✕</button>`:'';
+  $('tAct').classList.toggle('sel',detail==='act');$('tNew').classList.toggle('sel',detail==='new');
+  renderDetail(m);
   countUp($('cAct'),act);countUp($('cNew'),nw);$('cNewLbl').textContent=`${+m.slice(5)}月の新規(レンタル)`;
   $('subtitle').textContent=`${fmtD(td)}`;
   const days=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
