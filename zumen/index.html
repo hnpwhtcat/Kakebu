@@ -137,7 +137,7 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 
 <script>
 'use strict';
-const APP_VER='2026-12-18-5';
+const APP_VER='2026-12-18-6';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -454,8 +454,7 @@ function drawObj(o,ph,nums){
     const e=pts[n-1],f=pts[n-2],el=hyp(e,f)||1,ue={x:(e.x-f.x)/el,y:(e.y-f.y)/el},me=lnorm(f,e),ah=Math.min(180,W*.25);
     s+=`<path d="M${pts.map(p=>P(p.x,p.y)).join('L')}" fill="none" stroke="#444" stroke-width="1.1"/><circle cx="${pts[0].x}" cy="${pts[0].y}" r="${W*.07}" fill="#444"/>`
       +`<path d="M${P(e.x-ue.x*ah+me.x*ah*.55,e.y-ue.y*ah+me.y*ah*.55)}L${P(e.x,e.y)}L${P(e.x-ue.x*ah-me.x*ah*.55,e.y-ue.y*ah-me.y*ah*.55)}" fill="none" stroke="#444" stroke-width="1.3"/>`;
-    const s0=pts[0],s1=pts[1],m0=lnorm(s0,s1),u0l=hyp(s0,s1)||1;
-    s+=txt(s0.x-(s1.x-s0.x)/u0l*fs(170),s0.y-(s1.y-s0.y)/u0l*fs(170),'上',fs(150),{fill:'#444'});
+    s+=txt(e.x+ue.x*fs(170),e.y+ue.y*fs(170),'上',fs(150),{fill:'#444'});
     return s;
   }
   case 'vrail':{
@@ -838,7 +837,7 @@ function openPanel(focusText){
       if(o.rep)h+=`<div class="lb">改修前の便器</div>`+chips([['和式','和式'],['洋式','洋式']],o.bstyle||'和式','data-bs')+placeUI(o);}
   }else if(o.t==='stair'){
     h+=`<div class="lb">階段の幅</div>`+chips([['700','狭い'],['780','ふつう'],['900','広い']],String(o.w||780),'data-sw')
-      +`<div class="lb" style="margin-bottom:8px">●から矢印の方向が上り。角の丸をドラッグすると長さを変えられます</div>`;
+      +`<div class="lb" style="margin-bottom:8px">●から矢印の先に向かって上ります（矢印の先が「上」）。角の丸をドラッグすると長さを変えられます</div>`;
   }else if(o.t==='text'){
     h+=`<div class="fg"><div class="w2"><input id="txtIn" data-k="text" value="${esc(o.text)}" placeholder="文字を入力" enterkeyhint="done"></div></div>`;
     h+=`<div class="lb">部屋名</div>`+chips(ROOM_NAMES.map(n=>[n,n]),o.text,'data-rn');
