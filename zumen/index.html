@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>住宅改修 図面作成</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -136,6 +137,7 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 
 <script>
 'use strict';
+const APP_VER='2026-12-18-4';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -1045,7 +1047,21 @@ function doPrint(mode){
 }
 
 /* ================= misc ================= */
-$('#btnReload').onclick=()=>{save();toast('最新の版を読み込みます…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),150)};
+async function hardReload(){
+  save();toast('最新の版を読み込みます…');
+  try{await fetch(location.pathname,{cache:'reload'})}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now());
+}
+$('#btnReload').onclick=hardReload;
+// 新しい版が出ていたら知らせる
+async function checkUpdate(){
+  try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();
+    const m=t.match(/APP_VER='([^']+)'/);
+    if(m&&m[1]!==APP_VER){const b=$('#btnReload');b.style.background='var(--red)';b.style.color='#fff';b.style.borderColor='var(--red)';toast('新しい版があります。右上の ↻ を押してください')}
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setTimeout(checkUpdate,1500);
 $('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
 $('#zIn').onclick=()=>zoomAt(1/1.35);$('#zOut').onclick=()=>zoomAt(1.35);$('#zFit').onclick=fitView;
 document.addEventListener('keydown',e=>{
