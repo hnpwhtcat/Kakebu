@@ -157,6 +157,8 @@ textarea.f{min-height:76px;resize:vertical}
 .bk b{font-size:24px;line-height:1.1}.bk span{font-size:13px;font-weight:800}.bk small{font-size:10.5px;color:var(--sub)}
 .bk.rental{background:var(--pri-soft);color:var(--pri)}.bk.work{background:var(--warn-soft);color:var(--warn)}.bk.sale{background:var(--ok-soft);color:var(--ok)}.bk.other{background:#f1f3f6;color:#5a6678}
 .sum .p{position:relative}.sum .p b{color:#7048e8}
+.sum em{display:block;font-style:normal;font-size:11px;color:var(--sub);margin-top:2px}
+.pchip.act{background:var(--warn-soft);color:var(--warn)}.pchip.new{background:var(--ok-soft);color:var(--ok)}
 .sum .p em{display:block;font-style:normal;font-size:11px;color:var(--sub);margin-top:2px}
 .sum .tap{cursor:pointer;transition:transform .12s,box-shadow .2s;border:2px solid transparent}
 .sum .tap:active{transform:scale(.96)}
@@ -199,12 +201,11 @@ nav .plus svg{width:28px;height:28px}
   <section class="view on" id="v-list">
     <div id="backupAlert"></div>
     <div class="sum">
-      <div class="o tap" id="tAct" onclick="setDetail('act')"><b id="cAct">0</b><small>対応中(全体) <span class="dv">内訳 ›</span></small></div>
-      <div class="g tap" id="tNew" onclick="setDetail('new')"><b id="cNew">0</b><small><span id="cNewLbl">今月の新規</span> <span class="dv">内訳 ›</span></small></div>
+      <div class="o tap" id="tAct" onclick="setDetail('act')"><b id="cAct">0</b><small>対応中(全体)</small><em id="cActSub"></em></div>
+      <div class="g tap" id="tNew" onclick="setDetail('new')"><b id="cNew">0</b><small id="cNewLbl">今月の新規</small><em id="cNewSub"></em></div>
       <div class="p tap" id="tThis" onclick="setPlan(0)"><b id="cThis">0</b><small id="cThisLbl">今月の売上予定</small><em id="cThisSub"></em></div>
       <div class="p tap" id="tNext" onclick="setPlan(1)"><b id="cNext">0</b><small id="cNextLbl">来月の売上予定</small><em id="cNextSub"></em></div>
     </div>
-    <div id="detail"></div>
     <div id="planChip"></div>
     <div class="seg" id="filterSeg">
       <button data-f="active" class="on">対応中</button>
@@ -327,7 +328,7 @@ nav .plus svg{width:28px;height:28px}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">元に戻す</button></div>
 
 <script>
-const APP_VER='2026-12-18.1';
+const APP_VER='2026-12-18.2';
 const KEY='anken_v3';
 const DEF_KUS=['千種区','東区','北区','西区','中村区','中区','昭和区','瑞穂区','熱田区','中川区','港区','南区','守山区','緑区','名東区','天白区'];
 const DEF_TYPES=['レンタル','販売','住宅改修','その他'];
@@ -403,24 +404,9 @@ function refresh(){({list:renderList,stats:renderStats,set:renderSet}[curView]||
 /* ---------- 一覧 ---------- */
 document.querySelectorAll('#filterSeg button').forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
 let detail='';
-function setDetail(k){detail=detail===k?'':k;animList=false;renderList();animList=true}
-function renderDetail(m){
-  const el=$('detail');if(!detail){el.innerHTML='';return}
-  const arr=detail==='act'?S.cases.filter(c=>c.status==='active'):S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===m&&cat(c)==='rental');
-  let h=`<div class="dpanel"><div class="dhead"><b>${detail==='act'?'対応中の内訳':`${+m.slice(5)}月の新規(レンタル)の内訳`}</b><button class="linkbtn" onclick="setDetail('')">閉じる</button></div>`;
-  if(!arr.length){el.innerHTML=h+'<div class="note" style="padding:8px 0">該当する案件はありません</div></div>';return}
-  if(detail==='act'){
-    const B={rental:0,work:0,sale:0,other:0};arr.forEach(c=>B[cat(c)]++);
-    const td=today(),old=arr.filter(c=>diff(td,c.date)>=14).length;
-    h+=`<div class="brk" style="grid-template-columns:repeat(4,1fr);margin:6px 0 4px">${[['rental','レンタル'],['work','工事'],['sale','販売'],['other','未分類']].map(([k,l])=>`<div class="bk ${k}"><b>${B[k]}</b><span>${l}</span></div>`).join('')}</div>`;
-    if(old)h+=`<div class="note" style="color:var(--warn);font-weight:700;margin:4px 2px">⚠ 受付から2週間以上:${old}件</div>`;
-  }
-  const O={};arr.forEach(c=>{const o=c.office||'居宅未設定',k=c.cm||'CM未設定';(O[o]=O[o]||{n:0,cms:{}}).n++;(O[o].cms[k]=O[o].cms[k]||[]).push(c)});
-  h+=Object.entries(O).sort((a,b)=>b[1].n-a[1].n).map(([o,v])=>`<div class="drow"><div class="dr-h"><span>${esc(o)}</span><b>${v.n}件</b></div>${Object.entries(v.cms).sort((a,b)=>b[1].length-a[1].length).map(([k,list])=>`<div class="dr-cm"><span class="cmn">${esc(k)}</span>${list.map(c=>`<button class="dname" onclick="openForm('${c.id}')">${esc(c.client||'(名前なし)')}</button>`).join('')}</div>`).join('')}</div>`).join('');
-  el.innerHTML=h+'</div>';
-}
+function setDetail(k){detail=detail===k?'':k;planM='';if(detail==='act')setFilter('active');else if(detail==='new')setFilter('all');else renderList()}
 let planM='';
-function setPlan(n){const m=shiftM(ym(today()),n);planM=planM===m?'':m;if(planM)setFilter('all');else renderList()}
+function setPlan(n){const m=shiftM(ym(today()),n);planM=planM===m?'':m;detail='';if(planM)setFilter('all');else renderList()}
 function markSM(){const v=$('fSM').value;document.querySelectorAll('#smQuick .chip').forEach(b=>{const d=b.dataset.m;b.classList.toggle('on',d==='none'?!v:v===shiftM(ym(today()),+d))})}
 document.querySelectorAll('#smQuick .chip').forEach(b=>b.onclick=()=>{const d=b.dataset.m;$('fSM').value=d==='none'?'':shiftM(ym(today()),+d);markSM()});
 $('fSM').onchange=markSM;
@@ -434,9 +420,10 @@ function renderList(){
   const mN=shiftM(m,1),plan=k=>S.cases.filter(c=>c.status!=='cancelled'&&c.sMonth===k);
   [[m,'This'],[mN,'Next']].forEach(([k,id])=>{const a=plan(k),d=a.filter(c=>c.status==='contracted').length;countUp($('c'+id),a.length);
     $('c'+id+'Lbl').textContent=`${+k.slice(5)}月の売上予定`;$('c'+id+'Sub').textContent=a.length?`計上済 ${d} ・ 対応中 ${a.length-d}`:'';$('t'+id).classList.toggle('sel',planM===k)});
-  $('planChip').innerHTML=planM?`<button class="pchip" onclick="planM='';renderList()">売上予定 ${+planM.slice(5)}月で絞り込み中 ✕</button>`:'';
+  $('planChip').innerHTML=planM?`<button class="pchip" onclick="planM='';renderList()">売上予定 ${+planM.slice(5)}月で絞り込み中 ✕</button>`:detail?`<button class="pchip ${detail}" onclick="detail='';renderList()">${detail==='act'?'対応中(全体)':`${+m.slice(5)}月の新規(レンタル)`}で絞り込み中 ✕</button>`:'';
+  {const A=S.cases.filter(c=>c.status==='active'),B={rental:0,work:0,sale:0};A.forEach(c=>{const k=cat(c);if(k in B)B[k]++});$('cActSub').textContent=[['レンタル',B.rental],['工事',B.work],['販売',B.sale]].filter(v=>v[1]).map(v=>v[0]+v[1]).join('・');
+   const all=S.cases.filter(c=>c.status==='contracted'&&ym(c.cDate)===m).length;$('cNewSub').textContent=all?`工事・販売含め ${all}件`:''}
   $('tAct').classList.toggle('sel',detail==='act');$('tNew').classList.toggle('sel',detail==='new');
-  renderDetail(m);
   countUp($('cAct'),act);countUp($('cNew'),nw);$('cNewLbl').textContent=`${+m.slice(5)}月の新規(レンタル)`;
   $('subtitle').textContent=`${fmtD(td)}`;
   const days=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
@@ -444,6 +431,8 @@ function renderList(){
   const words=$('q').value.trim().toLowerCase().split(/[\s、,]+/).filter(Boolean);
   let arr=S.cases.filter(c=>filter==='all'||c.status===filter);
   if(planM)arr=arr.filter(c=>c.sMonth===planM&&c.status!=='cancelled');
+  if(detail==='act')arr=arr.filter(c=>c.status==='active');
+  if(detail==='new')arr=arr.filter(c=>c.status==='contracted'&&ym(c.cDate)===ym(td)&&cat(c)==='rental');
   if(words.length)arr=arr.filter(c=>{const s=[c.client,c.office,c.cm,c.content,c.memo,(c.types||[]).join(' ')].join(' ').toLowerCase();return words.every(w=>s.includes(w))});
   const key=c=>filter==='contracted'?(c.cDate||c.date):c.date;
   arr.sort((a,b)=>filter==='active'?(a.date.localeCompare(b.date)||a.id.localeCompare(b.id)):(key(b).localeCompare(key(a))||b.id.localeCompare(a.id)));
