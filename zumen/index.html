@@ -120,7 +120,7 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
   <button id="btnUndo" title="元に戻す">↶</button>
   <button id="btnRedo" title="やり直し">↷</button>
   <button id="phase" class="after">改修後</button>
-  <button id="btnPrint" class="pri">印刷</button>
+  <button id="btnPrint" class="pri">共有</button>
   <button id="btnReload" title="最新の版に更新">↻</button>
   <button id="btnMenu">≡</button>
 </header>
@@ -139,7 +139,7 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 
 <script>
 'use strict';
-const APP_VER='2026-12-19-3';
+const APP_VER='2026-12-19-4';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -1038,51 +1038,132 @@ function openGest(){
   };
 }
 
-/* ================= print ================= */
-$('#btnPrint').onclick=()=>{
+/* ================= share (PDF) ================= */
+$('#btnPrint').onclick=openShare;
+function openShare(){
   if(!doc.objs.length){toast('図面が空です');return}
-  modal(`<h2><span>印刷・PDF保存</span><button data-m="close">閉じる</button></h2>
+  modal(`<h2><span>共有・PDF保存</span><button data-m="close">閉じる</button></h2>
   <div class="list">
-   <div class="it"><div class="m"><b>改修前・改修後（2ページ）</b><span>申請用の基本セット</span></div><button class="pri" data-p="both">印刷</button></div>
-   <div class="it"><div class="m"><b>改修後のみ</b><span>改修箇所を色で表示</span></div><button data-p="after">印刷</button></div>
-   <div class="it"><div class="m"><b>改修前のみ</b><span>現況図</span></div><button data-p="before">印刷</button></div>
+   <div class="it"><div class="m"><b>改修前・改修後（2ページ）</b><span>申請用の基本セット</span></div><button class="pri" data-p="both">PDFを作る</button></div>
+   <div class="it"><div class="m"><b>改修後のみ</b><span>改修箇所を色で表示</span></div><button data-p="after">PDFを作る</button></div>
+   <div class="it"><div class="m"><b>改修前のみ</b><span>現況図</span></div><button data-p="before">PDFを作る</button></div>
   </div>
-  <p class="note">iPhone・iPadでは印刷画面の共有ボタン→「ファイルに保存」でPDFにできます。用紙の向きは利用者情報で変更できます（現在：A4 ${doc.meta.orient==='portrait'?'縦':'横'}）。</p>`);
-  $('#mbox').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{closeModal();doPrint(b.dataset.p)});
-};
+  <div id="shareArea"></div>
+  <p class="note">PDFができたら「共有する」を押すと、LINE・メール・「ファイルに保存」などを選べます。用紙の向きは利用者情報で変更できます（現在：A4 ${doc.meta.orient==='portrait'?'縦':'横'}）。</p>`);
+  $('#mbox').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>makePdf(b.dataset.p));
+}
+function loadJsPDF(){
+  if(window.jspdf)return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
+}
 function legendItems(){
   const L=[],has=t=>doc.objs.some(t);
   if(has(o=>o.t==='rail'))L.push(['手すり（横）',`<line x1="6" y1="10" x2="42" y2="10" stroke="${RED}" stroke-width="3"/><circle cx="6" cy="10" r="2.5" fill="${RED}"/><circle cx="42" cy="10" r="2.5" fill="${RED}"/>`]);
   if(has(o=>o.t==='vrail'))L.push(['手すり（縦）',`<circle cx="24" cy="10" r="2.6" fill="${RED}"/><circle cx="24" cy="10" r="6" fill="none" stroke="${RED}" stroke-width="1.4"/>`]);
   const kinds=[...new Set(doc.objs.filter(o=>o.t==='hl'&&o.kind).map(hlName))];
   for(const k of kinds){const o=doc.objs.find(x=>x.t==='hl'&&hlName(x)===k);L.push([k,`<rect x="6" y="3" width="36" height="14" rx="3" fill="${HL[o.kind]}" fill-opacity=".4"/>`])}
-  if(has(o=>o.t==='door'&&o.rep))L.push(['扉取替',`<path d="M6 18h36M12 18V4" stroke="${RED}" stroke-width="1.6"/><path d="M12 4a14 14 0 0 1 14 14" fill="none" stroke="${RED}" stroke-width="1" stroke-dasharray="2 2"/>`]);
+  if(has(o=>o.t==='door'&&o.rep))L.push(['扉取替',`<path d="M6 18h36M12 18V4" stroke="${RED}" stroke-width="1.6" fill="none"/><path d="M12 4a14 14 0 0 1 14 14" fill="none" stroke="${RED}" stroke-width="1" stroke-dasharray="2 2"/>`]);
   if(has(o=>o.t==='furn'&&o.rep))L.push(['便器取替',`<rect x="17" y="1" width="14" height="5" fill="none" stroke="${RED}" stroke-width="1.4"/><ellipse cx="24" cy="12.5" rx="6" ry="6.5" fill="none" stroke="${RED}" stroke-width="1.4"/>`]);
   return L;
 }
-function pageHTML(ph){
-  const m=doc.meta,b=bounds(doc.objs),pad=Math.max(b.w,b.h)*.03;
-  const plan=`<svg class="psvg" viewBox="${b.x-pad} ${b.y-pad} ${b.w+pad*2} ${b.h+pad*2}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">${drawAll(ph,false)}</svg>`;
-  const d=m.date?new Date(m.date+'T00:00'):null,ds=d?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`:'';
-  let side='';
-  if(ph==='after'){
-    const items=modItems(),lg=legendItems();
-    side=(lg.length?`<div><h4>凡例</h4><div class="lg">${lg.map(([n,s])=>`<svg viewBox="0 0 48 20">${s}</svg><span>${esc(n)}</span>`).join('')}</div></div>`:'')
-     +`<div style="flex:1;min-height:0;overflow:hidden"><h4>改修内容</h4><ul class="ml">${items.length?items.map(i=>{const col=i.o.t==='hl'?shade(HL[i.o.kind]):RED;return `<li><b style="color:${col}">${circ(i.n)}</b> ${i.place?`〔${esc(i.place)}〕`:''}${esc(i.text)}</li>`}).join(''):'<li>—</li>'}</ul></div>`;
-  }else side=`<div style="flex:1"><h4>改修前</h4><ul class="ml"><li>現在の住宅の状況</li></ul></div>`;
-  side+=`<div><h4>備考</h4><div class="memo">${esc(m.memo)}</div></div>`;
-  return `<div class="page ${m.orient==='portrait'?'portrait':'landscape'}">
-   <div class="top"><h1>住宅改修 平面図（${ph==='after'?'改修後':'改修前'}）</h1>
-   <table><tr><td class="k">被保険者氏名</td><td>${esc(m.name)}${m.name?'　様':''}</td><td class="k">作成日</td><td>${ds}</td></tr>
-   <tr><td class="k">住宅の所在地</td><td>${esc(m.addr)}</td><td class="k">作成者</td><td>${esc(m.author)}</td></tr></table></div>
-   <div class="body"><div class="pv">${plan}</div><div class="side">${side}</div></div></div>`;
+// 画面用の線の太さ（px）を紙の太さ（mm）に置き換える
+function scaleStrokes(markup,f){
+  return markup.replace(/<[^>]+>/g,tag=>{
+    if(tag.includes('vector-effect:none')||tag.includes('stroke="transparent"'))return tag.includes('stroke="transparent"')?'':tag;
+    return tag.replace(/stroke-width="([\d.]+)"/,(m,v)=>`stroke-width="${(+v*f).toFixed(3)}"`).replace(/stroke-dasharray="([\d. ]+)"/,(m,v)=>`stroke-dasharray="${v.trim().split(/\s+/).map(n=>(+n*f).toFixed(2)).join(' ')}"`);
+  });
 }
-function doPrint(mode){
-  const o=doc.meta.orient==='portrait'?'portrait':'landscape';
-  let st=document.getElementById('pageStyle');if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st)}
-  st.textContent=`@page{size:A4 ${o};margin:10mm}`;
-  $('#print').innerHTML=(mode==='both'?['before','after']:[mode]).map(pageHTML).join('');
-  setTimeout(()=>window.print(),80);
+function wrapText(str,maxW){ // maxW: 全角文字数
+  const out=[];let line='',w=0;
+  for(const ch of String(str)){
+    if(ch==='\n'){out.push(line);line='';w=0;continue}
+    const cw=/[\x20-\x7e]/.test(ch)?.55:1;
+    if(w+cw>maxW){out.push(line);line='';w=0}
+    line+=ch;w+=cw;
+  }
+  if(line)out.push(line);return out;
+}
+const FONT=`font-family="Hiragino Mincho ProN,Yu Mincho,Noto Serif JP,serif"`;
+function T(x,y,s,size,o={}){return `<text x="${x}" y="${y}" font-size="${size}" ${FONT} fill="${o.fill||'#000'}" text-anchor="${o.anchor||'start'}" font-weight="${o.bold?700:400}">${esc(s)}</text>`}
+function pageSVG(ph){
+  const m=doc.meta,por=m.orient==='portrait',W=por?210:297,H=por?297:210,M=10,CW=W-2*M;
+  const d=m.date?new Date(m.date+'T00:00'):null,ds=d?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`:'';
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
+  const title=`住宅改修 平面図（${ph==='after'?'改修後':'改修前'}）`;
+  // header
+  let tx,ty,tw;
+  if(por){s+=T(M,M+6,title,6,{bold:1});tx=M;ty=M+10;tw=CW}
+  else{s+=T(M,M+12,title,6,{bold:1});tx=M+98;ty=M;tw=CW-98}
+  const rh=7,c=[tw*.15,tw*.4,tw*.11,tw*.34],cx=[tx,tx+c[0],tx+c[0]+c[1],tx+c[0]+c[1]+c[2]];
+  const cells=[['被保険者氏名',(m.name||'')+(m.name?'　様':''),'作成日',ds],['住宅の所在地',m.addr||'','作成者',m.author||'']];
+  cells.forEach((row,r)=>row.forEach((v,i)=>{const y=ty+r*rh;s+=`<rect x="${cx[i]}" y="${y}" width="${c[i]}" height="${rh}" fill="${i%2===0?'#f0f0f0':'#fff'}" stroke="#000" stroke-width=".25"/>`;
+    const fsz=Math.min(3.1,(c[i]-2)/Math.max(1,[...v].reduce((a,ch)=>a+(/[\x20-\x7e]/.test(ch)?.55:1),0)));s+=T(cx[i]+1.2,y+rh/2+1.1,v,fsz)}));
+  const hy=ty+rh*2+2;s+=`<line x1="${M}" y1="${hy}" x2="${W-M}" y2="${hy}" stroke="#000" stroke-width=".5"/>`;
+  // body areas
+  const by=hy+3;let pv,sd;
+  if(por){pv={x:M,y:by,w:CW,h:(H-M-by)*.62};sd={x:M,y:pv.y+pv.h+4,w:CW,h:H-M-(pv.y+pv.h+4)}}
+  else{pv={x:M,y:by,w:CW-86,h:H-M-by};sd={x:M+CW-82,y:by,w:82,h:H-M-by}}
+  s+=`<rect x="${pv.x}" y="${pv.y}" width="${pv.w}" height="${pv.h}" fill="none" stroke="#000" stroke-width=".25"/>`;
+  // plan
+  const b=bounds(doc.objs),pad=Math.max(b.w,b.h)*.03,vx=b.x-pad,vy=b.y-pad,vw=b.w+pad*2,vh=b.h+pad*2;
+  const iw=pv.w-4,ih=pv.h-4,sc=Math.min(iw/vw,ih/vh);
+  s+=`<svg x="${pv.x+2}" y="${pv.y+2}" width="${iw}" height="${ih}" viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet">${scaleStrokes(drawAll(ph,false),.12/sc)}</svg>`;
+  // side
+  const fz=3.1,lh=4.6;let y=sd.y;
+  const head=(t,x,yy,w)=>T(x,yy+3.4,t,3.4,{bold:1})+`<line x1="${x}" y1="${yy+4.6}" x2="${x+w}" y2="${yy+4.6}" stroke="#000" stroke-width=".25"/>`;
+  const colW=por?(sd.w-6)/2:sd.w;let x0=sd.x;
+  if(ph==='after'){
+    const lg=legendItems();
+    if(lg.length){s+=head('凡例',x0,y,colW);y+=6.5;
+      lg.forEach(([n,ic],i)=>{const cx2=x0+(i%2)*(colW/2),cy=y+Math.floor(i/2)*6;s+=`<svg x="${cx2}" y="${cy}" width="12" height="5" viewBox="0 0 48 20">${ic}</svg>`+T(cx2+13.5,cy+3.8,n,2.9)});
+      y+=Math.ceil(lg.length/2)*6+2;}
+    s+=head('改修内容',x0,y,colW);y+=6.5;
+    const items=modItems();
+    if(!items.length){s+=T(x0,y+3,'—',fz);y+=lh}
+    for(const it of items){
+      const col=it.o.t==='hl'?shade(HL[it.o.kind]):RED,body=(it.place?`〔${it.place}〕`:'')+it.text;
+      const lines=wrapText(body,(colW-6)/fz);
+      s+=T(x0,y+3.2,circ(it.n),fz+.3,{fill:col,bold:1});
+      lines.forEach((ln,k)=>{s+=T(x0+5,y+3.2+k*lh,ln,fz)});
+      y+=lines.length*lh+.8;
+      s+=`<line x1="${x0}" y1="${y-.4}" x2="${x0+colW}" y2="${y-.4}" stroke="#999" stroke-width=".12" stroke-dasharray=".6 .6"/>`;
+    }
+  }else{s+=head('改修前',x0,y,colW);y+=6.5;s+=T(x0,y+3.2,'現在の住宅の状況',fz);y+=lh+2}
+  // memo
+  let mx=x0,my,mw=colW,mh;
+  if(por){mx=sd.x+colW+6;my=sd.y}else{my=Math.max(y+3,sd.y+sd.h-36)}
+  const memo=wrapText(m.memo||'',(mw-3)/fz);
+  mh=por?sd.h:Math.max(12,sd.y+sd.h-my);
+  s+=head('備考',mx,my,mw)+`<rect x="${mx}" y="${my+6}" width="${mw}" height="${Math.max(8,mh-6)}" fill="none" stroke="#000" stroke-width=".25"/>`;
+  memo.forEach((ln,k)=>{s+=T(mx+1.5,my+10.5+k*lh,ln,fz)});
+  return {W,H,svg:s};
+}
+async function pageCanvas(ph,ppm=11){
+  const p=pageSVG(ph),pw=Math.round(p.W*ppm),phh=Math.round(p.H*ppm);
+  const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${phh}" viewBox="0 0 ${p.W} ${p.H}">${p.svg}</svg>`;
+  const url=URL.createObjectURL(new Blob([svgStr],{type:'image/svg+xml;charset=utf-8'}));
+  try{
+    const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('img'));img.src=url});
+    const c=document.createElement('canvas');c.width=pw;c.height=phh;const ctx=c.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,pw,phh);ctx.drawImage(img,0,0,pw,phh);return{c,W:p.W,H:p.H};
+  }finally{URL.revokeObjectURL(url)}
+}
+let sharedFile=null;
+async function makePdf(mode){
+  const area=$('#shareArea');area.innerHTML='<p style="font-weight:700">PDFを作っています…</p>';
+  try{
+    await loadJsPDF();
+    const por=doc.meta.orient==='portrait',pdf=new window.jspdf.jsPDF({orientation:por?'portrait':'landscape',unit:'mm',format:'a4',compress:true});
+    const phs=mode==='both'?['before','after']:[mode];
+    for(let i=0;i<phs.length;i++){const r=await pageCanvas(phs[i]);if(i)pdf.addPage('a4',por?'portrait':'landscape');pdf.addImage(r.c.toDataURL('image/jpeg',.9),'JPEG',0,0,r.W,r.H)}
+    const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    const nm=((doc.meta.name||'図面')+'　平面図　'+ymd).replace(/[\\/:*?"<>|]/g,'')+'.pdf';
+    sharedFile=new File([pdf.output('blob')],nm,{type:'application/pdf'});
+    const canShare=navigator.canShare&&navigator.canShare({files:[sharedFile]});
+    area.innerHTML=`<div style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"><b>PDFができました</b><div style="font-size:12px;color:var(--mute);margin:2px 0 8px">${esc(nm)}</div><div class="acts">${canShare?'<button class="pri" id="doShare">共有する（LINE・保存など）</button>':''}<button id="doOpen">${canShare?'PDFを開く':'PDFを開く・保存'}</button></div></div>`;
+    if(canShare)$('#doShare').onclick=async()=>{try{await navigator.share({files:[sharedFile],title:nm})}catch(e){if(e.name!=='AbortError')toast('共有できませんでした')}};
+    $('#doOpen').onclick=()=>{const u=URL.createObjectURL(sharedFile),a=document.createElement('a');a.href=u;a.download=nm;a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+  }catch(e){area.innerHTML=`<p style="color:var(--red);font-weight:700">PDFを作れませんでした（${esc(e.message||e)}）。電波の良い所でもう一度お試しください。</p>`}
 }
 
 /* ================= misc ================= */
