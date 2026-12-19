@@ -84,6 +84,23 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 #padres{font-weight:700;min-height:1.5em;margin-top:6px}
 #toast{position:fixed;left:50%;top:calc(132px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:30;display:none;max-width:90vw}
 #print{display:none}
+/* ---- animations ---- */
+@keyframes popIn{0%{opacity:0;transform:scale(.9)}60%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes strokeOut{from{opacity:.9}to{opacity:0}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+#world g.pop{animation:popIn .32s ease-out both;transform-box:fill-box;transform-origin:center}
+#live .out{animation:strokeOut .35s ease-out forwards}
+#modal.show{animation:fadeIn .18s ease-out}
+#modal.show .box{animation:slideUp .26s cubic-bezier(.2,.8,.3,1)}
+#panel.show{animation:slideUp .22s cubic-bezier(.2,.8,.3,1)}
+#toast.on{animation:toastIn .22s ease-out}
+#btnReload.new{animation:pulse 1.2s ease-in-out infinite}
+button{transition:transform .08s,background-color .15s,color .15s}
+button:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @page{size:A4 landscape;margin:10mm}
 @media print{
   html,body{height:auto;overflow:visible;display:block;background:#fff;padding:0}
@@ -139,7 +156,7 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 
 <script>
 'use strict';
-const APP_VER='2026-12-19-5';
+const APP_VER='2026-12-19-6';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -226,7 +243,8 @@ function redo(){if(!redoS.length)return;hist.push(JSON.stringify(doc.objs));doc.
 function afterHist(){if(sel&&!getObj(sel))sel=null;save();render();openPanel();updUndo()}
 function updUndo(){$('#btnUndo').disabled=!hist.length;$('#btnRedo').disabled=!redoS.length}
 const getObj=id=>doc.objs.find(o=>o.id===id);
-function addObjs(list,selectId){for(const o of list){o.id='o'+(doc.seq++);doc.objs.push(o)}if(selectId!==undefined)sel=selectId===true?list[list.length-1].id:null;save();render();openPanel()}
+let NEWIDS=new Set();
+function addObjs(list,selectId){for(const o of list){o.id='o'+(doc.seq++);doc.objs.push(o);NEWIDS.add(o.id)}clearTimeout(addObjs.t);addObjs.t=setTimeout(()=>NEWIDS.clear(),350);if(selectId!==undefined)sel=selectId===true?list[list.length-1].id:null;save();render();openPanel()}
 
 /* ================= geometry ================= */
 const snapTo=(v,st)=>st?Math.round(v/st)*st:Math.round(v);
@@ -482,7 +500,7 @@ const ORDER={hl:0,furn:1,stair:1.5,wall:2,door:3,rail:4,vrail:5,text:6};
 function drawAll(ph,withIds){
   const nums=modNums();LABS=[];LABID=withIds;
   const out=doc.objs.map((o,i)=>[o,i]).sort((a,b)=>(ORDER[a[0].t]-ORDER[b[0].t])||(a[1]-b[1]))
-    .map(([o])=>{const m=drawObj(o,ph,nums);return withIds?`<g data-id="${o.id}">${m}</g>`:m}).join('')+LABS.join('');
+    .map(([o])=>{const m=drawObj(o,ph,nums);return withIds?`<g data-id="${o.id}"${NEWIDS.has(o.id)?' class="pop"':''}>${m}</g>`:m}).join('')+LABS.join('');
   LABS=null;return out;
 }
 function bounds(objs){
@@ -722,7 +740,7 @@ svg.addEventListener('pointerdown',e=>{
 function liveStart(){
   const col=tool==='stair'?'#777':tool==='red'?RED:tool==='hl'?(lastHlKind?HL[lastHlKind]:HL_PENDING):'#333';
   const wdt=tool==='hl'?`stroke-width="${HLW[hlWidth]}" stroke-opacity=".45" style="vector-effect:none"`:`stroke-width="${tool==='red'?3:2}"`;
-  live.innerHTML=`<polyline id="lp" fill="none" stroke="${col}" ${wdt} stroke-linecap="round" stroke-linejoin="round"/>`;
+  live.querySelectorAll('#lp').forEach(e=>e.remove());live.insertAdjacentHTML('beforeend',`<polyline id="lp" fill="none" stroke="${col}" ${wdt} stroke-linecap="round" stroke-linejoin="round"/>`);
 }
 function liveUpd(){const lp=document.getElementById('lp');if(lp)lp.setAttribute('points',g.pts.map(p=>`${Math.round(p.x)},${Math.round(p.y)}`).join(' '))}
 svg.addEventListener('pointermove',e=>{
@@ -839,7 +857,7 @@ function endPtr(e){
     textTap(G.a,G.tapId);return;
   }
   if(G.type==='stroke'){
-    live.innerHTML='';
+    const lp=document.getElementById('lp');if(lp){lp.removeAttribute('id');lp.classList.add('out');setTimeout(()=>lp.remove(),400)}
     if(G.max<8||G.pts.length<3){if(G.tapId){cleanupText();sel=G.tapId;openPanel();drawUI()}else if(sel){cleanupText();sel=null;openPanel();drawUI()}return}
     if(sel){cleanupText();sel=null;openPanel()}
     const pts=G.pts;
@@ -970,7 +988,7 @@ $('#phase').onclick=()=>{setPhase(phase==='after'?'before':'after');toast(phase=
 function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('show')}
 function closeModal(){$('#modal').classList.remove('show')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-m="close"]'))closeModal()});
-function toast(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+function toast(s){const t=$('#toast');t.textContent=s;t.style.display='block';t.classList.remove('on');void t.offsetWidth;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
 
 $('#btnMeta').onclick=openMeta;
 function openMeta(){
@@ -1249,7 +1267,7 @@ $('#btnReload').onclick=hardReload;
 async function checkUpdate(){
   try{const t=await (await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/APP_VER='([^']+)'/);
-    if(m&&m[1]!==APP_VER){const b=$('#btnReload');b.style.background='var(--red)';b.style.color='#fff';b.style.borderColor='var(--red)';toast('新しい版があります。右上の ↻ を押してください')}
+    if(m&&m[1]!==APP_VER){const b=$('#btnReload');b.style.background='var(--red)';b.style.color='#fff';b.style.borderColor='var(--red)';b.classList.add('new');toast('新しい版があります。右上の ↻ を押してください')}
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
