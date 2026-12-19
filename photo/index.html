@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>改修写真</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="改修写真">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--bg:#f3f4f7;--card:#fff;--ink:#18202c;--mute:#6b7485;--line:#e1e4ea;--ai:#2c7a4b;--red:#d4202a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+button.pri{background:var(--ai);border-color:var(--ai);color:#fff;font-weight:700}
+button.dng{color:var(--red)}
+button:disabled{opacity:.4}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;min-height:38px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{flex:1;margin:0;font-size:17px}
+main{padding:12px 12px calc(110px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.add label{display:flex;align-items:center;justify-content:center;gap:8px;padding:18px 8px;border-radius:14px;background:var(--ai);color:#fff;font-weight:700;font-size:16px;cursor:pointer;margin-bottom:10px}
+.add label span{font-size:24px;line-height:1}
+.add input{display:none}
+.hint{color:var(--mute);font-size:12px;margin:4px 2px 12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.box h2{font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:600}
+.set{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
+.set label{font-size:13px;color:var(--mute)}
+.set select{width:100%}
+.ck{display:flex;align-items:center;gap:8px;grid-column:span 2;font-size:14px;color:var(--ink)!important}
+.ck input{width:20px;height:20px}
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bulk input{flex:1}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;background:var(--card);border-radius:14px;border:1px dashed var(--line)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:12px}
+.item .pv{display:block;width:100%;max-height:340px;object-fit:contain;background:#e9ebef;border-radius:8px;min-height:120px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.row input[type=date]{flex:1}
+.meta{font-size:12px;color:var(--mute)}
+.src{font-size:11px;border-radius:6px;padding:1px 6px;background:#eef1f5;color:var(--mute)}
+.src.warn{background:#fff1d6;color:#9a5b00}
+.ok{color:var(--ai);font-weight:700}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:flex;gap:8px}
+.foot button{flex:1;padding:13px;font-size:16px}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,24,32,.9);color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>📷 改修写真</h1>
+  <button id="btnUpd">⟳ 更新</button>
+</header>
+<main>
+  <div class="add">
+    <label><span>🖼</span>写真を選ぶ(複数OK)<input type="file" id="inLib" accept="image/*" multiple></label>
+  </div>
+  <div class="hint">撮影日を右下に入れて、1枚ずつ指定サイズ以下に縮小します。写真は端末の中だけで処理され、どこにも送信されません。</div>
+
+  <div class="box">
+    <h2>設定</h2>
+    <div class="set">
+      <label>サイズ</label>
+      <select id="sTarget">
+        <option value="1000">1MB以下</option>
+        <option value="500">500KB以下</option>
+        <option value="300">300KB以下</option>
+      </select>
+      <label>長辺</label>
+      <select id="sSide">
+        <option value="2560">2560px(大きめ)</option>
+        <option value="1920">1920px(標準)</option>
+        <option value="1600">1600px</option>
+        <option value="1280">1280px(小さめ)</option>
+      </select>
+      <label>日付形式</label>
+      <select id="sFmt">
+        <option value="slash">2026/12/20</option>
+        <option value="dot">2026.12.20</option>
+        <option value="jp">2026年12月20日</option>
+        <option value="reiwa">R8.12.20</option>
+        <option value="reiwajp">令和8年12月20日</option>
+      </select>
+      <label>文字の色</label>
+      <select id="sColor">
+        <option value="#ff8c1a">オレンジ</option>
+        <option value="#ffd400">黄色</option>
+        <option value="#ffffff">白</option>
+        <option value="#ff3030">赤</option>
+      </select>
+      <label>文字の大きさ</label>
+      <select id="sSize">
+        <option value="0.035">小</option>
+        <option value="0.05">中</option>
+        <option value="0.065">大</option>
+      </select>
+      <label class="ck"><input type="checkbox" id="sStamp" checked>日付を写真に入れる</label>
+    </div>
+  </div>
+
+  <div class="box" id="bulkBox" style="display:none">
+    <h2>日付をまとめて変更</h2>
+    <div class="bulk">
+      <input type="date" id="bulkDate">
+      <button id="bulkBtn">全部この日付にする</button>
+    </div>
+  </div>
+
+  <div id="list"><div class="empty">写真がまだありません</div></div>
+</main>
+<div class="foot">
+  <button class="dng" id="btnClear" disabled>全て消す</button>
+  <button class="pri" id="btnShare" disabled>保存・共有</button>
+</div>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+let items=[];let seq=0;
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ---------- settings ---------- */
+const KEY='photoStampSettings';
+const ids=['sTarget','sSide','sFmt','sColor','sSize'];
+function loadSet(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(i=>{if(s[i]!=null)$('#'+i).value=s[i]});if(s.sStamp!=null)$('#sStamp').checked=s.sStamp}catch(e){}
+  if(!$('#sSide').value)$('#sSide').value='1920';}
+function saveSet(){try{const s={};ids.forEach(i=>s[i]=$('#'+i).value);s.sStamp=$('#sStamp').checked;localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+$('#sSide').value='1920';$('#sSize').value='0.05';
+loadSet();
+[...ids,'sStamp'].forEach(i=>$('#'+i).addEventListener('change',()=>{saveSet();items.forEach(it=>it.dirty=true);renderAll();process()}));
+
+/* ---------- EXIF date ---------- */
+async function exifDate(file){
+  try{
+    const buf=new Uint8Array(await file.slice(0,Math.min(file.size,512*1024)).arrayBuffer());
+    // find "Exif\0\0" followed by TIFF header
+    for(let i=0;i<buf.length-14;i++){
+      if(buf[i]===0x45&&buf[i+1]===0x78&&buf[i+2]===0x69&&buf[i+3]===0x66&&buf[i+4]===0&&buf[i+5]===0){
+        const t=i+6;
+        if((buf[t]===0x49&&buf[t+1]===0x49)||(buf[t]===0x4d&&buf[t+1]===0x4d)){
+          const d=parseTiff(buf,t);if(d)return d;
+        }
+      }
+    }
+  }catch(e){}
+  return null;
+}
+function parseTiff(b,t){
+  const le=b[t]===0x49;
+  const u16=o=>le?b[t+o]|b[t+o+1]<<8:b[t+o]<<8|b[t+o+1];
+  const u32=o=>(le?(b[t+o]|b[t+o+1]<<8|b[t+o+2]<<16|b[t+o+3]<<24):(b[t+o]<<24|b[t+o+1]<<16|b[t+o+2]<<8|b[t+o+3]))>>>0;
+  const str=(o,n)=>{let s='';for(let k=0;k<n;k++){const c=b[t+o+k];if(!c)break;s+=String.fromCharCode(c)}return s};
+  const readIfd=off=>{const out={};if(t+off+2>b.length)return out;const n=u16(off);
+    for(let k=0;k<n;k++){const e=off+2+k*12;if(t+e+12>b.length)break;const tag=u16(e),type=u16(e+2),cnt=u32(e+4);
+      if(type===2){const vo=cnt>4?u32(e+8):e+8;out[tag]=str(vo,cnt)}else if(type===4||type===3){out[tag]=type===4?u32(e+8):u16(e+8)}}
+    return out};
+  const ifd0=readIfd(u32(4));
+  let ex={};if(ifd0[0x8769])ex=readIfd(ifd0[0x8769]);
+  const s=ex[0x9003]||ex[0x9004]||ifd0[0x0132];
+  const m=s&&s.match(/^(\d{4}):(\d{2}):(\d{2})/);
+  if(m&&m[1]!=='0000')return `${m[1]}-${m[2]}-${m[3]}`;
+  return null;
+}
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+/* ---------- date text ---------- */
+function dateText(iso){
+  const [y,m,d]=iso.split('-').map(Number);const mm=String(m).padStart(2,'0'),dd=String(d).padStart(2,'0');
+  const r=y-2018;
+  switch($('#sFmt').value){
+    case 'dot':return `${y}.${mm}.${dd}`;
+    case 'jp':return `${y}年${m}月${d}日`;
+    case 'reiwa':return `R${r}.${mm}.${dd}`;
+    case 'reiwajp':return `令和${r===1?'元':r}年${m}月${d}日`;
+    default:return `${y}/${mm}/${dd}`;
+  }
+}
+
+/* ---------- image processing ---------- */
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>res({im,u});im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+async function build(it){
+  const {im,u}=await loadImg(it.file);
+  try{
+    const W0=im.naturalWidth,H0=im.naturalHeight;
+    const target=Number($('#sTarget').value)*1000*0.97;
+    let scale=Math.min(1,Number($('#sSide').value)/Math.max(W0,H0));
+    let best=null;
+    for(let round=0;round<8;round++){
+      const W=Math.max(1,Math.round(W0*scale)),H=Math.max(1,Math.round(H0*scale));
+      const c=document.createElement('canvas');c.width=W;c.height=H;
+      const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,W,H);
+      if($('#sStamp').checked)stamp(g,W,H,dateText(it.date));
+      // binary search quality
+      let lo=0.4,hi=0.92,ok=null;
+      const first=await toBlob(c,hi);
+      if(first&&first.size<=target)ok=first;
+      else{
+        for(let k=0;k<6;k++){const q=(lo+hi)/2;const b=await toBlob(c,q);if(b&&b.size<=target){ok=b;lo=q}else hi=q}
+      }
+      c.width=c.height=0;
+      if(ok){best={blob:ok,W,H};break}
+      scale*=0.8;
+    }
+    if(!best)throw new Error('size');
+    return best;
+  }finally{URL.revokeObjectURL(u)}
+}
+function stamp(g,W,H,txt){
+  const fs=Math.max(14,Math.round(Math.min(W,H)*Number($('#sSize').value)));
+  g.font=`bold ${fs}px "Helvetica Neue",Arial,"Hiragino Sans",sans-serif`;
+  g.textAlign='right';g.textBaseline='alphabetic';
+  const x=W-Math.round(fs*0.6),y=H-Math.round(fs*0.55);
+  g.lineJoin='round';g.lineWidth=Math.max(2,fs*0.14);g.strokeStyle='rgba(0,0,0,.75)';
+  g.strokeText(txt,x,y);
+  g.fillStyle=$('#sColor').value;g.fillText(txt,x,y);
+}
+
+/* ---------- queue ---------- */
+let running=false;
+async function process(){
+  if(running)return;running=true;
+  try{
+    while(true){
+      const it=items.find(i=>i.dirty);if(!it)break;
+      it.dirty=false;it.busy=true;renderItem(it);
+      const ver=++it.ver;
+      try{const r=await build(it);if(ver===it.ver&&items.includes(it)){if(it.url)URL.revokeObjectURL(it.url);it.out=r.blob;it.W=r.W;it.H=r.H;it.url=URL.createObjectURL(r.blob);it.err=false}}
+      catch(e){it.err=true}
+      it.busy=false;if(items.includes(it))renderItem(it);
+      await tick();
+    }
+  }finally{running=false;updFoot()}
+}
+
+/* ---------- add files ---------- */
+$('#inLib').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  toast(`${files.length}枚を読み込み中…`);
+  const add=[];
+  for(const f of files){
+    const ex=await exifDate(f);
+    add.push({id:++seq,file:f,date:ex||ymd(new Date(f.lastModified||Date.now())),src:ex?'exif':'file',orig:ex||null,dirty:true,ver:0,busy:false,out:null,url:null,name:f.name});
+  }
+  add.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  items.push(...add);
+  renderAll();process();
+  const nx=add.filter(a=>a.src!=='exif').length;
+  if(nx)setTimeout(()=>toast(`${nx}枚は撮影日が読めませんでした。日付を確認してください`),2300);
+};
+
+/* ---------- render ---------- */
+function renderAll(){
+  const L=$('#list');
+  if(!items.length){L.innerHTML='<div class="empty">写真がまだありません</div>';$('#bulkBox').style.display='none';updFoot();return}
+  $('#bulkBox').style.display='';
+  L.innerHTML='';items.forEach(it=>{const el=document.createElement('div');el.className='item';el.id='it'+it.id;L.appendChild(el);renderItem(it)});
+  updFoot();
+}
+function renderItem(it){
+  const el=document.getElementById('it'+it.id);if(!el)return;
+  const n=items.indexOf(it)+1;
+  const srcTag=it.src==='exif'?'<span class="src">撮影日</span>':it.src==='edit'?'<span class="src">手動で変更</span>':'<span class="src warn">撮影日なし・要確認</span>';
+  const info=it.busy?'処理中…':it.err?'<span style="color:var(--red)">作成できませんでした</span>':it.out?`<span class="ok">${kb(it.out.size)}</span> ・ ${it.W}×${it.H} ・ 元 ${kb(it.file.size)}`:'待機中…';
+  el.innerHTML=`${it.url?`<img class="pv" src="${it.url}" alt="">`:'<div class="pv"></div>'}
+  <div class="row"><b>${n}</b><input type="date" value="${it.date}">${srcTag}</div>
+  <div class="row"><span class="meta" style="flex:1">${info}</span>
+    ${it.orig&&it.date!==it.orig?'<button data-a="reset">撮影日に戻す</button>':''}
+    <button data-a="one" ${it.out?'':'disabled'}>保存</button>
+    <button class="dng" data-a="del">削除</button></div>`;
+  el.querySelector('input[type=date]').onchange=e=>{if(!e.target.value)return;it.date=e.target.value;it.src=it.orig===it.date?'exif':'edit';it.dirty=true;renderItem(it);process()};
+  el.querySelector('[data-a=del]').onclick=()=>{if(it.url)URL.revokeObjectURL(it.url);items=items.filter(x=>x!==it);renderAll()};
+  el.querySelector('[data-a=one]').onclick=()=>shareFiles([fileOf(it,n)]);
+  const r=el.querySelector('[data-a=reset]');if(r)r.onclick=()=>{it.date=it.orig;it.src='exif';it.dirty=true;renderItem(it);process()};
+}
+const kb=b=>b>=1000*1000?(b/1000/1000).toFixed(2)+'MB':Math.round(b/1000)+'KB';
+function updFoot(){
+  $('#btnClear').disabled=!items.length;
+  const ready=items.length&&items.every(i=>i.out&&!i.dirty&&!i.busy);
+  $('#btnShare').disabled=!ready;
+  $('#btnShare').textContent=items.length?(ready?`保存・共有(${items.length}枚)`:'処理中…'):'保存・共有';
+}
+
+/* ---------- bulk ---------- */
+$('#bulkDate').value=ymd(new Date());
+$('#bulkBtn').onclick=()=>{const v=$('#bulkDate').value;if(!v||!items.length)return;
+  items.forEach(it=>{it.date=v;it.src=it.orig===v?'exif':'edit';it.dirty=true});renderAll();process();toast('日付を変更しました')};
+
+/* ---------- output ---------- */
+function fileOf(it,n){return new File([it.out],`改修写真_${it.date.replace(/-/g,'')}_${String(n).padStart(2,'0')}.jpg`,{type:'image/jpeg'})}
+function download(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function shareFiles(files){
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files})}catch(e){if(e.name!=='AbortError'){files.forEach((f,i)=>setTimeout(()=>download(f),i*300))}}
+  }else{files.forEach((f,i)=>setTimeout(()=>download(f),i*300))}
+}
+$('#btnShare').onclick=()=>shareFiles(items.map((it,i)=>fileOf(it,i+1)));
+$('#btnClear').onclick=()=>{if(!confirm('全ての写真を消しますか?'))return;items.forEach(i=>i.url&&URL.revokeObjectURL(i.url));items=[];renderAll()};
+
+/* ---------- update ---------- */
+$('#btnUpd').onclick=async()=>{try{await fetch(location.pathname,{cache:'reload'})}catch(e){}location.reload()};
+</script>
+</body>
+</html>
