@@ -52,6 +52,8 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .chips button{padding:6px 11px;font-size:13px;border-radius:16px}
 .chips button.on{background:var(--ai);color:#fff;border-color:var(--ai)}
+.chips.dk button{display:inline-flex;align-items:center;padding:6px 11px 6px 8px}
+.chips.dk button.on svg *{stroke:#fff}
 .chips button i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);padding:6px 0}
@@ -80,7 +82,7 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 .samples svg{width:100%;height:100%}
 .samples button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;border-radius:10px;font-size:11px;line-height:1}
 #padres{font-weight:700;min-height:1.5em;margin-top:6px}
-#toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:30;display:none;max-width:90vw}
+#toast{position:fixed;left:50%;top:calc(132px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:30;display:none;max-width:90vw}
 #print{display:none}
 @page{size:A4 landscape;margin:10mm}
 @media print{
@@ -137,12 +139,12 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 
 <script>
 'use strict';
-const APP_VER='2026-12-19-2';
+const APP_VER='2026-12-19-3';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
 const ROOM_NAMES=['玄関','ポーチ','ホール','廊下','トイレ','浴室','洗面所','脱衣所','居室','寝室','和室','洋室','居間','LDK','台所','食堂','階段','納戸','勝手口','アプローチ','庭','駐車場'];
-const DOOR_KINDS={hinged:'開き戸',sliding:'引き戸',double:'引き違い戸',folding:'折れ戸',opening:'開口（扉なし）'};
+const DOOR_KINDS={hinged:'開き戸',sliding:'引き戸',double:'引き違い戸',folding1:'片折れ戸',folding:'折れ戸（両折れ）',opening:'開口（扉なし）'};
 const DOOR_KEYS=Object.keys(DOOR_KINDS);
 const HL={'段差解消':'#ff8a00','床材変更':'#1e88e5','スロープ設置':'#8e24aa','扉取替':'#2e9e3e','便器取替':'#e91e63','床のかさ上げ':'#795548','その他':'#00897b'};
 const HL_PENDING='#ffd600';
@@ -211,6 +213,7 @@ function save(){doc.updated=Date.now();store.docs[doc.id]=doc;store.cur=doc.id;t
 let tool='pen',sel=null,phase='after';
 let snapStep=+(localStorage.getItem('zumen_snap3')||455);
 let hlWidth=localStorage.getItem('zumen_hlw')||'中';
+let lastDoorKind=localStorage.getItem('zumen_dk')||'hinged';
 let lastHlKind=localStorage.getItem('zumen_hlk')||'';
 let penSeen=localStorage.getItem('zumen_pen')==='1';
 let view={x:-600,y:-600,s:12};
@@ -315,6 +318,7 @@ const DEF_G={
   hinged:{name:'弧（ ⌒ ）',pts:Array.from({length:30},(_,i)=>{const a=i/29*Math.PI/2;return{x:100*Math.cos(a),y:-100*Math.sin(a)}})},
   sliding:{name:'Z',pts:poly([[0,0],[100,0],[0,70],[100,70]])},
   double:{name:'○（丸）',pts:Array.from({length:40},(_,i)=>{const a=i/39*Math.PI*2;return{x:50*Math.cos(a),y:50*Math.sin(a)}})},
+  folding1:{name:'V',pts:poly([[0,0],[50,90],[100,0]])},
   folding:{name:'W',pts:poly([[0,0],[25,80],[50,0],[75,80],[100,0]])},
   opening:{name:'V',pts:poly([[0,0],[50,90],[100,0]])},
 };
@@ -420,6 +424,9 @@ function drawObj(o,ph,nums){
     }else if(kind==='double'){
       const a=L*.55;
       s+=`<line x1="${o.x1+nx*25}" y1="${o.y1+ny*25}" x2="${o.x1+ux*a+nx*25}" y2="${o.y1+uy*a+ny*25}" stroke="${c}" stroke-width="${w+1}"/><line x1="${o.x2+nx*70}" y1="${o.y2+ny*70}" x2="${o.x2-ux*a+nx*70}" y2="${o.y2-uy*a+ny*70}" stroke="${c}" stroke-width="${w+1}"/>`;
+    }else if(kind==='folding1'){
+      const k=L*.35,hx=o.flip?o.x2:o.x1,hy=o.flip?o.y2:o.y1,ex=o.flip?o.x1:o.x2,ey=o.flip?o.y1:o.y2;
+      s+=`<polyline points="${P(hx,hy)} ${P((hx+ex)/2+nx*k,(hy+ey)/2+ny*k)} ${P(ex,ey)}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
     }else if(kind==='folding'){
       const k=L*.3,pts=[[o.x1,o.y1],[o.x1+ux*L/4+nx*k,o.y1+uy*L/4+ny*k],[o.x1+ux*L/2,o.y1+uy*L/2],[o.x1+ux*L*3/4+nx*k,o.y1+uy*L*3/4+ny*k],[o.x2,o.y2]];
       s+=`<polyline points="${pts.map(p=>P(p[0],p[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
@@ -546,7 +553,7 @@ const TOOLS=[
 ];
 const HINTS={
   select:'タップで選択・ドラッグで移動。番号もドラッグで動かせます',
-  pen:'壁はマス目に沿ってまっすぐ整います。扉は登録した形（初期：開き戸＝弧、引き戸＝Z）を壁の上に描きます',
+  pen:'壁はマス目に沿ってまっすぐ整います。扉は壁の上に○を描いて、種類を選びます',
   red:'壁に沿って線＝横手すり、小さな丸＝縦手すり',
   hl:'塗った線はまっすぐに整います。ぐるっと囲うと中が塗りつぶされます。そのあと工事の種類を選びます',
   stair:'上る方向に、階段の真ん中の線を描きます（曲がってもOK）。決まった形は「家具」の階段から',
@@ -582,11 +589,15 @@ function finishPen(pts){
   const closed=hyp(pts[0],pts[pts.length-1])<Math.max(45*view.s,diag*.18);
   const rectil=simp.length>=2&&simp.slice(1).every((p,i)=>hyp(p,simp[i])<eps*1.2||segClass(simp[i],p,22)!=='D');
   if(simp.length===2&&!closed)return makeWalls(pts,eps,false);
-  const r=small?recognize(pts):null;
-  if(rectil){if(!closed&&r&&r.own&&r.score>=.88)return makeDoor(pts,r.k);return makeWalls(pts,eps,closed)}
-  if(r&&r.score>=.72)return makeDoor(pts,r.k);
+  if(rectil)return makeWalls(pts,eps,closed);
+  if(closed&&small){
+    // 壁の上に○ → 扉
+    const c={x:b.cx,y:b.cy},r=Math.max(b.w,b.h)/2;
+    if(nearestWall(c,r+350))return makeDoor(pts,lastDoorKind||'hinged');
+    toast('扉は壁の上に○を描いてください');return;
+  }
   if(!small)return makeWalls(pts,eps,closed);
-  toast('形を認識できませんでした（≡メニュー→扉の描き方を登録 で自分の描き方を登録できます）');
+  toast('形を認識できませんでした。壁はまっすぐな線、扉は壁の上に○を描きます');
 }
 function makeWalls(pts,eps,closed){
   const sn=v=>snapTo(v,snapStep);
@@ -605,9 +616,10 @@ function makeDoor(pts,kind){
   if(t1-t0<st*2){const m=snapTo((t0+t1)/2,st);t0=m-st;t1=m+st}
   if(w){const wl=Math.hypot(w.x2-w.x1,w.y2-w.y1),wa=(w.x1-ox)*ux+(w.y1-oy)*uy,wb=(w.x2-ox)*ux+(w.y2-oy)*uy,lo=Math.min(wa,wb),hi=Math.max(wa,wb);if(t1-t0<=wl){if(t0<lo){t1+=lo-t0;t0=lo}if(t1>hi){t0-=t1-hi;t1=hi}}}
   const mean=offs.reduce((a,v)=>a+v,0)/offs.length;let im=0;offs.forEach((v,i)=>{if(Math.abs(v)>Math.abs(offs[im]))im=i});
-  const side=(w?mean:1)>=0?1:-1,flip=ts[im]>(t0+t1)/2;
+  let side=(w?mean:1)>=0?1:-1;const flip=ts[im]>(t0+t1)/2;
+  if(w){const hc=houseCenter();if(hc){const mx=ox+ux*(t0+t1)/2,my=oy+uy*(t0+t1)/2;side=(-(hc.x-mx)*uy+(hc.y-my)*ux)>=0?1:-1}}
   const d={t:'door',x1:Math.round(ox+ux*t0),y1:Math.round(oy+uy*t0),x2:Math.round(ox+ux*t1),y2:Math.round(oy+uy*t1),kind,side,flip,rep:false,bkind:kind};
-  pushHist();addObjs([d],true);toast(`${DOOR_KINDS[kind]}として配置しました（違う時は下で種類を変更）`);
+  pushHist();addObjs([d],true);toast('扉を置きました。下で扉の種類を選んでください');
 }
 function finishRed(pts){
   const b=bbox(pts),diag=Math.hypot(b.w,b.h);
@@ -817,13 +829,14 @@ function placeUI(o){
   const auto=autoPlace(o);
   return `<div class="lb">場所（改修内容の一覧に表示）</div>`+chips([['',`自動${auto?`（${auto}）`:''}`],...rooms.map(r=>[r,r])],o.place||'','data-place');
 }
+function doorIcon(k){const o={t:'door',x1:0,y1:0,x2:900,y2:0,kind:k,side:-1,flip:false,rep:false};return `<svg viewBox="-150 -1050 1200 1200" class="psvg" style="width:32px;height:32px;vertical-align:middle;margin-right:4px"><line x1="-150" y1="0" x2="1050" y2="0" stroke="#222" stroke-width="2.4"/>${drawObj(o,'after',{})}</svg>`}
 function openPanel(focusText){
   const p=$('#panel'),o=sel&&getObj(sel);
   if(!o){p.classList.remove('show');p.innerHTML='';return}
   const num=modNums()[o.id];
   let h=`<div class="ph"><h3>${num?`<span style="color:${RED}">${circ(Math.abs(num))}</span> `:''}${o.t==='furn'?FURN[o.kind].n:TNAME[o.t]}</h3><button data-a="close">閉じる</button></div>`;
   if(o.t==='door'){
-    h+=`<div class="lb">扉の種類</div>`+chips(DOOR_KEYS.map(k=>[k,DOOR_KINDS[k]]),o.kind,'data-dk');
+    h+=`<div class="lb">扉の種類を選んでください</div><div class="chips dk">${DOOR_KEYS.map(k=>`<button data-dk="${k}" class="${k===o.kind?'on':''}">${doorIcon(k)}${DOOR_KINDS[k]}</button>`).join('')}</div>`;
     h+=`<label class="ck"><input type="checkbox" data-k="rep" ${o.rep?'checked':''}>扉を取り替える（改修箇所）</label>`;
     if(o.rep)h+=`<div class="lb">改修前の扉</div>`+chips(DOOR_KEYS.map(k=>[k,DOOR_KINDS[k]]),o.bkind,'data-bk')+placeUI(o)+`<div class="fg"><div class="w2"><label>備考</label><input data-k="note" value="${esc(o.note||'')}"></div></div>`;
   }else if(o.t==='rail'||o.t==='vrail'){
@@ -875,7 +888,7 @@ $('#panel').addEventListener('click',e=>{
   if(!o)return;const d=b.dataset;
   if(d.a==='del'){pushHist();doc.objs=doc.objs.filter(x=>x!==o);sel=null;save();render();openPanel();return}
   pushHist();
-  if(d.dk){o.kind=d.dk;if(!o.rep)o.bkind=d.dk}
+  if(d.dk){o.kind=d.dk;if(!o.rep)o.bkind=d.dk;lastDoorKind=d.dk;localStorage.setItem('zumen_dk',d.dk)}
   else if(d.bk)o.bkind=d.bk;
   else if(d.hk!==undefined){o.kind=d.hk;lastHlKind=d.hk;localStorage.setItem('zumen_hlk',d.hk)}
   else if(d.hw)o.w=+d.hw;
@@ -950,7 +963,7 @@ $('#btnMenu').onclick=openMenu;
 function openMenu(){
   const docs=Object.values(store.docs).sort((a,b)=>b.updated-a.updated);
   modal(`<h2><span>メニュー</span><button data-m="close">閉じる</button></h2>
-  <div class="acts" style="margin-bottom:6px"><button class="pri" id="nNew">＋ 新しい図面</button><button id="nDup">この図面を複製</button><button id="nGest">扉の描き方を登録</button></div>
+  <div class="acts" style="margin-bottom:6px"><button class="pri" id="nNew">＋ 新しい図面</button><button id="nDup">この図面を複製</button></div>
   <div class="sec">図面一覧</div>
   <div class="list">${docs.map(d=>`<div class="it ${d.id===doc.id?'cur':''}"><div class="m" data-open="${d.id}"><b>${esc(d.meta.name||'（無題）')}${d.meta.name?' 様':''}</b><span>${esc(d.meta.addr||'')} ${new Date(d.updated).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}更新</span></div><button data-open="${d.id}">開く</button><button class="dng" data-delete="${d.id}">削除</button></div>`).join('')}</div>
   <div class="sec">改修箇所一覧（理由書・見積用）</div>
@@ -967,7 +980,6 @@ function openMenu(){
   <p class="note">図面はこの端末のブラウザに自動保存されます。別の端末で使う場合は書き出し→読み込みしてください。</p>`);
   $('#nNew').onclick=()=>{doc=newDoc();store.docs[doc.id]=doc;resetDoc();closeModal();openMeta()};
   $('#nDup').onclick=()=>{const c=clone(doc);c.id='d'+Date.now().toString(36);c.meta.name=(c.meta.name||'無題')+'（コピー）';doc=c;store.docs[c.id]=c;resetDoc();closeModal();toast('複製しました')};
-  $('#nGest').onclick=openGest;
   $('#mbox').querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{doc=store.docs[el.dataset.open];resetDoc();closeModal()});
   $('#mbox').querySelectorAll('[data-delete]').forEach(el=>el.onclick=()=>{const d=store.docs[el.dataset.delete];if(!confirm(`「${d.meta.name||'（無題）'}」を削除しますか？`))return;delete store.docs[d.id];if(d.id===doc.id){doc=Object.values(store.docs)[0]||newDoc();store.docs[doc.id]=doc;resetDoc()}else save();openMenu()});
   $('#mbox').querySelectorAll('[data-snap]').forEach(el=>el.onclick=()=>{snapStep=+el.dataset.snap;localStorage.setItem('zumen_snap3',snapStep);openMenu()});
