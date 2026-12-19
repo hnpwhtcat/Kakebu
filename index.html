@@ -232,7 +232,7 @@ let tab='in';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'-h',JSON.stringify(H))}catch(e){}};
 function snap(){H.push(JSON.stringify(S));if(H.length>30)H.shift()}
 function updUndo(){const b=$('#ub');if(b){b.classList.toggle('off',!H.length);b.setAttribute('aria-disabled',String(!H.length));b.title=H.length?'직전 작업을 취소 ('+H.length+'단계)':'되돌릴 작업이 없어요'}}
-function undo(){if(!H.length)return flash('되돌릴 작업이 없어요');const m21=S.m21;S=JSON.parse(H.pop());if(m21)S.m21=m21;mig();save();render();flash('직전 작업을 되돌렸어요')}
+function undo(){if(!H.length)return flash('되돌릴 작업이 없어요');const m21=S.m21,m22=S.m22;S=JSON.parse(H.pop());if(m21)S.m21=m21;if(m22)S.m22=m22;mig();save();render();flash('직전 작업을 되돌렸어요')}
 function flash(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.hidden=true;void t.offsetWidth;t.hidden=false;t.classList.toggle('shake',/초과|달라요/.test(m));clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,Math.max(2200,m.length*110))}
 /* calc */
 const amtAt=(f,ym)=>{let a=0;for(const[m,v]of f.h)if(m<=ym)a=v;return a};
@@ -614,7 +614,7 @@ const orphC=()=>[...new Set(S.entries.map(e=>e.cat))].filter(c=>c&&!S.reg.includ
 function adoptC(c,g){snap();S[g].push(c);save();render()}
 const orphCard=()=>{const l=orphC();return l.length?`<section class="card"><h2>목록에 없는 항목<small>${l.length}개</small></h2><div class="hint" style="margin:0 0 8px">기록에는 있는데 항목 목록에 없어서 비정기로 계산되고 있어요.</div>${l.map(c=>`<div class="dr"><span>${esc(c)} <small>${S.entries.filter(e=>e.cat===c).length}건</small></span><span><button class="sm" onclick="adoptC(${esc(JSON.stringify(c))},'reg')">정기로</button> <button class="sm" onclick="adoptC(${esc(JSON.stringify(c))},'irr')">비정기로</button></span></div>`).join('')}</section>`:''};
 /* v21: one-time data cleanup */
-function fix21(){if(S.m21)return;S.m21=1;if(!S.entries.length){save();return}
+function fix21(force){if(S.m22&&!force)return;S.m21=S.m22=1;if(!S.entries.length){save();return}
  snap();const did=[],B='育児👶',has=c=>S.reg.includes(c)||S.irr.includes(c);
  if(S.entries.some(e=>e.cat==='ガソリン代')&&!has('ガソリン代')){const i=S.reg.indexOf('外食🍽️');S.reg.splice(i<0?S.reg.length:i+1,0,'ガソリン代');did.push('ガソリン代 → 정기 항목')}
  const bre=/ミルク|おしりふき|離乳食|哺乳|翠亜|수아|あかちゃん本舗|西松屋|チャイルドシート|ベビー|おむつ|オムツ/;let nb=0;
@@ -626,10 +626,10 @@ function fix21(){if(S.m21)return;S.m21=1;if(!S.entries.length){save();return}
  S.funds.forEach(f=>{if(!f.tgt&&f.due)f.due=''});
  if(!S.funds.some(f=>/車|차|税/.test(f.n))&&S.entries.some(e=>['自動車保険','車整備','税金'].includes(e.cat))){S.funds.push({id:'f'+nid++,n:'車・税金',c:'JPY',start:addM(mk(ld(new Date())),1),h:[['0000-01',15000]],tgt:0,due:''});did.push('車・税金 적립')}
  S.acc.filter(a=>a.t==='asset'&&!a.pf).forEach(a=>{const tk=s=>['SONY','NISA','楽天','(B)','(Y)'].filter(t=>s.includes(t)),ta=tk(a.n),c=S.fixed.filter(f=>f.inv).map(f=>({f,sc:tk(f.n).filter(t=>ta.includes(t)).length})).filter(x=>x.sc).sort((p,q)=>q.sc-p.sc);if(c.length&&(c.length===1||c[0].sc>c[1].sc))a.pf=c[0].f.n});
- save();render();if(did.length)setTimeout(()=>flash('데이터를 정리했어요: '+did.join(', ')+' · 되돌리려면 ↩'),400)}
+ if(!did.length)H.pop();save();render();const msg=did.length?'데이터를 정리했어요: '+did.join(', ')+' · 되돌리려면 ↩':(force?'✓ 이미 정리되어 있어요':'');if(msg)setTimeout(()=>flash(msg),400)}
 setTimeout(fix21,500);
 /* v17: auto-update from GitHub Pages */
-const APPV=202612200030;
+const APPV=202612200050;
 async function chkUpd(){if(!/github\.io$/.test(location.hostname))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}),t=await r.text(),m=t.match(/const APPV=(\d+)/);if(!m)return;const nv=+m[1];
  let done='';try{done=sessionStorage.getItem('upd')||''}catch(e){}if(nv>APPV&&done!==String(nv)){try{sessionStorage.setItem('upd',nv)}catch(e){}save();location.replace(location.pathname+'?v='+nv)}}catch(e){}}
 setTimeout(chkUpd,1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
@@ -646,7 +646,7 @@ function parseLine(){const fs=$('#fs'),fa=$('#fa'),pv=$('#snp');if(!fs||!fa)retu
  if(pv)pv.innerHTML=fs.value.trim()?`<span>가게 <b>${esc(sh||'–')}</b></span><span>내용 <b>${esc(nt||'–')}</b></span><span>금액 <b>${t>0?fmc(t,($('#fcur')||{}).value):'–'}</b></span>`:''}
 /* v19: manual update button */
 const verTxt=v=>{const s=String(v);return `${s.slice(0,4)}.${s.slice(4,6)}.${s.slice(6,8)} ${s.slice(8,10)}:${s.slice(10,12)}`};
-const updCard=()=>`<section class="card"><h2>앱 업데이트<small>현재 버전 ${verTxt(APPV)}</small></h2><button class="pri" id="updBtn" onclick="manualUpd()">최신 버전으로 업데이트</button><div class="hint" style="margin:8px 0 0">수정한 내용이 안 보이면 눌러 주세요. 데이터는 그대로 남아요.</div></section>`;
+const updCard=()=>`<section class="card"><h2>앱 업데이트<small>현재 버전 ${verTxt(APPV)}</small></h2><button class="pri" id="updBtn" onclick="manualUpd()">최신 버전으로 업데이트</button><div class="hint" style="margin:8px 0 0">수정한 내용이 안 보이면 눌러 주세요. 데이터는 그대로 남아요.</div><button style="margin-top:10px" onclick="fix21(true)">데이터 자동 정리 다시 실행</button><div class="hint" style="margin:6px 0 0">육아 분류, 가게 이름, 목록에 없는 항목 등을 다시 정리해요. 이미 정리된 건 그대로예요.</div></section>`;
 async function manualUpd(){const b=$('#updBtn');if(b){b.textContent='확인 중…';b.disabled=true}save();
  if(!/github\.io$/.test(location.hostname)){location.reload();return}
  try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}),m=(await r.text()).match(/const APPV=(\d+)/),nv=m?+m[1]:0;
