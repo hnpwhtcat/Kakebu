@@ -139,7 +139,7 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 
 <script>
 'use strict';
-const APP_VER='2026-12-19-4';
+const APP_VER='2026-12-19-5';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -213,6 +213,8 @@ function save(){doc.updated=Date.now();store.docs[doc.id]=doc;store.cur=doc.id;t
 let tool='pen',sel=null,phase='after';
 let snapStep=+(localStorage.getItem('zumen_snap3')||455);
 let hlWidth=localStorage.getItem('zumen_hlw')||'中';
+const DEF_AUTHOR='株式会社一宮福祉サポート　福祉サポート港営業所';
+const getAuthor=()=>localStorage.getItem('zumen_author')??DEF_AUTHOR;
 let lastDoorKind=localStorage.getItem('zumen_dk')||'hinged';
 let lastHlKind=localStorage.getItem('zumen_hlk')||'';
 let penSeen=localStorage.getItem('zumen_pen')==='1';
@@ -558,7 +560,7 @@ const HINTS={
   hl:'塗った線はまっすぐに整います。ぐるっと囲うと中が塗りつぶされます。そのあと工事の種類を選びます',
   stair:'上る方向に、階段の真ん中の線を描きます（曲がってもOK）。決まった形は「家具」の階段から',
   eraser:'なぞった物を消します',
-  text:'文字を置く場所をタップ',
+  text:'文字を置く場所をタップすると、入力画面が出ます。文字はドラッグで移動できます',
 };
 function buildTools(){
   $('#tools').innerHTML=TOOLS.map(([k,n,ic])=>`<button data-tool="${k}"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('')
@@ -711,7 +713,7 @@ svg.addEventListener('pointerdown',e=>{
   const w=toW(e);
   const fingerNav=e.pointerType==='touch'&&penSeen&&tool!=='select';
   if(tool==='select'||(sel&&e.target.closest('[data-h]'))){selectStart(e,w);return}
-  if(fingerNav){g={type:'pan',sx:e.clientX,sy:e.clientY,v:{...view},tapId:objAt(e.target)};return}
+  if(fingerNav){g={type:'pan',sx:e.clientX,sy:e.clientY,v:{...view},tapId:objAt(e.target),a:w,txt:tool==='text'};return}
   if(tool==='eraser'){g={type:'erase',pre:JSON.stringify(doc.objs),n:0};eraseAt(e);return}
   if(tool==='text'){g={type:'tap',a:w,sx:e.clientX,sy:e.clientY,tapId:objAt(e.target)};return}
   g={type:'stroke',pts:[w],sx:e.clientX,sy:e.clientY,tapId:objAt(e.target),max:0};
@@ -795,18 +797,46 @@ function eraseAt(e){
   if(!g.n)pushHist(g.pre);g.n++;
   doc.objs=doc.objs.filter(o=>o.id!==id);if(sel===id){sel=null;openPanel()}save();render();
 }
+function textTap(a,tapId){
+  const ex=tapId&&getObj(tapId);
+  if(ex&&ex.t==='text'){sel=ex.id;openPanel();drawUI();openTextEdit(ex);return}
+  if(sel){cleanupText();sel=null;openPanel();drawUI()}
+  openTextEdit(null,{x:Math.round(a.x),y:Math.round(a.y)});
+}
+// 文字入力は画面下の専用ウィンドウで（キーボードが確実に出るように）
+function openTextEdit(o,pos){
+  const cur=o||{text:'',size:'m',red:false};let size=cur.size,red=!!cur.red;
+  modal(`<h2><span>${o?'文字を直す':'文字を入れる'}</span><button data-m="close">キャンセル</button></h2>
+   <input id="teIn" value="${esc(cur.text)}" placeholder="ここをタップして入力" enterkeyhint="done" autocomplete="off">
+   <div class="lb">部屋名（タップで入力）</div>${chips(ROOM_NAMES.map(n=>[n,n]),'','data-te')}
+   <div class="lb">大きさ</div><div id="teSz">${chips([['s','小'],['m','中'],['l','大']],size,'data-tz')}</div>
+   <label class="ck"><input type="checkbox" id="teRed" ${red?'checked':''}>赤字にする</label>
+   <button class="pri" id="teOk" style="width:100%;margin-top:6px">決定</button>`);
+  const inp=$('#teIn');
+  $('#mbox').querySelectorAll('[data-te]').forEach(b=>b.onclick=()=>{inp.value=b.dataset.te});
+  $('#mbox').querySelectorAll('[data-tz]').forEach(b=>b.onclick=()=>{size=b.dataset.tz;$('#mbox').querySelectorAll('[data-tz]').forEach(x=>x.classList.toggle('on',x===b))});
+  const ok=()=>{
+    const t=inp.value.trim();red=$('#teRed').checked;closeModal();window.scrollTo(0,0);
+    if(o){if(!t){pushHist();doc.objs=doc.objs.filter(x=>x!==o);sel=null}else{pushHist();Object.assign(o,{text:t,size,red,room:ROOM_NAMES.includes(t)})}save();render();openPanel();return}
+    if(!t)return;
+    pushHist();addObjs([{t:'text',x:pos.x,y:pos.y,text:t,size,red,room:ROOM_NAMES.includes(t)}],true);
+  };
+  $('#teOk').onclick=ok;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok()}});
+  try{inp.focus({preventScroll:true})}catch(e){}
+}
 function endPtr(e){
   const info=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);
   if(e.pointerType==='pen')penDown=false;
   if(pinch){if([...ptrs.values()].filter(p=>p.type!=='pen').length<2)pinch=null;g=null;return}
   if(!g||!info)return;const G=g;g=null;
-  if(G.type==='pan'){if(G.tapId){cleanupText();sel=G.tapId;openPanel();drawUI()}return}
+  if(G.type==='pan'){
+    if(G.txt&&Math.hypot(e.clientX-G.sx,e.clientY-G.sy)<=12){textTap(G.a,G.tapId);return}
+    if(G.tapId){cleanupText();sel=G.tapId;openPanel();drawUI()}return}
   if(G.type==='erase'){live.innerHTML='';return}
   if(G.type==='move'||G.type==='handle'||G.type==='label'){if(G.moved){pushHist(G.pre);save();openPanel()}return}
   if(G.type==='tap'){
     if(Math.hypot(e.clientX-G.sx,e.clientY-G.sy)>12)return;
-    if(G.tapId&&getObj(G.tapId)?.t==='text'){cleanupText();sel=G.tapId;openPanel(true);drawUI();return}
-    cleanupText();pushHist();addObjs([{t:'text',x:Math.round(G.a.x),y:Math.round(G.a.y),text:'',size:'m',room:false,red:false}],true);openPanel(true);return;
+    textTap(G.a,G.tapId);return;
   }
   if(G.type==='stroke'){
     live.innerHTML='';
@@ -854,8 +884,7 @@ function openPanel(focusText){
     h+=`<div class="lb">階段の幅</div>`+chips([['700','狭い'],['780','ふつう'],['900','広い']],String(o.w||780),'data-sw')
       +`<div class="lb" style="margin-bottom:8px">●から矢印の先に向かって上ります（矢印の先が「上」）。角の丸をドラッグすると長さを変えられます</div>`;
   }else if(o.t==='text'){
-    h+=`<div class="fg"><div class="w2"><input id="txtIn" data-k="text" value="${esc(o.text)}" placeholder="文字を入力" enterkeyhint="done"></div></div>`;
-    h+=`<div class="lb">部屋名</div>`+chips(ROOM_NAMES.map(n=>[n,n]),o.text,'data-rn');
+    h+=`<div style="font-size:16px;font-weight:700;margin:2px 0 8px">「${esc(o.text)}」</div><div class="acts" style="margin-bottom:8px"><button class="pri" data-a="editText">文字を直す</button></div>`;
     h+=`<div class="lb">大きさ</div>`+chips([['s','小'],['m','中'],['l','大']],o.size,'data-sz')+`<label class="ck"><input type="checkbox" data-k="red" ${o.red?'checked':''}>赤字にする</label>`;
   }
   const acts=[];
@@ -906,6 +935,7 @@ $('#panel').addEventListener('click',e=>{
   else if(d.sw)o.w=+d.sw;
   else if(d.a==='rot')o.rot=((o.rot||0)+90)%360;
   else if(d.a==='resetLab')delete o.lo;
+  else if(d.a==='editText'){hist.pop();updUndo();openTextEdit(o);return}
   else if(d.a==='dup'){const c=clone(o);c.id='o'+(doc.seq++);if(c.pts)c.pts=c.pts.map(p=>({x:p.x+snapStep,y:p.y+snapStep}));else{c.x+=snapStep;c.y+=snapStep}delete c.lo;doc.objs.push(c);sel=c.id}
   else{hist.pop();updUndo();return}
   save();render();openPanel();
@@ -951,12 +981,11 @@ function openMeta(){
    <div class="w2"><label>住宅の所在地</label><input id="mAddr" value="${esc(m.addr)}" placeholder="例：名古屋市港区○○町1-2-3"></div>
    <div><label>作成日</label><input id="mDate" type="date" value="${esc(m.date)}"></div>
    <div><label>用紙の向き</label><select id="mOrient"><option value="landscape" ${m.orient!=='portrait'?'selected':''}>A4 横</option><option value="portrait" ${m.orient==='portrait'?'selected':''}>A4 縦</option></select></div>
-   <div class="w2"><label>作成者</label><input id="mAuthor" value="${esc(m.author)}"></div>
    <div class="w2"><label>備考（印刷時に表示）</label><textarea id="mMemo" rows="3">${esc(m.memo)}</textarea></div>
    <div><label>図面の文字・番号の大きさ</label><select id="mFs">${[[.7,'小'],[.85,'やや小'],[1,'標準'],[1.2,'やや大'],[1.45,'大']].map(([v,n])=>`<option value="${v}" ${v==m.fs?'selected':''}>${n}</option>`).join('')}</select></div>
   </div>
   <button class="pri" id="mSave" style="width:100%">保存</button>`);
-  $('#mSave').onclick=()=>{Object.assign(m,{name:$('#mName').value.trim(),addr:$('#mAddr').value.trim(),date:$('#mDate').value,author:$('#mAuthor').value.trim(),memo:$('#mMemo').value,orient:$('#mOrient').value,fs:+$('#mFs').value});save();render();closeModal()};
+  $('#mSave').onclick=()=>{Object.assign(m,{name:$('#mName').value.trim(),addr:$('#mAddr').value.trim(),date:$('#mDate').value,memo:$('#mMemo').value,orient:$('#mOrient').value,fs:+$('#mFs').value});save();render();closeModal()};
 }
 
 $('#btnMenu').onclick=openMenu;
@@ -974,6 +1003,11 @@ function openMenu(){
   <div class="chips">${[[910,'1マス'],[455,'半マス'],[227.5,'細かく（1/4マス）']].map(([v,n])=>`<button data-snap="${v}" class="${snapStep==v?'on':''}">${n}</button>`).join('')}</div>
   <div class="lb">Apple Pencil</div>
   <div class="chips"><button id="nPen" class="${penSeen?'on':''}">ペンだけで描く（指は画面移動）</button></div>
+  <div class="lb">作成者（PDFの作成者欄に入る文字）</div>
+  <div class="fg"><div class="w2"><input id="nAuthor" value="${esc(getAuthor())}" placeholder="例：株式会社○○　○○営業所　氏名"></div></div>
+  <div class="sec">バックアップ</div>
+  <p class="note">すべての図面を1つのファイルにまとめて保存します。共有画面で「ファイルに保存」や、保存先を決めたショートカットを選んでください。前回のバックアップ：${lastBkText()}</p>
+  <div class="acts" style="margin-bottom:8px"><button class="pri" id="nBk">今すぐバックアップ</button><button id="nRestore">バックアップから戻す</button><input type="file" id="nBkFile" accept=".json,application/json" hidden></div>
   <div class="sec">データ</div>
   <div class="acts" style="margin-bottom:8px"><button id="nScale">この図面を2倍に拡大（前のマス目で描いた図面用）</button></div>
   <div class="acts"><button id="nExp">この図面を書き出し（.json）</button><button id="nImp">読み込み</button><input type="file" id="nFile" accept=".json,application/json" hidden></div>
@@ -997,9 +1031,47 @@ function openMenu(){
     save();render();closeModal();fitView();toast('2倍に拡大しました（元に戻すは ↶）');
   };
   $('#nExp').onclick=()=>{const blob=new Blob([JSON.stringify(doc)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${doc.meta.name||'図面'}_平面図.json`.replace(/[\\/:*?"<>|\s]+/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+  $('#nAuthor').onchange=e=>{localStorage.setItem('zumen_author',e.target.value.trim());toast('作成者を保存しました')};
+  $('#nBk').onclick=doBackup;
+  $('#nRestore').onclick=()=>$('#nBkFile').click();
+  $('#nBkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{restoreBackup(JSON.parse(await f.text()))}catch(err){toast('読み込めませんでした')}};
   $('#nImp').onclick=()=>$('#nFile').click();
   $('#nFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=migrate(JSON.parse(await f.text()));if(!d.objs||!d.meta)throw 0;d.id='d'+Date.now().toString(36);doc=d;store.docs[d.id]=d;resetDoc();closeModal();toast('読み込みました')}catch(err){toast('読み込めませんでした')}};
 }
+function lastBkText(){const t=+localStorage.getItem('zumen_lastbk')||0;return t?new Date(t).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'まだありません'}
+function backupFile(){
+  save();const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  const data={app:'zumen-backup',ver:1,created:Date.now(),docs:store.docs,author:getAuthor()};
+  return new File([JSON.stringify(data)],`図面バックアップ_${ymd}.json`,{type:'application/json'});
+}
+async function doBackup(){
+  const f=backupFile();
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:f.name});localStorage.setItem('zumen_lastbk',Date.now());toast('バックアップしました');closeModal()}
+    catch(e){if(e.name!=='AbortError')downloadFile(f)}
+  }else{downloadFile(f);localStorage.setItem('zumen_lastbk',Date.now());closeModal()}
+}
+function downloadFile(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function restoreBackup(data){
+  if(data&&data.objs&&data.meta){const d=migrate(data);d.id='d'+Date.now().toString(36);store.docs[d.id]=d;doc=d;resetDoc();closeModal();toast('図面を1件読み込みました');return}
+  if(!data||data.app!=='zumen-backup'||!data.docs){toast('バックアップファイルではありません');return}
+  const list=Object.values(data.docs);
+  if(!confirm(`バックアップの図面${list.length}件を読み込みます。同じ図面がある場合は、新しい方を残します。よろしいですか？`))return;
+  let n=0;for(const d of list){migrate(d);const cur=store.docs[d.id];if(!cur||(d.updated||0)>(cur.updated||0)){store.docs[d.id]=d;n++}}
+  if(data.author&&!localStorage.getItem('zumen_author'))localStorage.setItem('zumen_author',data.author);
+  for(const k in store.docs)if(!store.docs[k].objs.length&&!store.docs[k].meta.name&&Object.keys(store.docs).length>1)delete store.docs[k];
+  doc=Object.values(store.docs).sort((x,y)=>y.updated-x.updated)[0];resetDoc();closeModal();toast(`${n}件の図面を戻しました`);
+}
+// 7日ごとにバックアップをお知らせ
+function bkReminder(){
+  const has=Object.values(store.docs).some(d=>d.objs&&d.objs.length);if(!has)return;
+  const last=+localStorage.getItem('zumen_lastbk')||0,snooze=+localStorage.getItem('zumen_bksnooze')||0,now=Date.now(),D=864e5;
+  if(now-last<7*D||now<snooze)return;
+  modal(`<h2><span>バックアップのお知らせ</span></h2><p>${last?'前回のバックアップから7日以上たちました。':'まだバックアップがありません。'}図面をファイルに保存しておきましょう。</p>
+   <div class="acts"><button class="pri" id="rbOk">今すぐバックアップ</button><button id="rbLater">あとで</button></div>`);
+  $('#rbOk').onclick=doBackup;$('#rbLater').onclick=()=>{localStorage.setItem('zumen_bksnooze',now+D);closeModal()};
+}
+setTimeout(bkReminder,2500);
 function modListHTML(){const it=modItems();if(!it.length)return '<div style="font-size:13px;color:var(--mute)">改修箇所はまだありません</div>';return `<ul class="mods">${it.map(i=>`<li><b style="color:${RED}">${circ(i.n)}</b> ${i.place?`〔${esc(i.place)}〕`:''}${esc(i.text)}</li>`).join('')}</ul>`}
 function modListText(){return modItems().map(i=>`${circ(i.n)} ${i.place?`〔${i.place}〕`:''}${i.text}`).join('\n')}
 function resetDoc(){sel=null;hist=[];redoS=[];updUndo();save();setPhase('after');openPanel();requestAnimationFrame(fitView)}
@@ -1095,7 +1167,7 @@ function pageSVG(ph){
   if(por){s+=T(M,M+6,title,6,{bold:1});tx=M;ty=M+10;tw=CW}
   else{s+=T(M,M+12,title,6,{bold:1});tx=M+98;ty=M;tw=CW-98}
   const rh=7,c=[tw*.15,tw*.4,tw*.11,tw*.34],cx=[tx,tx+c[0],tx+c[0]+c[1],tx+c[0]+c[1]+c[2]];
-  const cells=[['被保険者氏名',(m.name||'')+(m.name?'　様':''),'作成日',ds],['住宅の所在地',m.addr||'','作成者',m.author||'']];
+  const cells=[['被保険者氏名',(m.name||'')+(m.name?'　様':''),'作成日',ds],['住宅の所在地',m.addr||'','作成者',getAuthor()]];
   cells.forEach((row,r)=>row.forEach((v,i)=>{const y=ty+r*rh;s+=`<rect x="${cx[i]}" y="${y}" width="${c[i]}" height="${rh}" fill="${i%2===0?'#f0f0f0':'#fff'}" stroke="#000" stroke-width=".25"/>`;
     const fsz=Math.min(3.1,(c[i]-2)/Math.max(1,[...v].reduce((a,ch)=>a+(/[\x20-\x7e]/.test(ch)?.55:1),0)));s+=T(cx[i]+1.2,y+rh/2+1.1,v,fsz)}));
   const hy=ty+rh*2+2;s+=`<line x1="${M}" y1="${hy}" x2="${W-M}" y2="${hy}" stroke="#000" stroke-width=".5"/>`;
