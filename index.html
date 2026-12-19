@@ -195,7 +195,7 @@ header h1{font-size:22px}header input#vm{flex:0 1 136px;width:136px}.vcw button{
 .cmp td small{display:block;font-size:11px;opacity:.85}
 .ht small.av{display:block;font-size:10px;color:var(--mute);white-space:nowrap}.ht td:first-child{min-width:60px;white-space:nowrap;padding-right:6px}.ht td.hc{min-width:0;padding:7px 1px;font-size:11px;letter-spacing:-.3px}.ht{border-collapse:separate;border-spacing:2px}
 /* v16 detail sheet */
-.tap{cursor:pointer}.tap:active{background:var(--soft)}
+.tap{cursor:pointer}.tap:active{background:var(--soft)}.hero .ht{margin:-6px -8px 0;padding:6px 8px;border-radius:10px}.hero .exr.tap{margin:0 -8px;padding:4px 8px;border-radius:10px}.row3 div.tap:active{filter:brightness(.94)}
 tr.tap td:first-child::after,.rk.tap .rt span:first-child::after,.dr.tap>span:first-child::after{content:" ›";color:var(--mute);font-weight:400}
 #sheet{position:fixed;inset:0;z-index:40}
 .shb{position:absolute;inset:0;background:rgba(0,0,0,.35);animation:fadeIn .2s both}
@@ -398,8 +398,8 @@ function renC(g,i){const o=S[g][i],n=($('#cin')?$('#cin').value:'').trim();if(!n
  [S.budget,S.budgetK||(S.budgetK={})].forEach(b=>{if(o in b){b[n]=b[o];delete b[o]}});
  CE=null;CK=null;save();render();flash(`「${o}」→「${n}」 · 기존 기록 ${c}건도 함께 바뀌었어요`)}
 const heroOne=m=>{const t=tot(m),p=tot(addM(m,-1)),d=t.all-p.all,y=+m.slice(0,4),x=t.all-t.ir,b=p.all-p.ir,dx=x-b;
- return `<section class="card hero"><div class="lab">${y}년 ${+m.slice(5)}월 총지출 (비정기 포함) · ${VC==='KRW'?'원':'엔'}</div><div class="big">${yen(t.all)}</div><div class="${d2(d)}">전월 대비 ${sg(d)} (${p.all?pct(d/p.all):'–'})</div><div class="ex"><div class="exr"><span>비정기 제외 총지출</span><b>${yen(x)}</b></div><div class="${d2(dx)}">전월 대비 ${sg(dx)} (${b>0?pct(dx/b):'–'})</div></div>
- <div class="row3"><div><span>고정비</span>${yen(t.fx)}</div><div><span>정기 변동비</span>${yen(t.rg)}</div><div><span>비정기</span>${yen(t.ir)}</div></div></section>`};
+ return `<section class="card hero"><div class="tap ht"${dA('g','all',[m])}><div class="lab">${y}년 ${+m.slice(5)}월 총지출 (비정기 포함) · ${VC==='KRW'?'원':'엔'} ›</div><div class="big">${yen(t.all)}</div></div><div class="${d2(d)}">전월 대비 ${sg(d)} (${p.all?pct(d/p.all):'–'})</div><div class="ex"><div class="exr tap"${dA('g','ex',[m])}><span>비정기 제외 총지출 ›</span><b>${yen(x)}</b></div><div class="${d2(dx)}">전월 대비 ${sg(dx)} (${b>0?pct(dx/b):'–'})</div></div>
+ <div class="row3"><div class="tap"${dA('g','fx',[m])}><span>고정비 ›</span>${yen(t.fx)}</div><div class="tap"${dA('g','rg',[m])}><span>정기 변동비 ›</span>${yen(t.rg)}</div><div class="tap"${dA('g','ir',[m])}><span>비정기 ›</span>${yen(t.ir)}</div></div></section>`};
 const heroes=m=>{const cs=['JPY','KRW'].filter(c=>tot(m,c).all>0);return (cs.length?cs:['JPY']).map(c=>wv(c,()=>heroOne(m))).join('')};
 const curSel=c=>`<div class="seg cs"><input type="hidden" id="fcur" value="${c||'JPY'}">${[['JPY','¥'],['KRW','₩']].map(([v,l])=>`<button type="button" class="cbn${(c||'JPY')===v?' on':''}" data-c="${v}" onclick="setCur('${v}')">${l}</button>`).join('')}</div>`;
 function setCur(v){$('#fcur').value=v;document.querySelectorAll('.cbn').forEach(b=>b.classList.toggle('on',b.dataset.c===v));S.lc=v;save();if($('#uy'))phU();else if($('#ap'))prevA()}
@@ -560,7 +560,7 @@ const dA=(t,k,ms)=>` data-t="${t}" data-k="${esc(k)}" data-ms="${ms.join(',')}" 
 let DET=null;
 function openDet(el){DET={t:el.dataset.t,k:el.dataset.k,ms:el.dataset.ms.split(','),c:VC};drawDet()}
 function closeDet(){DET=null;const w=$('#sheet');if(!w)return;w.classList.add('out');document.body.style.overflow='';setTimeout(()=>w.remove(),RM()?0:220)}
-function drawDet(){if(!DET)return;const{t,k,ms,c}=DET,inK=e=>t==='c'?e.cat===k:(e.shop||'(가게 없음)')===k;
+function drawDet(){if(!DET)return;if(DET.t==='g')return drawGrp();const{t,k,ms,c}=DET,inK=e=>t==='c'?e.cat===k:(e.shop||'(가게 없음)')===k;
  const L=S.entries.filter(e=>(e.c||'JPY')===c&&ms.includes(mk(e.date))&&inK(e)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id),tot=L.reduce((s,e)=>s+e.amt,0),f=v=>fmc(v,c);
  const per=ms.length>1?`${ms[0].replace('-','.')}~${ms[ms.length-1].replace('-','.')}`:ms[0].replace('-','.');
  const grpBy=(key)=>{const o={};L.forEach(e=>{const g=key(e);(o[g]=o[g]||{n:g,a:0,c:0}).a+=e.amt;o[g].c++});return Object.values(o)};
@@ -573,8 +573,27 @@ function drawDet(){if(!DET)return;const{t,k,ms,c}=DET,inK=e=>t==='c'?e.cat===k:(
  <h3>내역<small>누르면 수정</small></h3>${L.map(e=>`<div class="it tap" onclick="closeDet();editE(${e.id})"><div class="m"><b>${esc(e.shop||e.cat)}</b><span>${e.date.slice(5).replace('-','/')}${(t==='c'?e.note:e.cat)?' · '+esc(t==='c'?e.note:e.cat):''}</span></div><b>${f(e.amt)}</b></div>`).join('')||'<div class="empty">내역이 없어요.</div>'}`;
  let w=$('#sheet');if(!w){w=document.createElement('div');w.id='sheet';w.innerHTML='<div class="shb" onclick="closeDet()"></div><div class="shp"></div>';document.body.appendChild(w);document.body.style.overflow='hidden'}
  w.querySelector('.shp').innerHTML=body}
+
+/* v20: hero totals → breakdown */
+const GN={all:'총지출 (비정기 포함)',ex:'비정기 제외 총지출',fx:'고정비',rg:'정기 변동비',ir:'비정기 지출'};
+function drawGrp(){const{k,ms,c}=DET,m=ms[0],f=v=>fmc(v,c),reg=x=>S.reg.includes(x);
+ const fxR=(k==='rg'||k==='ir')?[]:wv(c,()=>{const u=S.utils.filter(z=>z.ym===m&&(z.c||'JPY')===c).reduce((s,z)=>s+z.e+z.g+z.w,0);return[...S.fixed.filter(x=>x.u&&(x.c||'JPY')===c).map(x=>({n:x.n,v:amtAt(x,m),inv:x.inv})),...(u?[{n:'광열비 (전기·가스·수도)',v:u}]:[])].filter(x=>x.v>0).sort((a,b)=>(a.inv?1:0)-(b.inv?1:0)||b.v-a.v)});
+ const inG=e=>k==='rg'||k==='ex'?reg(e.cat):k==='ir'?!reg(e.cat):k==='all';
+ const L=k==='fx'?[]:S.entries.filter(e=>!e.w&&(e.c||'JPY')===c&&mk(e.date)===m&&inG(e)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ const ft=fxR.reduce((s,x)=>s+x.v,0),et=L.reduce((s,e)=>s+e.amt,0),T=ft+et;
+ const o={};L.forEach(e=>{const g=e.cat;(o[g]=o[g]||{n:g,a:0,c:0}).a+=e.amt;o[g].c++});let sub=Object.values(o).sort((a,b)=>b.a-a.a);
+ if(k==='all'||k==='ex'){const ra=sub.filter(x=>reg(x.n)).reduce((s,x)=>s+x.a,0),ia=sub.filter(x=>!reg(x.n)).reduce((s,x)=>s+x.a,0);sub=[{n:'고정비',a:ft,c:fxR.length,u:'개',g:'fx'},{n:'정기 변동비',a:ra,c:L.filter(e=>reg(e.cat)).length,g:'rg'},...(k==='all'?[{n:'비정기',a:ia,c:L.filter(e=>!reg(e.cat)).length,g:'ir'}]:[])].filter(x=>x.a>0)}
+ else if(k==='fx')sub=[];
+ const mx=Math.max(1,...sub.map(x=>x.a));
+ const body=`<div class="shd"><div><b>${GN[k]}</b><span>${m.replace('-','.')} · ${c==='KRW'?'원':'엔'}</span></div><button class="shx" onclick="closeDet()" aria-label="닫기">✕</button></div>
+ <div class="big2">${f(T)}</div><div class="hint" style="margin:0 0 12px">${k==='fx'?`${fxR.length}개 항목`:`${L.length}건${L.length?` · 1건 평균 ${f(Math.round(et/L.length))}`:''}${fxR.length?` · 고정비 ${fxR.length}개`:''}`}</div>
+ ${sub.length>1?`<h3>${k==='all'||k==='ex'?'구성':'항목별'}</h3>${sub.map(x=>`<div class="rk tap"${x.g?dA('g',x.g,[m]):dA('c',x.n,[m])}><div class="rt"><span>${esc(x.n)} <small>${x.c}${x.u||'회'}</small></span><b>${f(x.a)} <small>${Math.round(x.a/Math.max(1,T)*100)}%</small></b></div><div class="bar"><i style="width:${x.a/mx*100}%"></i></div></div>`).join('')}`:''}
+ ${fxR.length?`<h3>고정비<small>${f(ft)}</small></h3>${fxR.map(x=>`<div class="it"><div class="m"><b>${esc(x.n)}${x.inv?' <span class="tag">투자</span>':''}</b></div><b>${f(x.v)}</b></div>`).join('')}`:''}
+ ${k!=='fx'?`<h3>${k==='all'||k==='ex'?'지출 내역':'내역'}<small>누르면 수정</small></h3>${L.map(e=>`<div class="it tap" onclick="closeDet();editE(${e.id})"><div class="m"><b>${esc(e.shop||e.cat)}</b><span>${e.date.slice(5).replace('-','/')} · ${esc(e.cat)}${e.note?' · '+esc(e.note):''}</span></div><b>${f(e.amt)}</b></div>`).join('')||'<div class="empty">내역이 없어요.</div>'}`:''}`;
+ let w=$('#sheet');if(!w){w=document.createElement('div');w.id='sheet';w.innerHTML='<div class="shb" onclick="closeDet()"></div><div class="shp"></div>';document.body.appendChild(w);document.body.style.overflow='hidden'}
+ w.querySelector('.shp').innerHTML=body;const sp=w.querySelector('.shp');if(sp)sp.scrollTop=0}
 /* v17: auto-update from GitHub Pages */
-const APPV=202612160715;
+const APPV=202612192330;
 async function chkUpd(){if(!/github\.io$/.test(location.hostname))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}),t=await r.text(),m=t.match(/const APPV=(\d+)/);if(!m)return;const nv=+m[1];
  let done='';try{done=sessionStorage.getItem('upd')||''}catch(e){}if(nv>APPV&&done!==String(nv)){try{sessionStorage.setItem('upd',nv)}catch(e){}save();location.replace(location.pathname+'?v='+nv)}}catch(e){}}
 setTimeout(chkUpd,1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
