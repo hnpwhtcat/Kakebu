@@ -87,7 +87,7 @@ main{padding:12px 12px calc(110px + env(safe-area-inset-bottom));max-width:720px
 </main>
 <div class="foot">
   <button class="dng" id="btnClear" style="flex:0 0 auto">全消去</button>
-  <button class="pri" id="btnPdf" disabled>PDFを作成・共有</button>
+  <button class="pri" id="btnPdf" disabled>A4画像で保存・共有</button>
 </div>
 
 <div id="editor">
@@ -254,7 +254,7 @@ function process(it){it.out=rotate(enhance(it.warped,it.filter,it.dark),it.rot);
 /* ---------- list UI ---------- */
 function render(){
   const L=$('#list');L.innerHTML='';
-  if(!items.length){L.innerHTML='<div class="empty">保険証・負担割合証などを撮影してください。<br>何枚でも追加でき、A4に実寸で並べてPDFにします。</div>'}
+  if(!items.length){L.innerHTML='<div class="empty">保険証・負担割合証などを撮影してください。<br>何枚でも追加でき、A4に実寸で並べて画像(JPEG)にします。</div>'}
   items.forEach((it,idx)=>{
     const el=document.createElement('div');el.className='item';
     const img=document.createElement('img');img.className='pv';img.src=it.out.toDataURL('image/jpeg',0.8);el.appendChild(img);
@@ -264,7 +264,7 @@ function render(){
       <div class="row"><span class="lb">濃さ</span><div class="seg">${[-1,0,1,2].map(v=>`<button data-d="${v}" class="${it.dark===v?'on':''}">${['うすく','ふつう','こく','もっと'][v+1]}</button>`).join('')}</div></div>
       <div class="row size"><span class="lb">横幅</span><input type="number" inputmode="decimal" value="${it.wMm}" min="20" max="277"><span class="mm">mm × 縦 ${h.toFixed(0)}mm</span>
         <button class="chip" data-w="86">86</button><button class="chip" data-w="100">100</button><button class="chip" data-w="130">130</button><button class="chip" data-w="190">A4幅</button></div>
-      <div class="row"><button data-a="rot">↻ 回転</button><button data-a="edit">✂ 角をやり直す</button>${idx?'<button data-a="up">↑</button>':''}<span style="flex:1"></span><button class="dng" data-a="del">削除</button></div>`);
+      <div class="row"><button data-a="rot">↻ 回転</button><button data-a="edit">✂ 角</button><button data-a="one">⤴ この1枚</button>${idx?'<button data-a="up">↑</button>':''}<span style="flex:1"></span><button class="dng" data-a="del">削除</button></div>`);
     el.querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{it.filter=b.dataset.f;busy(1);await tick();process(it);busy(0);render()});
     el.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{it.dark=+b.dataset.d;busy(1);await tick();process(it);busy(0);render()});
     const inp=el.querySelector('input');
@@ -272,6 +272,7 @@ function render(){
     el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{it.wMm=+b.dataset.w;localStorage.setItem('scan_w',it.wMm);render()});
     el.querySelector('[data-a=rot]').onclick=()=>{it.rot=(it.rot+1)%4;it.out=rotate(it.out,1);render()};
     el.querySelector('[data-a=edit]').onclick=()=>openEditor(it);
+    el.querySelector('[data-a=one]').onclick=()=>shareOne(it);
     const up=el.querySelector('[data-a=up]');if(up)up.onclick=()=>{items.splice(idx,1);items.splice(idx-1,0,it);render()};
     el.querySelector('[data-a=del]').onclick=()=>{if(confirm('この画像を削除しますか?')){items.splice(idx,1);render()}};
     L.appendChild(el);
@@ -306,28 +307,29 @@ function drawPages(){
 }
 $('#optBorder').onchange=drawPages;$('#optCenter').onchange=drawPages;
 
-/* ---------- PDF ---------- */
-function loadJsPDF(){if(window.jspdf)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
-async function makePdf(){
-  busy(1,'PDFを作成中…');
-  try{
-    await loadJsPDF();
-    const doc=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
-    const pages=layout(),border=$('#optBorder').checked;
-    pages.forEach((p,i)=>{if(i)doc.addPage('a4','portrait');
-      p.items.forEach(e=>{const bw=e.it.filter==='bw';doc.addImage(bw?e.it.out.toDataURL('image/png'):e.it.out.toDataURL('image/jpeg',0.92),bw?'PNG':'JPEG',e.x,e.y,e.w,e.h,undefined,'FAST');
-        if(border){doc.setDrawColor(160);doc.setLineWidth(0.2);doc.rect(e.x,e.y,e.w,e.h)}})});
-    const dt=new Date(),z=n=>String(n).padStart(2,'0');
-    const name=`スキャン_${dt.getFullYear()}${z(dt.getMonth()+1)}${z(dt.getDate())}_${z(dt.getHours())}${z(dt.getMinutes())}.pdf`;
-    const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
-    busy(0);
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      try{await navigator.share({files:[file],title:name})}catch(e){if(e.name!=='AbortError')download(blob,name)}
-    }else download(blob,name);
-  }catch(e){busy(0);toast('PDFを作成できませんでした(通信を確認してください)')}
+/* ---------- image export ---------- */
+function pageCanvas(p,dpi){const k=dpi/25.4,c=mkCanvas(Math.round(PW*k),Math.round(PH*k)),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.imageSmoothingQuality='high';const border=$('#optBorder').checked;
+  p.items.forEach(e=>{x.drawImage(e.it.out,e.x*k,e.y*k,e.w*k,e.h*k);if(border){x.strokeStyle='#a0a0a0';x.lineWidth=0.2*k;x.strokeRect(e.x*k,e.y*k,e.w*k,e.h*k)}});return c}
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
+function stamp(){const dt=new Date(),z=n=>String(n).padStart(2,'0');return `${dt.getFullYear()}${z(dt.getMonth()+1)}${z(dt.getDate())}_${z(dt.getHours())}${z(dt.getMinutes())}${z(dt.getSeconds())}`}
+async function shareFiles(files){
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')files.forEach(f=>download(f,f.name))}
+  }else files.forEach(f=>download(f,f.name));
+}
+async function makeImages(){
+  busy(1,'画像を作成中…');await tick();
+  try{const pages=layout(),st=stamp(),files=[];
+    for(let i=0;i<pages.length;i++){const b=await toBlob(pageCanvas(pages[i],300));files.push(new File([b],`スキャン_${st}${pages.length>1?'_'+(i+1):''}.jpg`,{type:'image/jpeg'}))}
+    busy(0);await shareFiles(files);
+  }catch(e){busy(0);toast('画像を作成できませんでした')}
+}
+async function shareOne(it){
+  busy(1);await tick();try{const b=await toBlob(it.out);busy(0);await shareFiles([new File([b],`スキャン_${stamp()}.jpg`,{type:'image/jpeg'})])}catch(e){busy(0);toast('画像を作成できませんでした')}
 }
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-$('#btnPdf').onclick=makePdf;
+$('#btnPdf').onclick=makeImages;
 $('#btnClear').onclick=()=>{if(items.length&&confirm('すべての画像を消去しますか?')){items=[];render()}};
 
 /* ---------- add ---------- */
