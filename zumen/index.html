@@ -175,7 +175,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-20-4';
+const APP_VER='2026-12-20-5';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -468,7 +468,8 @@ function drawObj(o,ph,nums){
       // 片折れ戸：吊元側に細い「Λ」（たたんだ扉）、その先は壁に沿った直線
       const hx=o.flip?o.x2:o.x1,hy=o.flip?o.y2:o.y1,dx=o.flip?-ux:ux,dy=o.flip?-uy:uy;
       const at=(t,h=0)=>P(hx+dx*L*t+nx*L*h,hy+dy*L*t+ny*L*h);
-      s+=`<polyline points="${at(.12)} ${at(.25,.48)} ${at(.38)} ${at(.97)}" fill="none" stroke="${c}" stroke-width="${w+.6}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      s+=`<polyline points="${at(.12)} ${at(.25,.48)} ${at(.38)}" fill="none" stroke="${c}" stroke-width="${w+.6}" stroke-linejoin="round" stroke-linecap="round"/>`
+        +`<line x1="${hx+dx*L*.45}" y1="${hy+dy*L*.45}" x2="${hx+dx*L*.97}" y2="${hy+dy*L*.97}" stroke="${c}" stroke-width="${w+1.2}" stroke-linecap="round" stroke-dasharray="0.1 7"/>`;
     }else if(kind==='folding'){
       const k=L*.3,pts=[[o.x1,o.y1],[o.x1+ux*L/4+nx*k,o.y1+uy*L/4+ny*k],[o.x1+ux*L/2,o.y1+uy*L/2],[o.x1+ux*L*3/4+nx*k,o.y1+uy*L*3/4+ny*k],[o.x2,o.y2]];
       s+=`<polyline points="${pts.map(p=>P(p[0],p[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
