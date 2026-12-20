@@ -172,7 +172,7 @@ button:active{transform:scale(.95)}
     <g id="grid"></g><g id="world"></g><g id="ui"></g><g id="live"></g>
   </svg>
   <div id="hint"></div>
-  <div id="zoom"><button id="zIn">＋</button><button id="zOut">－</button><button id="zFit" style="font-size:12px">全体</button></div>
+  <div id="zoom"><button id="zFit" style="font-size:12px">全体</button></div>
   <div id="qbar"><button data-q="del">🗑 削除</button></div>
   <div id="panel"></div>
 </div>
@@ -183,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-21-3';
+const APP_VER='2026-12-21-4';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -1441,7 +1441,7 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 setTimeout(checkUpdate,1500);
 $('#btnUndo').onclick=undo;$('#btnRedo').onclick=redo;
-$('#zIn').onclick=()=>zoomAt(1/1.35);$('#zOut').onclick=()=>zoomAt(1.35);$('#zFit').onclick=fitView;
+$('#zFit').onclick=fitView;
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select'))return;
   if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
