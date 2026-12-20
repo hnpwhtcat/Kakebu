@@ -39,12 +39,27 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 #stage{flex:1;position:relative;overflow:hidden;background:#fdfdfe}
 #plan{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #plan *,.psvg *{vector-effect:non-scaling-stroke}
-#hint{position:absolute;left:8px;top:8px;pointer-events:none;font-size:12px;color:var(--mute);background:rgba(255,255,255,.88);border-radius:6px;padding:4px 8px;max-width:calc(100% - 16px)}
+#hint{transition:opacity .4s;position:absolute;left:8px;top:8px;pointer-events:none;font-size:12px;color:var(--mute);background:rgba(255,255,255,.88);border-radius:6px;padding:4px 8px;max-width:calc(100% - 16px)}
 #zoom{position:absolute;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
 #zoom button{width:42px;height:42px;padding:0;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
-#panel{position:absolute;left:0;right:0;bottom:0;max-height:50%;overflow:auto;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:none;-webkit-overflow-scrolling:touch}
+#panel{position:absolute;left:0;right:0;bottom:0;max-height:50%;overflow:auto;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:6px 10px calc(8px + env(safe-area-inset-bottom));display:none;-webkit-overflow-scrolling:touch}
 #panel.show{display:block}
-#panel h3{margin:0;font-size:15px;flex:1}
+#panel h3{margin:0;font-size:13px;flex:1;color:var(--mute);font-weight:700}
+#panel .ph{margin-bottom:4px}
+#panel .ph .x{width:30px;height:30px;padding:0;border-radius:15px;font-size:15px;line-height:1}
+#panel .lb{margin:2px 0}
+#panel .chips{margin:2px 0 6px}
+#panel .acts button{padding:6px 10px;font-size:13px}
+.tiles{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;padding:1px}
+.tiles::-webkit-scrollbar{display:none}
+.tiles button{flex:none;width:56px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 3px;font-size:10px;line-height:1.15;border-radius:10px}
+.tiles button svg{width:34px!important;height:28px!important;margin:0!important}
+.tiles button.on{background:var(--ai);border-color:var(--ai);color:#fff}
+.tiles button.on svg *{stroke:#fff}
+.tiles.sm button{width:48px;opacity:.9}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row .ck{padding:2px 4px 2px 0;font-size:13px;margin-right:auto}
+.row .ck input{width:18px;height:18px}
 .ph{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .fg .w2{grid-column:span 2}
@@ -160,13 +175,14 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-20-1';
+const APP_VER='2026-12-20-3';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
 const ROOM_NAMES=['玄関','ポーチ','ホール','廊下','トイレ','浴室','洗面所','脱衣所','居室','寝室','和室','洋室','居間','LDK','台所','食堂','階段','納戸','勝手口','アプローチ','庭','駐車場'];
 const DOOR_KINDS={hinged:'開き戸',sliding:'引き戸',double:'引き違い戸',folding1:'片折れ戸',folding:'折れ戸（両折れ）',opening:'開口（扉なし）'};
 const DOOR_KEYS=Object.keys(DOOR_KINDS);
+const DOOR_SHORT={hinged:'開き戸',sliding:'引き戸',double:'引き違い',folding1:'片折れ',folding:'両折れ',opening:'開口'};
 const HL={'段差解消':'#ff8a00','床材変更':'#1e88e5','スロープ設置':'#8e24aa','扉取替':'#2e9e3e','便器取替':'#e91e63','床のかさ上げ':'#795548','その他':'#00897b'};
 const HL_PENDING='#ffd600';
 const HLW={細:220,中:420,太:700};
@@ -608,11 +624,12 @@ function buildTools(){
   $('#wsel').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{hlWidth=b.dataset.w;localStorage.setItem('zumen_hlw',hlWidth);updTools()});
   $('#btnFurn').onclick=openFurn;
 }
+function showHint(t){const h=$('#hint');h.textContent=t;h.style.opacity='1';clearTimeout(showHint.t);showHint.t=setTimeout(()=>{h.style.opacity='0'},4500)}
 function updTools(){
   $('#tools').querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
   $('#wsel').classList.toggle('show',tool==='hl');
   $('#wsel').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w===hlWidth));
-  $('#hint').textContent=HINTS[tool]+(penSeen&&tool!=='select'?'（指で画面移動）':'');
+  showHint(HINTS[tool]+(penSeen&&tool!=='select'?'（指で画面移動）':''));
 }
 function setTool(t){
   tool=t;
@@ -897,16 +914,16 @@ function placeUI(o){
   const auto=autoPlace(o);
   return `<div class="lb">場所（改修内容の一覧に表示）</div>`+chips([['',`自動${auto?`（${auto}）`:''}`],...rooms.map(r=>[r,r])],o.place||'','data-place');
 }
-function doorIcon(k){const o={t:'door',x1:0,y1:0,x2:900,y2:0,kind:k,side:-1,flip:false,rep:false};return `<svg viewBox="-150 -1050 1200 1200" class="psvg" style="width:32px;height:32px;vertical-align:middle;margin-right:4px"><line x1="-150" y1="0" x2="1050" y2="0" stroke="#222" stroke-width="2.4"/>${drawObj(o,'after',{})}</svg>`}
+function doorIcon(k){const o={t:'door',x1:0,y1:0,x2:900,y2:0,kind:k,side:-1,flip:false,rep:false};return `<svg viewBox="-150 -1050 1200 1200" class="psvg" style="width:32px;height:32px;vertical-align:middle;margin-right:4px"><path d="M-150 0H0M900 0H1050" stroke="#222" stroke-width="2.4"/>${drawObj(o,'after',{}).replace(/<line[^>]*stroke="(transparent|#fff)"[^>]*\/>/g,'')}</svg>`}
 function openPanel(focusText){
   const p=$('#panel'),o=sel&&getObj(sel);
   if(!o){p.classList.remove('show');p.innerHTML='';return}
   const num=modNums()[o.id];
-  let h=`<div class="ph"><h3>${num?`<span style="color:${RED}">${circ(Math.abs(num))}</span> `:''}${o.t==='furn'?FURN[o.kind].n:TNAME[o.t]}</h3><button data-a="close">閉じる</button></div>`;
+  let h=`<div class="ph"><h3>${num?`<span style="color:${RED}">${circ(Math.abs(num))}</span> `:''}${o.t==='furn'?FURN[o.kind].n:TNAME[o.t]}</h3><button data-a="close" class="x" aria-label="閉じる">×</button></div>`;
   if(o.t==='door'){
-    h+=`<div class="lb">扉の種類を選んでください</div><div class="chips dk">${DOOR_KEYS.map(k=>`<button data-dk="${k}" class="${k===o.kind?'on':''}">${doorIcon(k)}${DOOR_KINDS[k]}</button>`).join('')}</div>`;
-    h+=`<label class="ck"><input type="checkbox" data-k="rep" ${o.rep?'checked':''}>扉を取り替える（改修箇所）</label>`;
-    if(o.rep)h+=`<div class="lb">改修前の扉</div>`+chips(DOOR_KEYS.map(k=>[k,DOOR_KINDS[k]]),o.bkind,'data-bk')+placeUI(o)+`<div class="fg"><div class="w2"><label>備考</label><input data-k="note" value="${esc(o.note||'')}"></div></div>`;
+    h+=`<div class="tiles">${DOOR_KEYS.map(k=>`<button data-dk="${k}" class="${k===o.kind?'on':''}">${doorIcon(k)}${DOOR_SHORT[k]}</button>`).join('')}</div>`;
+    h+=`<div class="row"><label class="ck"><input type="checkbox" data-k="rep" ${o.rep?'checked':''}>取り替える（改修）</label><button data-a="flipSide">⇅ 開く向き</button><button data-a="flipHinge">⇆ 左右</button></div>`;
+    if(o.rep)h+=`<div class="lb" style="margin-top:6px">改修前の扉</div><div class="tiles sm">${DOOR_KEYS.map(k=>`<button data-bk="${k}" class="${k===o.bkind?'on':''}">${doorIcon(k)}${DOOR_SHORT[k]}</button>`).join('')}</div>`+placeUI(o)+`<div class="fg"><div class="w2"><input data-k="note" value="${esc(o.note||'')}" placeholder="備考（任意）"></div></div>`;
   }else if(o.t==='rail'||o.t==='vrail'){
     h+=placeUI(o)+`<div class="fg"><div class="w2"><label>備考（任意）</label><input data-k="note" value="${esc(o.note||'')}" placeholder="例：トイレ立ち座り用"></div></div>`;
   }else if(o.t==='hl'){
@@ -926,7 +943,6 @@ function openPanel(focusText){
     h+=`<div class="lb">大きさ</div>`+chips([['s','小'],['m','中'],['l','大']],o.size,'data-sz')+`<label class="ck"><input type="checkbox" data-k="red" ${o.red?'checked':''}>赤字にする</label>`;
   }
   const acts=[];
-  if(o.t==='door')acts.push('<button data-a="flipSide">開く向き反転</button>','<button data-a="flipHinge">左右反転</button>');
   if(o.t==='rail'&&o.off)acts.push('<button data-a="flipOff">壁の反対側へ</button>');
   if(o.t==='vrail'){const w=nearestWall(o,RAIL_OFF*2);if(w)acts.push('<button data-a="flipV">壁の反対側へ</button>')}
   if(o.t==='rail'||o.t==='vrail')acts.push('<button data-a="flipLabel">番号を反対側へ</button>');
@@ -934,8 +950,7 @@ function openPanel(focusText){
   if(o.t==='furn')acts.push('<button data-a="rot">90°回転</button>');
   if(o.lo)acts.push('<button data-a="resetLab">番号の位置を戻す</button>');
   if(o.t==='furn'||o.t==='text'||o.t==='stair')acts.push('<button data-a="dup">複製</button>');
-  acts.push('<button data-a="del" class="dng">削除</button>');
-  h+=`<div class="acts">${acts.join('')}</div>`;
+  if(acts.length)h+=`<div class="acts">${acts.join('')}</div>`;
   p.innerHTML=h;p.classList.add('show');placeQbar();
   if(focusText){const i=$('#txtIn');if(i){i.focus();i.select()}}
 }
@@ -1302,7 +1317,7 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('resize',applyView);
 buildTools();setTool('pen');updUndo();render();
-requestAnimationFrame(()=>{applyView();if(doc.objs.length)fitView();else{const r=svg.getBoundingClientRect();view.s=Math.max(7000/Math.max(1,r.width),6);view.x=-600;view.y=-600;applyView();$('#hint').textContent='黒ペンで壁を描きましょう（1マス＝約90cm）。線はマス目に沿ってまっすぐ整います'}});
+requestAnimationFrame(()=>{applyView();if(doc.objs.length)fitView();else{const r=svg.getBoundingClientRect();view.s=Math.max(7000/Math.max(1,r.width),6);view.x=-600;view.y=-600;applyView();showHint('黒ペンで壁を描きましょう（1マス＝約90cm）。線はマス目に沿ってまっすぐ整います')}});
 </script>
 </body>
 </html>
