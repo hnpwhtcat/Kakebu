@@ -83,6 +83,9 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 .samples button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;border-radius:10px;font-size:11px;line-height:1}
 #padres{font-weight:700;min-height:1.5em;margin-top:6px}
 #toast{position:fixed;left:50%;top:calc(132px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:30;display:none;max-width:90vw}
+#qbar{position:absolute;display:none;z-index:5;transform:translate(-50%,-100%);gap:6px;padding:4px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.15);animation:fadeIn .15s ease-out}
+#qbar.show{display:flex}
+#qbar button{font-size:15px;padding:9px 14px;color:var(--red);font-weight:700;border-color:#f3c7ca}
 #print{display:none}
 /* ---- animations ---- */
 @keyframes popIn{0%{opacity:0;transform:scale(.9)}60%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
@@ -148,6 +151,7 @@ button:active{transform:scale(.95)}
   </svg>
   <div id="hint"></div>
   <div id="zoom"><button id="zIn">＋</button><button id="zOut">－</button><button id="zFit" style="font-size:12px">全体</button></div>
+  <div id="qbar"><button data-q="del">🗑 削除</button></div>
   <div id="panel"></div>
 </div>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -156,7 +160,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-19-6';
+const APP_VER='2026-12-20-1';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -543,7 +547,23 @@ function drawUI(){
     else s+=`<circle cx="${o.x}" cy="${o.y}" r="${18*view.s}" ${dash}/>`;
   }
   $('#ui').innerHTML=s;
+  placeQbar();
 }
+// 選んだ物のすぐ上に「削除」ボタンを出す
+function placeQbar(){
+  const q=$('#qbar'),o=sel&&getObj(sel);
+  if(!o||(g&&g.moved)){q.classList.remove('show');return}
+  const b=bounds([o]),r=svg.getBoundingClientRect(),st=$('#stage').getBoundingClientRect();
+  const x0=(b.x+300-view.x)/view.s,x1=(b.x+b.w-300-view.x)/view.s,y0=(b.y+300-view.y)/view.s,y1=(b.y+b.h-300-view.y)/view.s;
+  let x=(x0+x1)/2,y=y0-14;
+  const ph=$('#panel').classList.contains('show')?$('#panel').offsetHeight:0;
+  if(y<56){y=y1+14+48}
+  x=Math.max(60,Math.min(r.width-60,x));y=Math.max(56,Math.min(st.height-ph-8,y));
+  q.style.left=x+'px';q.style.top=y+'px';q.classList.add('show');
+}
+$('#qbar').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!sel)return;
+  if(b.dataset.q==='del'){pushHist();doc.objs=doc.objs.filter(o=>o.id!==sel);sel=null;save();render();openPanel()}});
 function updTitle(){
   $('#ttlName').textContent=doc.meta.name?`${doc.meta.name} 様`:'（無題）';
   $('#ttlSub').textContent=doc.meta.name?`改修箇所 ${modGroups().length}件`:'タップして利用者情報を入力';
@@ -851,7 +871,7 @@ function endPtr(e){
     if(G.txt&&Math.hypot(e.clientX-G.sx,e.clientY-G.sy)<=12){textTap(G.a,G.tapId);return}
     if(G.tapId){cleanupText();sel=G.tapId;openPanel();drawUI()}return}
   if(G.type==='erase'){live.innerHTML='';return}
-  if(G.type==='move'||G.type==='handle'||G.type==='label'){if(G.moved){pushHist(G.pre);save();openPanel()}return}
+  if(G.type==='move'||G.type==='handle'||G.type==='label'){if(G.moved){pushHist(G.pre);save();openPanel()}drawUI();return}
   if(G.type==='tap'){
     if(Math.hypot(e.clientX-G.sx,e.clientY-G.sy)>12)return;
     textTap(G.a,G.tapId);return;
@@ -916,7 +936,7 @@ function openPanel(focusText){
   if(o.t==='furn'||o.t==='text'||o.t==='stair')acts.push('<button data-a="dup">複製</button>');
   acts.push('<button data-a="del" class="dng">削除</button>');
   h+=`<div class="acts">${acts.join('')}</div>`;
-  p.innerHTML=h;p.classList.add('show');
+  p.innerHTML=h;p.classList.add('show');placeQbar();
   if(focusText){const i=$('#txtIn');if(i){i.focus();i.select()}}
 }
 let typing=null;
