@@ -175,7 +175,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-20-6';
+const APP_VER='2026-12-20-7';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -382,7 +382,7 @@ const isRoomText=o=>o.t==='text'&&(o.room||ROOM_NAMES.includes(o.text));
 function objCenter(o){
   if(o.t==='rail'||o.t==='stair')return{x:(o.pts[0].x+o.pts[1].x)/2,y:(o.pts[0].y+o.pts[1].y)/2};
   if(o.t==='hl')return cent(o.pts);
-  if(o.t==='wall'||o.t==='door')return{x:(o.x1+o.x2)/2,y:(o.y1+o.y2)/2};
+  if(o.t==='wall'||o.t==='door'||o.t==='step')return{x:(o.x1+o.x2)/2,y:(o.y1+o.y2)/2};
   return{x:o.x,y:o.y};
 }
 function segX(a,b,c,d){const o=(p,q,r)=>Math.sign((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x));return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0}
@@ -508,6 +508,18 @@ function drawObj(o,ph,nums){
     s+=txt(e.x+ue.x*fs(170),e.y+ue.y*fs(170),'上',fs(150),{fill:'#444'});
     return s;
   }
+  case 'step':{
+    const {L,ux,uy,mx,my}=lineInfo(o);if(L<10)return'';
+    const m=lnorm({x:o.x1,y:o.y1},{x:o.x2,y:o.y2}),sd=o.side||1,nx=m.x*sd,ny=m.y*sd,g=28;
+    let s=hitLine(o.x1,o.y1,o.x2,o.y2)
+      +`<line x1="${o.x1-nx*g}" y1="${o.y1-ny*g}" x2="${o.x2-nx*g}" y2="${o.y2-ny*g}" stroke="${INK}" stroke-width="1.3"/>`
+      +`<line x1="${o.x1+nx*g}" y1="${o.y1+ny*g}" x2="${o.x2+nx*g}" y2="${o.y2+ny*g}" stroke="${INK}" stroke-width="1.3"/>`;
+    const tz=fs(110),tx=mx+nx*fs(150),ty=my+ny*fs(150);
+    s+=`<path d="M${P(tx+nx*tz,ty+ny*tz)}L${P(tx-nx*tz*.5+ux*tz*.75,ty-ny*tz*.5+uy*tz*.75)}L${P(tx-nx*tz*.5-ux*tz*.75,ty-ny*tz*.5-uy*tz*.75)}Z" fill="${INK}"/>`;
+    const vert=Math.abs(uy)>Math.abs(ux),lx=vert?mx+nx*fs(330):mx,ly=vert?my:my+ny*fs(330)+(ny>0?fs(40):0);
+    s+=lab(o,lx,ly,`${o.kind||'段差'} 約${o.h}cm`,fs(140),{anchor:vert?(nx>0?'start':'end'):'middle',fill:'#333'});
+    return s;
+  }
   case 'vrail':{
     if(!after)return '';
     return `<circle cx="${o.x}" cy="${o.y}" r="170" fill="transparent"/><circle cx="${o.x}" cy="${o.y}" r="55" fill="${RED}"/><circle cx="${o.x}" cy="${o.y}" r="110" fill="none" stroke="${RED}" stroke-width="2"/>`
@@ -520,7 +532,7 @@ function drawObj(o,ph,nums){
 function shade(hex){const n=parseInt(hex.slice(1),16),f=.7;return '#'+[16,8,0].map(s=>Math.round(((n>>s)&255)*f).toString(16).padStart(2,'0')).join('')}
 function hlBox(o){const b=bbox(o.pts),m=o.shape==='poly'?0:o.w/2;return{x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m,m}}
 function fbox(o){const sw=(o.rot||0)%180===90,w=sw?o.h:o.w,h=sw?o.w:o.h;return{x0:o.x-w/2,y0:o.y-h/2,x1:o.x+w/2,y1:o.y+h/2,w,h}}
-const ORDER={hl:0,furn:1,stair:1.5,wall:2,door:3,rail:4,vrail:5,text:6};
+const ORDER={hl:0,furn:1,stair:1.5,wall:2,step:2.5,door:3,rail:4,vrail:5,text:6};
 function drawAll(ph,withIds){
   const nums=modNums();LABS=[];LABID=withIds;
   const out=doc.objs.map((o,i)=>[o,i]).sort((a,b)=>(ORDER[a[0].t]-ORDER[b[0].t])||(a[1]-b[1]))
@@ -530,7 +542,7 @@ function drawAll(ph,withIds){
 function bounds(objs){
   const pts=[];
   for(const o of objs){
-    if(o.t==='wall'||o.t==='door')pts.push({x:o.x1,y:o.y1},{x:o.x2,y:o.y2});
+    if(o.t==='wall'||o.t==='door'||o.t==='step')pts.push({x:o.x1,y:o.y1},{x:o.x2,y:o.y2});
     else if(o.t==='rail'||o.t==='hl')pts.push(...o.pts.map(p=>({x:p.x,y:p.y})));
     else if(o.t==='stair'){const h=(o.w||780)/2+250;for(const p of o.pts)pts.push({x:p.x-h,y:p.y-h},{x:p.x+h,y:p.y+h})}
     else if(o.t==='furn'){const b=fbox(o);pts.push({x:b.x0,y:b.y0},{x:b.x1,y:b.y1})}
@@ -559,7 +571,7 @@ function drawUI(){
   if(o){
     const hr=9*view.s,hs=(x,y,i)=>`<circle data-h="${i}" cx="${x}" cy="${y}" r="${hr}" fill="#fff" stroke="${BLUE}" stroke-width="2"/><circle data-h="${i}" cx="${x}" cy="${y}" r="${hr*2.3}" fill="transparent"/>`;
     const dash=`stroke="${BLUE}" stroke-width="2" stroke-dasharray="6 4" fill="none" pointer-events="none"`;
-    if(o.t==='wall'||o.t==='door'){s+=`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" ${dash}/>`+hs(o.x1,o.y1,0)+hs(o.x2,o.y2,1)}
+    if(o.t==='wall'||o.t==='door'||o.t==='step'){s+=`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" ${dash}/>`+hs(o.x1,o.y1,0)+hs(o.x2,o.y2,1)}
     else if(o.t==='rail'||o.t==='stair'){const q=o.t==='rail'?offsetPoly(o.pts,o.off||0):o.pts;s+=`<path d="M${q.map(p=>P(p.x,p.y)).join('L')}" ${dash}/>`;q.forEach((p,i)=>s+=hs(p.x,p.y,i))}
     else if(o.t==='furn'){const b=fbox(o);s+=`<rect x="${b.x0}" y="${b.y0}" width="${b.w}" height="${b.h}" ${dash}/>`+hs(b.x1,b.y1,0)}
     else if(o.t==='hl'){const b=hlBox(o);s+=`<rect x="${b.x0}" y="${b.y0}" width="${b.x1-b.x0}" height="${b.y1-b.y0}" ${dash}/>`;
@@ -576,6 +588,7 @@ function placeQbar(){
   const b=bounds([o]),r=svg.getBoundingClientRect(),st=$('#stage').getBoundingClientRect();
   const x0=(b.x+300-view.x)/view.s,x1=(b.x+b.w-300-view.x)/view.s,y0=(b.y+300-view.y)/view.s,y1=(b.y+b.h-300-view.y)/view.s;
   let x=(x0+x1)/2,y=y0-14;
+  if(o.t==='step'||o.t==='wall'){const ex=Math.max(o.x1,o.x2),ey=o.x1===o.x2?Math.max(o.y1,o.y2):o.y1;x=(ex-view.x)/view.s+(o.x1===o.x2?0:70);y=(ey-view.y)/view.s+(o.x1===o.x2?70:22)}
   const ph=$('#panel').classList.contains('show')?$('#panel').offsetHeight:0;
   if(y<56){y=y1+14+48}
   x=Math.max(60,Math.min(r.width-60,x));y=Math.max(56,Math.min(st.height-ph-8,y));
@@ -607,6 +620,7 @@ const TOOLS=[
   ['pen','黒ペン','<path d="M4 20l3-1 11-11-2-2L5 17z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 21.5h8" stroke="currentColor" stroke-width="2.4"/>'],
   ['red','赤ペン','<path d="M4 20l3-1 11-11-2-2L5 17z" fill="none" stroke="#d4202a" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 21.5h8" stroke="#d4202a" stroke-width="2.4"/>'],
   ['hl','蛍光ペン','<path d="M3 19h18" stroke="#ffd600" stroke-width="6" stroke-linecap="round" opacity=".85"/><path d="M8 15l7-11 3 2-7 11z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'],
+  ['step','段差ペン','<path d="M3 17h8v-6h10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 8l2-3 2 3z" fill="currentColor"/>'],
   ['stair','階段ペン','<path d="M4 20h4v-4h4v-4h4V8h4" fill="none" stroke="currentColor" stroke-width="2"/>'],
   ['eraser','消しゴム','<path d="M14 4l6 6-9 9H6l-3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9l6 6" stroke="currentColor" stroke-width="1.6"/>'],
   ['text','文字','<path d="M5 5h14M12 5v15" stroke="currentColor" stroke-width="2.6"/>'],
@@ -616,6 +630,7 @@ const HINTS={
   pen:'壁はマス目に沿ってまっすぐ整います。扉は壁の上に○を描いて、種類を選びます',
   red:'壁に沿って線＝横手すり、小さな丸＝縦手すり',
   hl:'塗った線はまっすぐに整います。ぐるっと囲うと中が塗りつぶされます。そのあと工事の種類を選びます',
+  step:'段差の境目（上がり框など）をなぞると、段差の線になります。高さは下で選びます',
   stair:'上る方向に、階段の真ん中の線を描きます（曲がってもOK）。決まった形は「家具」の階段から',
   eraser:'なぞった物を消します',
   text:'文字を置く場所をタップすると、入力画面が出ます。文字はドラッグで移動できます',
@@ -713,6 +728,17 @@ function finishRed(pts){
   }
   pushHist();addObjs([{t:'rail',pts:v,off,note:''}],null);
 }
+function finishStep(pts){
+  const q=snapStep/4,a=pts[0],b=pts[pts.length-1],bb=bbox(pts);
+  if(Math.max(bb.w,bb.h)<250){toast('もう少し長く描いてください');return}
+  let x1,y1,x2,y2;
+  const ext=(cls,v,c)=>{const w=wallCoord(cls,v,c-50,c+50,300);return w!==null?w:snapTo(v,q)};
+  if(bb.w>=bb.h){const y=snapTo(bb.cy,q);y1=y2=y;const wy=wallCoord('H',bb.cy,bb.x0,bb.x1,150);if(wy!==null)y1=y2=wy;x1=ext('V',bb.x0,y1);x2=ext('V',bb.x1,y1)}
+  else{const x=snapTo(bb.cx,q);x1=x2=x;const wx=wallCoord('V',bb.cx,bb.y0,bb.y1,150);if(wx!==null)x1=x2=wx;y1=ext('H',bb.y0,x1);y2=ext('H',bb.y1,x1)}
+  // 高い側：家の中心側（上がり框は家の中が高い）
+  let side=1;const hc=houseCenter();if(hc){const m=lnorm({x:x1,y:y1},{x:x2,y:y2});side=((hc.x-(x1+x2)/2)*m.x+(hc.y-(y1+y2)/2)*m.y)>=0?1:-1}
+  pushHist();addObjs([{t:'step',x1,y1,x2,y2,h:+(localStorage.getItem('zumen_steph')||10),kind:localStorage.getItem('zumen_stepk')||'段差',side}],true);
+}
 function finishStair(pts){
   const b=bbox(pts),diag=Math.hypot(b.w,b.h),q=snapStep/4;
   if(diag<600){toast('もう少し長く描いてください');return}
@@ -779,7 +805,7 @@ svg.addEventListener('pointerdown',e=>{
   liveStart();
 });
 function liveStart(){
-  const col=tool==='stair'?'#777':tool==='red'?RED:tool==='hl'?(lastHlKind?HL[lastHlKind]:HL_PENDING):'#333';
+  const col=(tool==='stair'||tool==='step')?'#777':tool==='red'?RED:tool==='hl'?(lastHlKind?HL[lastHlKind]:HL_PENDING):'#333';
   const wdt=tool==='hl'?`stroke-width="${HLW[hlWidth]}" stroke-opacity=".45" style="vector-effect:none"`:`stroke-width="${tool==='red'?3:2}"`;
   live.querySelectorAll('#lp').forEach(e=>e.remove());live.insertAdjacentHTML('beforeend',`<polyline id="lp" fill="none" stroke="${col}" ${wdt} stroke-linecap="round" stroke-linejoin="round"/>`);
 }
@@ -833,7 +859,7 @@ svg.addEventListener('pointermove',e=>{
       const b=fbox(O),W=Math.max(150,Math.round(w.x-b.x0)),H=Math.max(150,Math.round(w.y-b.y0));
       const sw=(o.rot||0)%180===90;o.w=sw?H:W;o.h=sw?W:H;o.x=b.x0+W/2;o.y=b.y0+H/2;render();return;
     }
-    const st=(o.t==='rail'||o.t==='stair')?snapStep/4:o.t==='door'?snapStep/2:snapStep;
+    const st=(o.t==='rail'||o.t==='stair'||o.t==='step')?snapStep/4:o.t==='door'?snapStep/2:snapStep;
     const p={x:snapTo(w.x,st),y:snapTo(w.y,st)};
     if(o.t==='rail'||o.t==='stair'){
       const i=g.h,nb=O.pts[i-1]||O.pts[i+1];
@@ -843,7 +869,7 @@ svg.addEventListener('pointermove',e=>{
       o.pts=O.pts.map((q,k)=>k===i?p:{...q});render();return;
     }
     const fx=g.h===0?O.x2:O.x1,fy=g.h===0?O.y2:O.y1;
-    const axis=O.x1===O.x2||O.y1===O.y2||o.t==='door';
+    const axis=O.x1===O.x2||O.y1===O.y2||o.t==='door'||o.t==='step';
     if(axis){if(Math.abs(p.x-fx)>=Math.abs(p.y-fy))p.y=fy;else p.x=fx}
     if(g.h===0){o.x1=p.x;o.y1=p.y}else{o.x2=p.x;o.y2=p.y}
     render();
@@ -902,7 +928,7 @@ function endPtr(e){
     if(G.max<8||G.pts.length<3){if(G.tapId){cleanupText();sel=G.tapId;openPanel();drawUI()}else if(sel){cleanupText();sel=null;openPanel();drawUI()}return}
     if(sel){cleanupText();sel=null;openPanel()}
     const pts=G.pts;
-    if(tool==='pen')finishPen(pts);else if(tool==='red')finishRed(pts);else if(tool==='hl')finishHl(pts);else if(tool==='stair')finishStair(pts);
+    if(tool==='pen')finishPen(pts);else if(tool==='red')finishRed(pts);else if(tool==='hl')finishHl(pts);else if(tool==='stair')finishStair(pts);else if(tool==='step')finishStep(pts);
   }
 }
 svg.addEventListener('pointerup',endPtr);
@@ -910,7 +936,7 @@ svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(e.pointerTy
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 
 /* ================= property panel ================= */
-const TNAME={stair:'階段',wall:'壁',door:'扉',rail:'手すり（横）',vrail:'手すり（縦）',hl:'蛍光ペン（工事範囲）',furn:'家具',text:'文字'};
+const TNAME={step:'段差',stair:'階段',wall:'壁',door:'扉',rail:'手すり（横）',vrail:'手すり（縦）',hl:'蛍光ペン（工事範囲）',furn:'家具',text:'文字'};
 function cleanupText(){const o=sel&&getObj(sel);if(o&&o.t==='text'&&!String(o.text).trim()){doc.objs=doc.objs.filter(x=>x!==o);save();render()}}
 function chips(items,cur,attr){return `<div class="chips">${items.map(([v,label,color])=>`<button ${attr}="${esc(v)}" class="${v===cur?'on':''}">${color?`<i style="background:${color}"></i>`:''}${esc(label)}</button>`).join('')}</div>`}
 function placeUI(o){
@@ -939,6 +965,10 @@ function openPanel(focusText){
     const F=FURN[o.kind];
     if(F.toilet){h+=`<label class="ck"><input type="checkbox" data-k="rep" ${o.rep?'checked':''}>便器を取り替える（改修箇所）</label>`;
       if(o.rep)h+=`<div class="lb">改修前の便器</div>`+chips([['和式','和式'],['洋式','洋式']],o.bstyle||'和式','data-bs')+placeUI(o);}
+  }else if(o.t==='step'){
+    h+=`<div class="chips">${['段差','上がり框','敷居'].map(k=>`<button data-stk="${k}" class="${(o.kind||'段差')===k?'on':''}">${k}</button>`).join('')}</div>`;
+    h+=`<div class="chips">${[1,2,3,5,10,15,20,25,30].map(v=>`<button data-sth="${v}" class="${o.h==v?'on':''}">約${v}cm</button>`).join('')}</div>`;
+    h+=`<div class="row"><input data-k="h" type="number" inputmode="numeric" value="${esc(o.h)}" style="width:90px"> <span style="font-size:13px;margin-right:auto">cm</span><button data-a="flipStep">⇅ 高い側</button></div>`;
   }else if(o.t==='stair'){
     h+=`<div class="lb">階段の幅</div>`+chips([['700','狭い'],['780','ふつう'],['900','広い']],String(o.w||780),'data-sw')
       +`<div class="lb" style="margin-bottom:8px">●から矢印の先に向かって上ります（矢印の先が「上」）。角の丸をドラッグすると長さを変えられます</div>`;
@@ -990,6 +1020,9 @@ $('#panel').addEventListener('click',e=>{
   else if(d.a==='rev')o.pts.reverse();
   else if(d.a==='rotS'||d.a==='mirS'){const c=cent(o.pts),q=snapStep/4;o.pts=o.pts.map(p=>d.a==='rotS'?{x:snapTo(c.x-(p.y-c.y),q),y:snapTo(c.y+(p.x-c.x),q)}:{x:snapTo(2*c.x-p.x,q),y:p.y})}
   else if(d.sw)o.w=+d.sw;
+  else if(d.stk){o.kind=d.stk;localStorage.setItem('zumen_stepk',d.stk)}
+  else if(d.sth){o.h=+d.sth;localStorage.setItem('zumen_steph',d.sth)}
+  else if(d.a==='flipStep')o.side=-(o.side||1);
   else if(d.a==='rot')o.rot=((o.rot||0)+90)%360;
   else if(d.a==='resetLab')delete o.lo;
   else if(d.a==='editText'){hist.pop();updUndo();openTextEdit(o);return}
@@ -1188,6 +1221,7 @@ function loadJsPDF(){
 function legendItems(){
   const L=[],has=t=>doc.objs.some(t);
   if(has(o=>o.t==='rail'))L.push(['手すり（横）',`<line x1="6" y1="10" x2="42" y2="10" stroke="${RED}" stroke-width="3"/><circle cx="6" cy="10" r="2.5" fill="${RED}"/><circle cx="42" cy="10" r="2.5" fill="${RED}"/>`]);
+  if(has(o=>o.t==='step'))L.push(['段差（▲が高い側）',`<line x1="6" y1="12" x2="42" y2="12" stroke="#222" stroke-width="1"/><line x1="6" y1="15" x2="42" y2="15" stroke="#222" stroke-width="1"/><path d="M24 3l4 6h-8z" fill="#222"/>`]);
   if(has(o=>o.t==='vrail'))L.push(['手すり（縦）',`<circle cx="24" cy="10" r="2.6" fill="${RED}"/><circle cx="24" cy="10" r="6" fill="none" stroke="${RED}" stroke-width="1.4"/>`]);
   const kinds=[...new Set(doc.objs.filter(o=>o.t==='hl'&&o.kind).map(hlName))];
   for(const k of kinds){const o=doc.objs.find(x=>x.t==='hl'&&hlName(x)===k);L.push([k,`<rect x="6" y="3" width="36" height="14" rx="3" fill="${HL[o.kind]}" fill-opacity=".4"/>`])}
