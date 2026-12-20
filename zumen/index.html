@@ -183,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-21-4';
+const APP_VER='2026-12-21-5';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -1149,7 +1149,7 @@ function openMeta(){
   ${doc.rounds.length>1?`<div class="acts" style="margin:-2px 0 8px"><button id="mDelRound" class="dng" style="font-size:12px;padding:4px 9px">この回（${roundLabel()}）を削除</button></div>`:''}
   <div class="fg">
    <div class="w2"><label>被保険者氏名</label><input id="mName" value="${esc(m.name)}" placeholder="例：名古屋　太郎"></div>
-   <div class="w2"><label>住宅の所在地</label><input id="mAddr" value="${esc(m.addr)}" placeholder="例：名古屋市港区○○町1-2-3"></div>
+   <div class="w2"><label>住所</label><input id="mAddr" value="${esc(m.addr)}" placeholder="例：名古屋市港区○○町1-2-3"></div>
    <div><label>作成日</label><input id="mDate" type="date" value="${esc(m.date)}"></div>
    <div><label>用紙の向き</label><select id="mOrient"><option value="landscape" ${m.orient!=='portrait'?'selected':''}>A4 横</option><option value="portrait" ${m.orient==='portrait'?'selected':''}>A4 縦</option></select></div>
    <div class="w2"><label>備考（印刷時に表示）</label><textarea id="mMemo" rows="3">${esc(m.memo)}</textarea></div>
@@ -1353,9 +1353,10 @@ function pageSVG(ph){
   if(por){s+=T(M,M+6,title,6,{bold:1});tx=M;ty=M+10;tw=CW}
   else{s+=T(M,M+12,title,6,{bold:1});tx=M+98;ty=M;tw=CW-98}
   const rh=7,c=[tw*.15,tw*.4,tw*.11,tw*.34],cx=[tx,tx+c[0],tx+c[0]+c[1],tx+c[0]+c[1]+c[2]];
-  const cells=[['被保険者氏名',(m.name||'')+(m.name?'　様':''),'作成日',ds],['住宅の所在地',m.addr||'','作成者',getAuthor()]];
-  cells.forEach((row,r)=>row.forEach((v,i)=>{const y=ty+r*rh;s+=`<rect x="${cx[i]}" y="${y}" width="${c[i]}" height="${rh}" fill="${i%2===0?'#f0f0f0':'#fff'}" stroke="#000" stroke-width=".25"/>`;
-    const fsz=Math.min(3.1,(c[i]-2)/Math.max(1,[...v].reduce((a,ch)=>a+(/[\x20-\x7e]/.test(ch)?.55:1),0)));s+=T(cx[i]+1.2,y+rh/2+1.1,v,fsz)}));
+  // 住所が空欄なら、住所の欄ごと消して作成者を横いっぱいに
+  const cells=[['被保険者氏名',(m.name||'')+(m.name?'　様':''),'作成日',ds],(m.addr||'').trim()?['住所',m.addr,'作成者',getAuthor()]:['作成者',getAuthor()]];
+  cells.forEach((row,r)=>row.forEach((v,i)=>{const y=ty+r*rh,two=row.length===2,cw=two&&i===1?c[1]+c[2]+c[3]:c[i];s+=`<rect x="${cx[i]}" y="${y}" width="${cw}" height="${rh}" fill="${i%2===0?'#f0f0f0':'#fff'}" stroke="#000" stroke-width=".25"/>`;
+    const fsz=Math.min(3.1,(cw-2)/Math.max(1,[...v].reduce((a,ch)=>a+(/[\x20-\x7e]/.test(ch)?.55:1),0)));s+=T(cx[i]+1.2,y+rh/2+1.1,v,fsz)}));
   const hy=ty+rh*2+2;s+=`<line x1="${M}" y1="${hy}" x2="${W-M}" y2="${hy}" stroke="#000" stroke-width=".5"/>`;
   // body areas
   const by=hy+3;let pv,sd;
