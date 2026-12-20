@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="改修図面">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <style>
 :root{--bg:#f3f4f7;--card:#fff;--ink:#18202c;--mute:#6b7485;--line:#e1e4ea;--ai:#2f4b8f;--red:#d4202a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -103,6 +104,9 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 #qbar.show{display:flex}
 #qbar button{font-size:15px;padding:9px 14px;color:var(--red);font-weight:700;border-color:#f3c7ca}
 #print{display:none}
+#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#2f4b8f;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:17px;font-weight:700;text-align:center;padding:20px}
+#rotateMsg svg{width:64px;height:64px}
+@media (orientation:landscape) and (max-height:500px){#rotateMsg{display:flex}}
 /* ---- animations ---- */
 @keyframes popIn{0%{opacity:0;transform:scale(.9)}60%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -172,11 +176,12 @@ button:active{transform:scale(.95)}
 </div>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <div id="toast"></div>
+<div id="rotateMsg"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg>スマホを縦にして使ってください<span style="font-size:13px;font-weight:400;opacity:.85">このアプリは縦向き専用です</span></div>
 <div id="print"></div>
 
 <script>
 'use strict';
-const APP_VER='2026-12-20-8';
+const APP_VER='2026-12-20-9';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -1375,6 +1380,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){cleanupText();sel=null;openPanel();drawUI()}
 });
 window.addEventListener('resize',applyView);
+try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
 buildTools();setTool('pen');updUndo();render();
 requestAnimationFrame(()=>{applyView();if(doc.objs.length)fitView();else{const r=svg.getBoundingClientRect();view.s=Math.max(7000/Math.max(1,r.width),6);view.x=-600;view.y=-600;applyView();showHint('黒ペンで壁を描きましょう（1マス＝約90cm）。線はマス目に沿ってまっすぐ整います')}});
 </script>

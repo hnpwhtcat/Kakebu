@@ -1,0 +1,11 @@
+{
+  "name": "住宅改修 図面作成",
+  "short_name": "改修図面",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f4f7",
+  "theme_color": "#2f4b8f",
+  "icons": [{"src": "icon.png", "sizes": "180x180", "type": "image/png"}]
+}
