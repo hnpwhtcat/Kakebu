@@ -366,7 +366,7 @@ const ASSET={ready:false,k:[],mon:null,k0m:null,fx:AMETA.fx,fxImg:null};
 const TINTS={};
 function tintAtlas(key,col,alpha){const id=key+col+(alpha==null?1:alpha);if(TINTS[id])return TINTS[id];const src=key==='mon'?ASSET.mon:key==='k0m'?ASSET.k0m:ASSET.k[+key[1]].img;return TINTS[id]=tintC(src,col,alpha==null?1:alpha)}
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
-const AV='?v=20261220c';
+const AV='?v=20261220d';
 Promise.all([0,1,2,3].map(t=>loadImg('assets/k'+t+'.png'+AV)).concat([loadImg('assets/k0m.png'+AV),loadImg('assets/mon.png'+AV),loadImg('assets/fx.png'+AV)])).then(imgs=>{
  for(let t=0;t<4;t++){const m=AMETA.k[t];const fmap={};m.frames.forEach(f=>fmap[f[0]]=[f[1],f[2],f[3],f[4],f[5],f[6]]);ASSET.k[t]={img:imgs[t],fmap,h:m.h}}
  ASSET.k0m=imgs[4];ASSET.mon=imgs[5];ASSET.fxImg=imgs[6];ASSET.ready=true;
@@ -854,9 +854,9 @@ function mainAttack(){
  const W=WPN[P.weapon],l=P.mainLv,berserk=P.s1t>0&&P.s2t>0;
  const dmg=W.dmg*(1+.2*(l-1))*P.atk*(P.mainEvo?1.6:1)*(berserk?1.3:1);
  const range=W.range*(1+.05*(l-1))*(P.weapon==='bow'?1:P.reach)*(P.mainEvo?1.2:1);
- const tg=nearest(P.x,P.y,P.weapon==='bow'?170:range+30);
+ const tg=nearest(P.x,P.y,P.weapon==='bow'?170:range+10);
  if(!tg&&P.weapon==='bow')return;
- if(!tg&&!P.moving){P.swing=.05;return}
+ if(!tg){P.swing=.05;return}
  const ang=tg?Math.atan2(tg.y-P.y,tg.x-P.x):Math.atan2(P.ay,P.ax);
  if(tg)P.f=tg.x<P.x?-1:1;
  P.atkT=0;
@@ -1098,7 +1098,7 @@ function knightName(){
  if(P.dead){const k=Math.min(2,Math.floor((P.deadT||0)/.18));return 'death'+k}
  if(P.revT>0){const t=1.6-P.revT;if(t<.45)return 'death'+Math.min(2,Math.floor(t/.15));if(t<.95)return 'death2';if(t<1.4)return 'death'+Math.max(0,2-Math.floor((t-.95)/.15));return 'idle0'}
  if(P.hurtT>0)return 'hurt0';
- const ad=P.s2t>0?.14:.24;if(P.atkT<ad)return 'atk'+Math.min(3,Math.floor(P.atkT/ad*4));
+ const ad=P.s2t>0?.1:(P.moving?.16:.22);if(P.atkT<ad)return 'atk'+Math.min(3,Math.floor(P.atkT/ad*4));
  if(P.moving)return 'walk'+(Math.floor(P.walkPh*4)%4);
  return 'idle'+(Math.floor(G.t*2)%2);
 }
