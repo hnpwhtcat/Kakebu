@@ -183,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-20-10';
+const APP_VER='2026-12-21-1';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -231,7 +231,7 @@ function toiletSVG(style,w,h,c,sw){
 }
 
 /* ================= storage ================= */
-function newDoc(){return{id:'d'+Date.now().toString(36),updated:Date.now(),v:2,meta:{name:'',addr:'',date:today(),author:'株式会社一宮福祉サポート　福祉サポート港営業所',memo:'',fs:1,orient:'landscape'},objs:[],seq:1}}
+function newDoc(){return{id:'d'+Date.now().toString(36),updated:Date.now(),v:2,meta:{name:'',addr:'',date:today(),author:'株式会社一宮福祉サポート　福祉サポート港営業所',memo:'',fs:1,orient:'landscape'},objs:[],seq:1,rounds:[{no:1,objs:null,date:null,memo:null}],ri:0}}
 function migrate(d){
   if(d.v===2)return d;
   const out=[];let seq=d.seq||1;const id=()=>'o'+(seq++);
@@ -249,9 +249,34 @@ function migrate(d){
 let store;
 try{store=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!store||!store.docs)store={cur:null,docs:{}};
-for(const k in store.docs)migrate(store.docs[k]);
+function ensureRounds(d){if(!d.rounds||!d.rounds.length){d.rounds=[{no:1,objs:null,date:null,memo:null}];d.ri=0}if(d.ri==null)d.ri=0;return d}
+for(const k in store.docs)ensureRounds(migrate(store.docs[k]));
 let doc=store.docs[store.cur];
 if(!doc){doc=newDoc();store.docs[doc.id]=doc;store.cur=doc.id}
+const cr=()=>doc.rounds[doc.ri];
+const roundLabel=(d=doc)=>`${d.rounds[d.ri].no}回目`;
+function switchRound(i){
+  if(i===doc.ri)return;const r=cr();r.objs=doc.objs;r.date=doc.meta.date;r.memo=doc.meta.memo;
+  const n=doc.rounds[i];doc.objs=n.objs||[];doc.meta.date=n.date||today();doc.meta.memo=n.memo||'';n.objs=null;doc.ri=i;
+  sel=null;hist=[];redoS=[];updUndo();save();render();openPanel();requestAnimationFrame(fitView);
+}
+// 次の工事：前回の改修後の状態を、今回の改修前にする
+function nextRound(carry){
+  const prev=doc.objs,objs=[];
+  for(const o of clone(prev)){
+    if(o.t==='hl')continue;
+    if(o.t==='rail'||o.t==='vrail'){if(!carry)continue;o.existing=true;delete o.lo;delete o.place;delete o.note}
+    if(o.t==='door'&&o.rep){if(carry){o.rep=false;o.bkind=o.kind}else{o.kind=o.bkind;o.rep=false}delete o.lo}
+    if(o.t==='furn'&&o.rep){if(!carry){const F=FURN[o.kind];if(F.toilet&&o.bstyle)o.kind=o.bstyle==='和式'?'toiletJ':'toiletW'}o.rep=false;delete o.lo}
+    objs.push(o);
+  }
+  const r=cr();r.objs=doc.objs;r.date=doc.meta.date;r.memo=doc.meta.memo;
+  const no=Math.max(...doc.rounds.map(x=>x.no))+1;
+  doc.rounds.push({no,objs:null,date:null,memo:null});doc.ri=doc.rounds.length-1;
+  doc.objs=objs;doc.meta.date=today();doc.meta.memo='';
+  sel=null;hist=[];redoS=[];updUndo();setPhase('after');save();render();openPanel();requestAnimationFrame(fitView);
+  toast(`${no}回目の工事を始めました`);
+}
 function save(){doc.updated=Date.now();store.docs[doc.id]=doc;store.cur=doc.id;try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){toast('保存できませんでした（容量不足）')}}
 
 /* ================= state ================= */
@@ -404,7 +429,7 @@ function autoPlace(o){
   return best||best2;
 }
 const placeOf=o=>o.place||autoPlace(o);
-function isMod(o){return o.t==='rail'||o.t==='vrail'||(o.t==='hl'&&o.kind)||(o.t==='door'&&o.rep)||(o.t==='furn'&&FURN[o.kind]?.toilet&&o.rep)}
+function isMod(o){return ((o.t==='rail'||o.t==='vrail')&&!o.existing)||(o.t==='hl'&&o.kind)||(o.t==='door'&&o.rep)||(o.t==='furn'&&FURN[o.kind]?.toilet&&o.rep)}
 function modGroups(){
   const out=[],map={};let n=0;
   for(const o of doc.objs){
@@ -487,11 +512,12 @@ function drawObj(o,ph,nums){
     return s;
   }
   case 'rail':{
-    if(!after)return '';
+    if(!after&&!o.existing)return '';
+    const RC=o.existing?'#777':RED;
     const q=offsetPoly(o.pts,o.off||0),d='M'+q.map(p=>P(p.x,p.y)).join('L');let s='';
     for(let i=1;i<q.length;i++)s+=hitLine(q[i-1].x,q[i-1].y,q[i].x,q[i].y);
-    s+=`<path d="${d}" fill="none" stroke="${RED}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const a=q[0],b=q[q.length-1];s+=`<circle cx="${a.x}" cy="${a.y}" r="40" fill="${RED}"/><circle cx="${b.x}" cy="${b.y}" r="40" fill="${RED}"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${RC}" stroke-width="${o.existing?3.2:4.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const a=q[0],b=q[q.length-1];s+=`<circle cx="${a.x}" cy="${a.y}" r="${o.existing?32:40}" fill="${RC}"/><circle cx="${b.x}" cy="${b.y}" r="${o.existing?32:40}" fill="${RC}"/>`;
     if(B){const p0=q[0],p1=q[1],sg=(Math.sign(o.off||0)||1)*(o.ls||1),m=lnorm(p0,p1);s+=lab(o,(p0.x+p1.x)/2+m.x*sg*fs(200),(p0.y+p1.y)/2+m.y*sg*fs(200),B,fs(190),{fill:RED,bold:1})}
     return s;
   }
@@ -540,8 +566,9 @@ function drawObj(o,ph,nums){
     return s;
   }
   case 'vrail':{
-    if(!after)return '';
-    return `<circle cx="${o.x}" cy="${o.y}" r="170" fill="transparent"/><circle cx="${o.x}" cy="${o.y}" r="55" fill="${RED}"/><circle cx="${o.x}" cy="${o.y}" r="110" fill="none" stroke="${RED}" stroke-width="2"/>`
+    if(!after&&!o.existing)return '';
+    const VC=o.existing?'#777':RED;
+    return `<circle cx="${o.x}" cy="${o.y}" r="170" fill="transparent"/><circle cx="${o.x}" cy="${o.y}" r="${o.existing?45:55}" fill="${VC}"/><circle cx="${o.x}" cy="${o.y}" r="${o.existing?95:110}" fill="none" stroke="${VC}" stroke-width="${o.existing?1.5:2}"/>`
       +(B?lab(o,o.x+(o.ls||1)*fs(230),o.y,B,fs(190),{fill:RED,bold:1}):'');
   }
   case 'text':{const sz={s:150,m:220,l:320}[o.size]||220;return txt(o.x,o.y,o.text||'　',fs(sz),{hit:1,fill:o.red?RED:INK,bold:isRoomText(o)})}
@@ -618,7 +645,7 @@ $('#qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(
   if(b.dataset.q==='del'){pushHist();doc.objs=doc.objs.filter(o=>o.id!==sel);sel=null;save();render();openPanel()}});
 function updTitle(){
   $('#ttlName').textContent=doc.meta.name?`${doc.meta.name} 様`:'（無題）';
-  $('#ttlSub').textContent=doc.meta.name?`改修箇所 ${modGroups().length}件`:'タップして利用者情報を入力';
+  $('#ttlSub').textContent=doc.meta.name?`${doc.rounds.length>1?roundLabel()+'の工事・':''}改修箇所 ${modGroups().length}件`:'タップして利用者情報を入力';
 }
 function fitView(){
   const b=bounds(doc.objs),r=svg.getBoundingClientRect(),pad=1.12;
@@ -974,7 +1001,9 @@ function openPanel(focusText){
     h+=`<div class="row"><label class="ck"><input type="checkbox" data-k="rep" ${o.rep?'checked':''}>取り替える（改修）</label><button data-a="flipSide">⇅ 開く向き</button><button data-a="flipHinge">⇆ 左右</button></div>`;
     if(o.rep)h+=`<div class="lb" style="margin-top:6px">改修前の扉</div><div class="tiles sm">${DOOR_KEYS.map(k=>`<button data-bk="${k}" class="${k===o.bkind?'on':''}">${doorIcon(k)}${DOOR_SHORT[k]}</button>`).join('')}</div>`+placeUI(o)+`<div class="fg"><div class="w2"><input data-k="note" value="${esc(o.note||'')}" placeholder="備考（任意）"></div></div>`;
   }else if(o.t==='rail'||o.t==='vrail'){
-    h+=placeUI(o)+`<div class="fg"><div class="w2"><label>備考（任意）</label><input data-k="note" value="${esc(o.note||'')}" placeholder="例：トイレ立ち座り用"></div></div>`;
+    h+=`<label class="ck"><input type="checkbox" data-k="existing" ${o.existing?'checked':''}>今ある手すり（今回の工事ではない）</label>`;
+    if(!o.existing)h+=placeUI(o)+`<div class="fg"><div class="w2"><label>備考（任意）</label><input data-k="note" value="${esc(o.note||'')}" placeholder="例：トイレ立ち座り用"></div></div>`;
+    else h+='';
   }else if(o.t==='hl'){
     h+=`<div class="lb">工事の種類</div>`+chips(Object.keys(HL).map(k=>[k,k,HL[k]]),o.kind||'','data-hk');
     if(o.kind==='その他')h+=`<div class="fg"><div class="w2"><label>工事の名前</label><input data-k="label" value="${esc(o.label||'')}" placeholder="例：敷居の撤去"></div></div>`;
@@ -1094,6 +1123,9 @@ $('#btnMeta').onclick=openMeta;
 function openMeta(){
   const m=doc.meta;
   modal(`<h2><span>利用者・図面情報</span><button data-m="close">閉じる</button></h2>
+  <div class="lb">工事の回</div>
+  <div class="chips">${doc.rounds.map((r,i)=>`<button data-rd="${i}" class="${i===doc.ri?'on':''}">${r.no}回目</button>`).join('')}<button id="mNext" class="pri" style="border-radius:16px">＋ 次の工事</button></div>
+  ${doc.rounds.length>1?`<div class="acts" style="margin:-2px 0 8px"><button id="mDelRound" class="dng" style="font-size:12px;padding:4px 9px">この回（${roundLabel()}）を削除</button></div>`:''}
   <div class="fg">
    <div class="w2"><label>被保険者氏名</label><input id="mName" value="${esc(m.name)}" placeholder="例：名古屋　太郎"></div>
    <div class="w2"><label>住宅の所在地</label><input id="mAddr" value="${esc(m.addr)}" placeholder="例：名古屋市港区○○町1-2-3"></div>
@@ -1103,6 +1135,17 @@ function openMeta(){
    <div><label>図面の文字・番号の大きさ</label><select id="mFs">${[[.7,'小'],[.85,'やや小'],[1,'標準'],[1.2,'やや大'],[1.45,'大']].map(([v,n])=>`<option value="${v}" ${v==m.fs?'selected':''}>${n}</option>`).join('')}</select></div>
   </div>
   <button class="pri" id="mSave" style="width:100%">保存</button>`);
+  $('#mbox').querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{switchRound(+b.dataset.rd);openMeta()});
+  $('#mNext').onclick=()=>{
+    modal(`<h2><span>次の工事を始める</span><button data-m="close">キャンセル</button></h2>
+     <p style="font-size:14px">${roundLabel()}の図面をもとに、${Math.max(...doc.rounds.map(x=>x.no))+1}回目の図面を作ります。${roundLabel()}の図面はそのまま残ります。</p>
+     <div class="list">
+      <div class="it"><div class="m"><b>前回の工事を「今ある状態」にする</b><span>手すりは既存（灰色）、取り替えた扉・便器は新しい物として引き継ぎます</span></div><button class="pri" data-nx="1">これで作る</button></div>
+      <div class="it"><div class="m"><b>間取りだけ引き継ぐ</b><span>前回の手すり・工事範囲は入れません</span></div><button data-nx="0">これで作る</button></div>
+     </div>`);
+    $('#mbox').querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{closeModal();nextRound(b.dataset.nx==='1')});
+  };
+  const dr=$('#mDelRound');if(dr)dr.onclick=()=>{if(!confirm(`${roundLabel()}の図面を削除しますか？`))return;const i=doc.ri;doc.rounds[i].objs=[];doc.ri=i>0?i-1:1;const n=doc.rounds[doc.ri];doc.objs=n.objs||[];doc.meta.date=n.date||today();doc.meta.memo=n.memo||'';n.objs=null;doc.rounds.splice(i,1);doc.ri=doc.rounds.indexOf(n);sel=null;hist=[];redoS=[];updUndo();save();render();openPanel();fitView();openMeta()};
   $('#mSave').onclick=()=>{Object.assign(m,{name:$('#mName').value.trim(),addr:$('#mAddr').value.trim(),date:$('#mDate').value,memo:$('#mMemo').value,orient:$('#mOrient').value,fs:+$('#mFs').value});save();render();closeModal()};
 }
 
@@ -1111,8 +1154,9 @@ function openMenu(){
   const docs=Object.values(store.docs).sort((a,b)=>b.updated-a.updated);
   modal(`<h2><span>メニュー</span><button data-m="close">閉じる</button></h2>
   <div class="acts" style="margin-bottom:6px"><button class="pri" id="nNew">＋ 新しい図面</button><button id="nDup">この図面を複製</button></div>
-  <div class="sec">図面一覧</div>
-  <div class="list">${docs.map(d=>`<div class="it ${d.id===doc.id?'cur':''}"><div class="m" data-open="${d.id}"><b>${esc(d.meta.name||'（無題）')}${d.meta.name?' 様':''}</b><span>${esc(d.meta.addr||'')} ${new Date(d.updated).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}更新</span></div><button data-open="${d.id}">開く</button><button class="dng" data-delete="${d.id}">削除</button></div>`).join('')}</div>
+  <div class="sec">図面一覧（${docs.length}件）</div>
+  <input id="nSearch" placeholder="🔍 名前・住所で探す" autocomplete="off" style="margin-bottom:4px">
+  <div class="list" id="docList">${docs.map(d=>`<div class="it ${d.id===doc.id?'cur':''}" data-q="${esc(((d.meta.name||'')+' '+(d.meta.addr||'')).replace(/[\s　]/g,'').toLowerCase())}"><div class="m" data-open="${d.id}"><b>${esc(d.meta.name||'（無題）')}${d.meta.name?' 様':''}${(d.rounds||[]).length>1?`<span style="font-weight:400;color:var(--ai);font-size:12px">　工事${d.rounds.length}回</span>`:''}</b><span>${esc(d.meta.addr||'')} ${new Date(d.updated).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric'})}更新</span></div><button data-open="${d.id}">開く</button><button class="dng" data-delete="${d.id}">削除</button></div>`).join('')}</div>
   <div class="sec">改修箇所一覧（理由書・見積用）</div>
   ${modListHTML()}
   <div class="acts" style="margin-top:8px"><button id="nCopy">一覧をコピー</button></div>
@@ -1130,6 +1174,7 @@ function openMenu(){
   <div class="acts" style="margin-bottom:8px"><button id="nScale">この図面を2倍に拡大（前のマス目で描いた図面用）</button></div>
   <div class="acts"><button id="nExp">この図面を書き出し（.json）</button><button id="nImp">読み込み</button><input type="file" id="nFile" accept=".json,application/json" hidden></div>
   <p class="note">図面はこの端末のブラウザに自動保存されます。別の端末で使う場合は書き出し→読み込みしてください。</p>`);
+  $('#nSearch').oninput=e=>{const q=e.target.value.replace(/[\s　]/g,'').toLowerCase();let n=0;$('#docList').querySelectorAll('.it').forEach(it=>{const ok=!q||it.dataset.q.includes(q);it.style.display=ok?'':'none';if(ok)n++});let em=$('#docEmpty');if(!n&&!em){$('#docList').insertAdjacentHTML('beforeend','<div id="docEmpty" style="font-size:13px;color:var(--mute);padding:8px 0">見つかりません</div>')}else if(n&&em)em.remove()};
   $('#nNew').onclick=()=>{doc=newDoc();store.docs[doc.id]=doc;resetDoc();closeModal();openMeta()};
   $('#nDup').onclick=()=>{const c=clone(doc);c.id='d'+Date.now().toString(36);c.meta.name=(c.meta.name||'無題')+'（コピー）';doc=c;store.docs[c.id]=c;resetDoc();closeModal();toast('複製しました')};
   $('#mbox').querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{doc=store.docs[el.dataset.open];resetDoc();closeModal()});
@@ -1154,7 +1199,7 @@ function openMenu(){
   $('#nRestore').onclick=()=>$('#nBkFile').click();
   $('#nBkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{restoreBackup(JSON.parse(await f.text()))}catch(err){toast('読み込めませんでした')}};
   $('#nImp').onclick=()=>$('#nFile').click();
-  $('#nFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=migrate(JSON.parse(await f.text()));if(!d.objs||!d.meta)throw 0;d.id='d'+Date.now().toString(36);doc=d;store.docs[d.id]=d;resetDoc();closeModal();toast('読み込みました')}catch(err){toast('読み込めませんでした')}};
+  $('#nFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=ensureRounds(migrate(JSON.parse(await f.text())));if(!d.objs||!d.meta)throw 0;d.id='d'+Date.now().toString(36);doc=d;store.docs[d.id]=d;resetDoc();closeModal();toast('読み込みました')}catch(err){toast('読み込めませんでした')}};
 }
 function lastBkText(){const t=+localStorage.getItem('zumen_lastbk')||0;return t?new Date(t).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'まだありません'}
 function backupFile(){
@@ -1171,11 +1216,11 @@ async function doBackup(){
 }
 function downloadFile(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 function restoreBackup(data){
-  if(data&&data.objs&&data.meta){const d=migrate(data);d.id='d'+Date.now().toString(36);store.docs[d.id]=d;doc=d;resetDoc();closeModal();toast('図面を1件読み込みました');return}
+  if(data&&data.objs&&data.meta){const d=ensureRounds(migrate(data));d.id='d'+Date.now().toString(36);store.docs[d.id]=d;doc=d;resetDoc();closeModal();toast('図面を1件読み込みました');return}
   if(!data||data.app!=='zumen-backup'||!data.docs){toast('バックアップファイルではありません');return}
   const list=Object.values(data.docs);
   if(!confirm(`バックアップの図面${list.length}件を読み込みます。同じ図面がある場合は、新しい方を残します。よろしいですか？`))return;
-  let n=0;for(const d of list){migrate(d);const cur=store.docs[d.id];if(!cur||(d.updated||0)>(cur.updated||0)){store.docs[d.id]=d;n++}}
+  let n=0;for(const d of list){ensureRounds(migrate(d));const cur=store.docs[d.id];if(!cur||(d.updated||0)>(cur.updated||0)){store.docs[d.id]=d;n++}}
   if(data.author&&!localStorage.getItem('zumen_author'))localStorage.setItem('zumen_author',data.author);
   for(const k in store.docs)if(!store.docs[k].objs.length&&!store.docs[k].meta.name&&Object.keys(store.docs).length>1)delete store.docs[k];
   doc=Object.values(store.docs).sort((x,y)=>y.updated-x.updated)[0];resetDoc();closeModal();toast(`${n}件の図面を戻しました`);
@@ -1248,9 +1293,10 @@ function loadJsPDF(){
 }
 function legendItems(){
   const L=[],has=t=>doc.objs.some(t);
-  if(has(o=>o.t==='rail'))L.push(['手すり（横）',`<line x1="6" y1="10" x2="42" y2="10" stroke="${RED}" stroke-width="3"/><circle cx="6" cy="10" r="2.5" fill="${RED}"/><circle cx="42" cy="10" r="2.5" fill="${RED}"/>`]);
+  if(has(o=>(o.t==='rail'||o.t==='vrail')&&o.existing))L.push(['既存の手すり',`<line x1="6" y1="10" x2="42" y2="10" stroke="#777" stroke-width="2.4"/><circle cx="6" cy="10" r="2.2" fill="#777"/><circle cx="42" cy="10" r="2.2" fill="#777"/>`]);
+  if(has(o=>o.t==='rail'&&!o.existing))L.push(['手すり（横）',`<line x1="6" y1="10" x2="42" y2="10" stroke="${RED}" stroke-width="3"/><circle cx="6" cy="10" r="2.5" fill="${RED}"/><circle cx="42" cy="10" r="2.5" fill="${RED}"/>`]);
   if(has(o=>o.t==='step'))L.push(['段差（▲が高い側）',`<line x1="6" y1="12" x2="42" y2="12" stroke="#222" stroke-width="1"/><line x1="6" y1="15" x2="42" y2="15" stroke="#222" stroke-width="1"/><path d="M24 3l4 6h-8z" fill="#222"/>`]);
-  if(has(o=>o.t==='vrail'))L.push(['手すり（縦）',`<circle cx="24" cy="10" r="2.6" fill="${RED}"/><circle cx="24" cy="10" r="6" fill="none" stroke="${RED}" stroke-width="1.4"/>`]);
+  if(has(o=>o.t==='vrail'&&!o.existing))L.push(['手すり（縦）',`<circle cx="24" cy="10" r="2.6" fill="${RED}"/><circle cx="24" cy="10" r="6" fill="none" stroke="${RED}" stroke-width="1.4"/>`]);
   const kinds=[...new Set(doc.objs.filter(o=>o.t==='hl'&&o.kind).map(hlName))];
   for(const k of kinds){const o=doc.objs.find(x=>x.t==='hl'&&hlName(x)===k);L.push([k,`<rect x="6" y="3" width="36" height="14" rx="3" fill="${HL[o.kind]}" fill-opacity=".4"/>`])}
   if(has(o=>o.t==='door'&&o.rep))L.push(['扉取替',`<path d="M6 18h36M12 18V4" stroke="${RED}" stroke-width="1.6" fill="none"/><path d="M12 4a14 14 0 0 1 14 14" fill="none" stroke="${RED}" stroke-width="1" stroke-dasharray="2 2"/>`]);
@@ -1280,7 +1326,7 @@ function pageSVG(ph){
   const m=doc.meta,por=m.orient==='portrait',W=por?210:297,H=por?297:210,M=10,CW=W-2*M;
   const d=m.date?new Date(m.date+'T00:00'):null,ds=d?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`:'';
   let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
-  const title=`住宅改修 平面図（${ph==='after'?'改修後':'改修前'}）`;
+  const title=`住宅改修 平面図（${doc.rounds.length>1?roundLabel()+'・':''}${ph==='after'?'改修後':'改修前'}）`;
   // header
   let tx,ty,tw;
   if(por){s+=T(M,M+6,title,6,{bold:1});tx=M;ty=M+10;tw=CW}
@@ -1348,7 +1394,7 @@ async function makePdf(mode){
     const phs=mode==='both'?['before','after']:[mode];
     for(let i=0;i<phs.length;i++){const r=await pageCanvas(phs[i]);if(i)pdf.addPage('a4',por?'portrait':'landscape');pdf.addImage(r.c.toDataURL('image/jpeg',.9),'JPEG',0,0,r.W,r.H)}
     const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-    const nm=((doc.meta.name||'図面')+'　平面図　'+ymd).replace(/[\\/:*?"<>|]/g,'')+'.pdf';
+    const nm=((doc.meta.name||'図面')+'　平面図'+(doc.rounds.length>1?roundLabel():'')+'　'+ymd).replace(/[\\/:*?"<>|]/g,'')+'.pdf';
     sharedFile=new File([pdf.output('blob')],nm,{type:'application/pdf'});
     const canShare=navigator.canShare&&navigator.canShare({files:[sharedFile]});
     area.innerHTML=`<div style="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"><b>PDFができました</b><div style="font-size:12px;color:var(--mute);margin:2px 0 8px">${esc(nm)}</div><div class="acts">${canShare?'<button class="pri" id="doShare">共有する（LINE・保存など）</button>':''}<button id="doOpen">${canShare?'PDFを開く':'PDFを開く・保存'}</button></div></div>`;
