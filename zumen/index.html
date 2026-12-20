@@ -183,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-21-1';
+const APP_VER='2026-12-21-2';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -222,7 +222,27 @@ const FURN={
   shoe:{n:'下駄箱',w:900,h:380,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.6,'#fff')+smallTxt('下駄箱',Math.min(w*.2,h*.45))},
   stairs:{hidden:1,n:'階段',w:910,h:2730,d:(w,h,c)=>{let s=R(-w/2,-h/2,w,h,0,c,1.6,'#fff');const vert=h>=w,len=vert?h:w,n=Math.max(2,Math.round(len/230)),st=len/n;for(let k=1;k<n;k++)s+=vert?Ln(-w/2,-h/2+k*st,w/2,-h/2+k*st,c,1):Ln(-w/2+k*st,-h/2,-w/2+k*st,h/2,c,1);return s}},
   tv:{n:'テレビ台',w:1500,h:420,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.6,'#fff')+smallTxt('TV',Math.min(w*.2,h*.5))},
+  // ---- 屋外・庭 ----
+  treeL:{out:1,n:'樹木（大）',w:1800,h:1800,d:(w,h,c)=>scallop(0,0,w/2,h/2,11,c,'#f3f8ef')+Ln(-w*.12,0,w*.12,0,c,.9)+Ln(0,-h*.12,0,h*.12,c,.9)+El(0,0,w*.04,h*.04,c,1,c)},
+  treeS:{out:1,n:'樹木（小）',w:900,h:900,d:(w,h,c)=>scallop(0,0,w/2,h/2,8,c,'#f3f8ef')+El(0,0,w*.06,h*.06,c,1,c)},
+  shrub:{out:1,n:'植え込み',w:1800,h:700,d:(w,h,c)=>{let s='';const n=Math.max(2,Math.round(w/h));for(let i=0;i<n;i++){const cx=-w/2+w/n*(i+.5);s+=scallop(cx,0,w/n*.62,h/2,7,c,'#f3f8ef')}return s}},
+  pot:{out:1,n:'植木鉢',w:450,h:450,d:(w,h,c)=>El(0,0,w/2,h/2,c,1.4,'#fff')+scallop(0,0,w*.32,h*.32,6,c,'#f3f8ef')},
+  stones:{out:1,n:'飛び石',w:600,h:1800,d:(w,h,c)=>El(-w*.12,-h*.33,w*.36,h*.12,c,1.2,'#fff')+El(w*.12,0,w*.36,h*.12,c,1.2,'#fff')+El(-w*.1,h*.33,w*.36,h*.12,c,1.2,'#fff')},
+  car:{out:1,n:'車',w:1750,h:4400,d:(w,h,c)=>R(-w/2,-h/2,w,h,w*.22,c,1.6,'#fff')+R(-w*.4,-h*.27,w*.8,h*.17,w*.1,c,1)+R(-w*.4,h*.2,w*.8,h*.12,w*.1,c,1)+R(-w/2-w*.04,-h*.36,w*.08,h*.12,10,c,1.2,c)+R(w/2-w*.04,-h*.36,w*.08,h*.12,10,c,1.2,c)+R(-w/2-w*.04,h*.24,w*.08,h*.12,10,c,1.2,c)+R(w/2-w*.04,h*.24,w*.08,h*.12,10,c,1.2,c)},
+  bike:{out:1,n:'自転車',w:600,h:1800,d:(w,h,c)=>El(0,-h*.32,w*.12,h*.15,c,1.4)+El(0,h*.32,w*.12,h*.15,c,1.4)+Ln(0,-h*.32,0,h*.32,c,1.4)+Ln(-w*.4,-h*.24,w*.4,-h*.24,c,1.4)},
+  shed:{out:1,n:'物置',w:1800,h:900,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.6,'#fff')+Ln(-w/2,-h/2,w/2,h/2,c,.8)+Ln(-w/2,h/2,w/2,-h/2,c,.8)+`<text x="0" y="0" font-size="${Math.min(w*.18,h*.32)}" fill="#555" text-anchor="middle" dominant-baseline="middle" pointer-events="none" style="paint-order:stroke" stroke="#fff" stroke-width="3">物置</text>`},
+  acunit:{out:1,n:'室外機',w:800,h:300,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.4,'#fff')+El(-w*.12,0,h*.36,h*.36,c,1)+Ln(w*.22,-h*.3,w*.22,h*.3,c,.8)+Ln(w*.32,-h*.3,w*.32,h*.3,c,.8)},
+  heater:{out:1,n:'給湯器',w:500,h:250,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.4,'#fff')+smallTxt('給湯',Math.min(w*.25,h*.55))},
+  fence:{out:1,n:'フェンス・塀',w:1820,h:120,d:(w,h,c)=>{let s=R(-w/2,-h/2,w,h,0,c,1.2,'#fff');const n=Math.max(2,Math.round(w/300));for(let i=0;i<n;i++){const x=-w/2+w/n*i;s+=Ln(x,h/2,x+w/n,-h/2,c,.8)}return s}},
+  gate:{out:1,n:'門扉',w:1800,h:900,d:(w,h,c)=>Ln(-w/2,-h/2,-w/2+w*.05,-h/2,c,2.6)+Ln(w/2-w*.05,-h/2,w/2,-h/2,c,2.6)+Ln(-w/2+w*.05,-h/2,-w/2+w*.05,-h/2+h*.95,c,1.6)+Ln(w/2-w*.05,-h/2,w/2-w*.05,-h/2+h*.95,c,1.6)+`<path d="M${-w/2+w*.05},${-h/2+h*.95} A${w*.45} ${h*.95} 0 0 0 0,${-h/2}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="5 4"/><path d="M${w/2-w*.05},${-h/2+h*.95} A${w*.45} ${h*.95} 0 0 1 0,${-h/2}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="5 4"/>`},
+  post:{out:1,n:'ポスト',w:400,h:300,d:(w,h,c)=>R(-w/2,-h/2,w,h,40,c,1.4,'#fff')+Ln(-w*.3,0,w*.3,0,c,1)},
 };
+function scallop(cx,cy,rx,ry,n,c,f){
+  let d='';const pt=i=>{const a=i/n*Math.PI*2;return[cx+rx*Math.cos(a),cy+ry*Math.sin(a)]};
+  const [x0,y0]=pt(0);d=`M${x0.toFixed(1)},${y0.toFixed(1)}`;
+  for(let i=1;i<=n;i++){const [x,y]=pt(i),[px,py]=pt(i-1),ch=Math.hypot(x-px,y-py)*.58;d+=`A${ch.toFixed(1)} ${ch.toFixed(1)} 0 0 1 ${x.toFixed(1)},${y.toFixed(1)}`}
+  return `<path d="${d}Z" fill="${f}" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/>`;
+}
 function toiletSVG(style,w,h,c,sw){
   const g=style==='洋式'
    ?`<rect x="-200" y="-360" width="400" height="170" rx="25" fill="#fff" stroke="${c}" stroke-width="${sw}"/><ellipse cx="0" cy="40" rx="185" ry="240" fill="#fff" stroke="${c}" stroke-width="${sw}"/><ellipse cx="0" cy="55" rx="110" ry="150" fill="none" stroke="${c}" stroke-width="1"/>`
@@ -1097,7 +1117,8 @@ const STAIRS={
 };
 function stairIcon(k){const pts=STAIRS[k].pts.map(([x,y])=>({x,y})),o={t:'stair',pts,w:780},b=bbox(pts),m=Math.max(b.w,b.h)+1200;return `<svg viewBox="${b.cx-m/2} ${b.cy-m/2} ${m} ${m}" class="psvg">${drawObj(o,'after',{})}</svg>`}
 function openFurn(){
-  modal(`<h2><span>家具・設備・階段を置く</span><button data-m="close">閉じる</button></h2><div class="fgrid">${Object.keys(FURN).filter(k=>!FURN[k].hidden).map(k=>`<button data-f="${k}">${furnIcon(k)}${FURN[k].n}</button>`).join('')}</div>
+  modal(`<h2><span>家具・設備・階段を置く</span><button data-m="close">閉じる</button></h2><div class="fgrid">${Object.keys(FURN).filter(k=>!FURN[k].hidden&&!FURN[k].out).map(k=>`<button data-f="${k}">${furnIcon(k)}${FURN[k].n}</button>`).join('')}</div>
+  <div class="sec">屋外・庭</div><div class="fgrid">${Object.keys(FURN).filter(k=>FURN[k].out).map(k=>`<button data-f="${k}">${furnIcon(k)}${FURN[k].n}</button>`).join('')}</div>
   <div class="sec">階段</div><div class="fgrid">${Object.keys(STAIRS).map(k=>`<button data-st="${k}">${stairIcon(k)}${STAIRS[k].n}</button>`).join('')}</div>
   <p class="note">変わった形の階段は、ツールの「階段ペン」で上る方向に線を描いて作れます。</p><p class="note">画面の真ん中に置かれます。ドラッグで移動、角の丸で大きさ変更、「90°回転」で向きを変えられます。</p>`);
   $('#mbox').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
