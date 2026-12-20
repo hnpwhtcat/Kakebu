@@ -175,7 +175,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-20-5';
+const APP_VER='2026-12-20-6';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -455,7 +455,8 @@ function drawObj(o,ph,nums){
     if(kind==='hinged'){
       const hx=o.flip?o.x2:o.x1,hy=o.flip?o.y2:o.y1,ox=o.flip?o.x1:o.x2,oy=o.flip?o.y1:o.y2;
       const tx=hx+nx*L,ty=hy+ny*L,cr=(tx-hx)*(oy-hy)-(ty-hy)*(ox-hx);
-      s+=`<line x1="${hx}" y1="${hy}" x2="${tx}" y2="${ty}" stroke="${c}" stroke-width="${w}"/><path d="M${P(tx,ty)} A${L} ${L} 0 0 ${cr>0?1:0} ${P(ox,oy)}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="5 4"/>`;
+      s+=`<line x1="${hx}" y1="${hy}" x2="${tx}" y2="${ty}" stroke="${c}" stroke-width="${w}"/><path d="M${P(tx,ty)} A${L} ${L} 0 0 ${cr>0?1:0} ${P(ox,oy)}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="5 4"/>`
+        +`<line x1="${hx}" y1="${hy}" x2="${ox}" y2="${oy}" stroke="${c}" stroke-width="${w+1.2}" stroke-linecap="round" stroke-dasharray="0.1 7"/>`;
     }else if(kind==='sliding'){
       const off=45,d=o.flip?-1:1;
       s+=`<line x1="${o.x1+nx*off}" y1="${o.y1+ny*off}" x2="${o.x2+nx*off}" y2="${o.y2+ny*off}" stroke="${c}" stroke-width="${w+1}"/>`;
