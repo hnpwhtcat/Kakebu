@@ -7,6 +7,8 @@
 <title>住宅改修 図面作成</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="改修図面">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -15,14 +17,14 @@
 :root{--bg:#f3f4f7;--card:#fff;--ink:#18202c;--mute:#6b7485;--line:#e1e4ea;--ai:#2f4b8f;--red:#d4202a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;white-space:nowrap}
 button.pri{background:var(--ai);border-color:var(--ai);color:#fff;font-weight:700}
 button.dng{color:var(--red)}
 button:disabled{opacity:.4}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%;min-width:0;-webkit-user-select:text;user-select:text}
 label{display:block;font-size:12px;color:var(--mute)}
-header{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+header{position:relative;z-index:6;display:flex;align-items:center;gap:6px;padding:calc(7px + env(safe-area-inset-top)) 10px 7px;background:var(--card);border-bottom:1px solid var(--line)}
 header .ttl{flex:1;min-width:0;text-align:left;border:0;background:none;padding:4px 2px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
 header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px}
 #phase{font-weight:700}
@@ -181,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-20-9';
+const APP_VER='2026-12-20-10';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
