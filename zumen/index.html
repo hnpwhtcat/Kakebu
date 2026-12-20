@@ -183,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-21-2';
+const APP_VER='2026-12-21-3';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -228,7 +228,7 @@ const FURN={
   shrub:{out:1,n:'植え込み',w:1800,h:700,d:(w,h,c)=>{let s='';const n=Math.max(2,Math.round(w/h));for(let i=0;i<n;i++){const cx=-w/2+w/n*(i+.5);s+=scallop(cx,0,w/n*.62,h/2,7,c,'#f3f8ef')}return s}},
   pot:{out:1,n:'植木鉢',w:450,h:450,d:(w,h,c)=>El(0,0,w/2,h/2,c,1.4,'#fff')+scallop(0,0,w*.32,h*.32,6,c,'#f3f8ef')},
   stones:{out:1,n:'飛び石',w:600,h:1800,d:(w,h,c)=>El(-w*.12,-h*.33,w*.36,h*.12,c,1.2,'#fff')+El(w*.12,0,w*.36,h*.12,c,1.2,'#fff')+El(-w*.1,h*.33,w*.36,h*.12,c,1.2,'#fff')},
-  car:{out:1,n:'車',w:1750,h:4400,d:(w,h,c)=>R(-w/2,-h/2,w,h,w*.22,c,1.6,'#fff')+R(-w*.4,-h*.27,w*.8,h*.17,w*.1,c,1)+R(-w*.4,h*.2,w*.8,h*.12,w*.1,c,1)+R(-w/2-w*.04,-h*.36,w*.08,h*.12,10,c,1.2,c)+R(w/2-w*.04,-h*.36,w*.08,h*.12,10,c,1.2,c)+R(-w/2-w*.04,h*.24,w*.08,h*.12,10,c,1.2,c)+R(w/2-w*.04,h*.24,w*.08,h*.12,10,c,1.2,c)},
+  car:{out:1,n:'車',w:1700,h:4050,d:(w,h,c)=>R(-w/2,-h/2,w,h,w*.22,c,1.6,'#fff')+R(-w*.4,-h*.27,w*.8,h*.17,w*.1,c,1)+R(-w*.4,h*.2,w*.8,h*.12,w*.1,c,1)+R(-w/2-w*.04,-h*.36,w*.08,h*.12,10,c,1.2,c)+R(w/2-w*.04,-h*.36,w*.08,h*.12,10,c,1.2,c)+R(-w/2-w*.04,h*.24,w*.08,h*.12,10,c,1.2,c)+R(w/2-w*.04,h*.24,w*.08,h*.12,10,c,1.2,c)},
   bike:{out:1,n:'自転車',w:600,h:1800,d:(w,h,c)=>El(0,-h*.32,w*.12,h*.15,c,1.4)+El(0,h*.32,w*.12,h*.15,c,1.4)+Ln(0,-h*.32,0,h*.32,c,1.4)+Ln(-w*.4,-h*.24,w*.4,-h*.24,c,1.4)},
   shed:{out:1,n:'物置',w:1800,h:900,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.6,'#fff')+Ln(-w/2,-h/2,w/2,h/2,c,.8)+Ln(-w/2,h/2,w/2,-h/2,c,.8)+`<text x="0" y="0" font-size="${Math.min(w*.18,h*.32)}" fill="#555" text-anchor="middle" dominant-baseline="middle" pointer-events="none" style="paint-order:stroke" stroke="#fff" stroke-width="3">物置</text>`},
   acunit:{out:1,n:'室外機',w:800,h:300,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.4,'#fff')+El(-w*.12,0,h*.36,h*.36,c,1)+Ln(w*.22,-h*.3,w*.22,h*.3,c,.8)+Ln(w*.32,-h*.3,w*.32,h*.3,c,.8)},
