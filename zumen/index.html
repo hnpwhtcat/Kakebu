@@ -183,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-21-5';
+const APP_VER='2026-12-21-6';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -210,7 +210,7 @@ const FURN={
   carebed:{n:'介護ベッド',w:1000,h:2100,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.6,'#fff')+R(-w/2+w*.1,-h/2+h*.04,w*.8,h*.14,40,c,1)+Ln(-w/2-40,-h/2+h*.25,-w/2-40,h*.15,c,2.2)+Ln(w/2+40,-h/2+h*.25,w/2+40,h*.15,c,2.2)+smallTxt('介護ベッド',Math.min(w,h)*.16)},
   toiletW:{n:'便器（洋式）',w:450,h:750,toilet:'洋式'},
   toiletJ:{n:'便器（和式）',w:400,h:650,toilet:'和式'},
-  bath:{n:'浴槽',w:800,h:1400,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.6,'#fff')+R(-w/2+60,-h/2+60,w-120,h-120,Math.min(w,h)/5,c,1)},
+  bath:{n:'浴槽',w:800,h:1400,d:(w,h,c)=>bathSVG('和洋折衷',w,h,c,1.6)},
   sink:{n:'洗面台',w:750,h:550,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.6,'#fff')+El(0,h*.08,w*.3,h*.28,c,1)},
   kitchen:{n:'キッチン',w:2400,h:650,d:(w,h,c)=>R(-w/2,-h/2,w,h,0,c,1.6,'#fff')+R(-w*.35,-h*.3,w*.25,h*.6,30,c,1)+El(w*.18,0,h*.17,h*.17,c,1)+El(w*.36,0,h*.17,h*.17,c,1)},
   table:{n:'テーブル',w:1200,h:800,d:(w,h,c)=>R(-w/2,-h/2,w,h,20,c,1.6,'#fff')},
@@ -242,6 +242,13 @@ function scallop(cx,cy,rx,ry,n,c,f){
   const [x0,y0]=pt(0);d=`M${x0.toFixed(1)},${y0.toFixed(1)}`;
   for(let i=1;i<=n;i++){const [x,y]=pt(i),[px,py]=pt(i-1),ch=Math.hypot(x-px,y-py)*.58;d+=`A${ch.toFixed(1)} ${ch.toFixed(1)} 0 0 1 ${x.toFixed(1)},${y.toFixed(1)}`}
   return `<path d="${d}Z" fill="${f}" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/>`;
+}
+function bathSVG(style,w,h,c,sw){
+  let s=R(-w/2,-h/2,w,h,0,c,sw,'#fff');const iw=w-120,ih=h-120;
+  if(style==='和式')s+=R(-iw/2,-ih/2,iw,ih,30,c,1)+Ln(-iw/2,-ih/2+ih*.28,iw/2,-ih/2+ih*.28,c,.8);
+  else if(style==='洋式')s+=R(-iw/2,-ih/2,iw,ih,Math.min(iw,ih)/2,c,1);
+  else s+=R(-iw/2,-ih/2,iw,ih,Math.min(w,h)/5,c,1);
+  return s;
 }
 function toiletSVG(style,w,h,c,sw){
   const g=style==='洋式'
@@ -449,19 +456,35 @@ function autoPlace(o){
   return best||best2;
 }
 const placeOf=o=>o.place||autoPlace(o);
-function isMod(o){return ((o.t==='rail'||o.t==='vrail')&&!o.existing)||(o.t==='hl'&&o.kind)||(o.t==='door'&&o.rep)||(o.t==='furn'&&FURN[o.kind]?.toilet&&o.rep)}
+function modSubs(o){
+  const r=[];
+  if((o.t==='rail'||o.t==='vrail')&&!o.existing)r.push('');
+  if(o.t==='hl'&&o.kind)r.push('');
+  if(o.t==='door'&&o.rep)r.push('');
+  if(o.t==='wall'&&o.wk)r.push('');
+  if(o.t==='furn'){const F=FURN[o.kind];if(F&&(F.toilet||o.kind==='bath')&&o.rep)r.push('rep');if(F&&F.toilet==='洋式'&&o.hoko)r.push('hoko')}
+  return r;
+}
+function isMod(o){return modSubs(o).length>0}
 function modGroups(){
   const out=[],map={};let n=0;
   for(const o of doc.objs){
-    if(!isMod(o))continue;
-    if(o.t==='hl'){const key=o.kind+'|'+(o.kind==='その他'?o.label||'':'')+'|'+placeOf(o);if(map[key]){map[key].objs.push(o);continue}const g={n:++n,objs:[o]};map[key]=g;out.push(g)}
-    else out.push({n:++n,objs:[o]});
+    for(const sub of modSubs(o)){
+      let key=null;
+      if(o.t==='hl')key='hl|'+o.kind+'|'+(o.kind==='その他'?o.label||'':'')+'|'+placeOf(o);
+      if(o.t==='wall')key='wall|'+o.wk+'|'+placeOf(o);
+      if(key&&map[key]){map[key].objs.push(o);continue}
+      const g={n:++n,objs:[o],sub};if(key)map[key]=g;out.push(g);
+    }
   }
   return out;
 }
-function modNums(){const m={};for(const g of modGroups()){g.objs.forEach((o,i)=>m[o.id]=i===0?g.n:-g.n)}return m}
+function modNums(){const m={};for(const g of modGroups()){g.objs.forEach((o,i)=>(m[o.id]=m[o.id]||[]).push(i===0?g.n:-g.n))}return m}
 function hlName(o){return o.kind==='その他'?(o.label||'その他の工事'):o.kind}
-function modText(o){
+function modText(o,sub){
+  if(o.t==='wall')return o.wk==='demo'?'壁の撤去':'壁の新設';
+  if(o.t==='furn'&&sub==='hoko')return '補高便座取付';
+  if(o.t==='furn'&&o.kind==='bath')return `浴槽取替（${o.bstyle||'和式'}→${o.style||'和洋折衷'}）`;
   if(o.t==='rail')return o.pts.length===2?'手すり取付（横）':o.pts.length===3?'手すり取付（L型）':'手すり取付（連続）';
   if(o.t==='vrail')return '手すり取付（縦）';
   if(o.t==='hl')return hlName(o);
@@ -469,7 +492,7 @@ function modText(o){
   if(o.t==='furn'){const bs=o.bstyle||'和式',as=FURN[o.kind].toilet;return `便器取替（${bs}→${as}便器）`}
   return '';
 }
-function modItems(){return modGroups().map(g=>{const o=g.objs[0];const notes=[...new Set(g.objs.map(x=>x.note).filter(Boolean))].join('、');return{n:g.n,place:placeOf(o),text:modText(o)+(notes?`（${notes}）`:''),o}})}
+function modItems(){return modGroups().map(g=>{const o=g.objs[0];const notes=[...new Set(g.objs.map(x=>x.note).filter(Boolean))].join('、');return{n:g.n,place:placeOf(o),text:modText(o,g.sub)+(notes?`（${notes}）`:''),o}})}
 
 /* ================= drawing ================= */
 function txt(x,y,s,size,o={}){return `<text x="${x}" y="${y}" font-size="${size}" fill="${o.fill||INK}" text-anchor="${o.anchor||'middle'}" dominant-baseline="middle" font-weight="${o.bold?700:400}" ${o.hit?'':'pointer-events="none"'} style="paint-order:stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">${esc(s)}</text>`}
@@ -478,9 +501,21 @@ function lab(o,x,y,str,size,opts={}){const lo=o.lo||{x:0,y:0},m=`<g data-lab="1"
 function hitLine(x1,y1,x2,y2,w=22){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="${w}" pointer-events="stroke"/>`}
 const P=(x,y)=>`${Math.round(x)},${Math.round(y)}`;
 function drawObj(o,ph,nums){
-  const after=ph==='after',num=nums[o.id],B=num>0?circ(num):'';
+  const after=ph==='after',B=(nums[o.id]||[]).filter(n=>n>0).map(circ).join('');
   switch(o.t){
-  case 'wall':return hitLine(o.x1,o.y1,o.x2,o.y2,20)+`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${INK}" stroke-width="3.4" stroke-linecap="square"/>`;
+  case 'wall':{
+    if(o.wk==='new'&&!after)return '';
+    let s=hitLine(o.x1,o.y1,o.x2,o.y2,20);
+    if(after&&o.wk){
+      const {ux,uy,mx,my}=lineInfo(o),m=lnorm({x:o.x1,y:o.y1},{x:o.x2,y:o.y2}),z=fs(120);
+      if(o.wk==='demo')s+=`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${RED}" stroke-width="2.6" stroke-dasharray="7 5"/>`
+        +`<path d="M${P(mx-(ux+m.x)*z,my-(uy+m.y)*z)}L${P(mx+(ux+m.x)*z,my+(uy+m.y)*z)}M${P(mx-(ux-m.x)*z,my-(uy-m.y)*z)}L${P(mx+(ux-m.x)*z,my+(uy-m.y)*z)}" stroke="${RED}" stroke-width="2.2"/>`;
+      else s+=`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${RED}" stroke-width="4.6" stroke-linecap="square"/>`;
+      if(B)s+=lab(o,mx+m.x*fs(260),my+m.y*fs(260),B,fs(190),{fill:RED,bold:1});
+      return s;
+    }
+    return s+`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${INK}" stroke-width="3.4" stroke-linecap="square"/>`;
+  }
   case 'hl':{
     if(!after)return '';
     const col=o.kind?HL[o.kind]:HL_PENDING,d=o.pts.length===1?`M${P(o.pts[0].x,o.pts[0].y)}l0.1,0`:'M'+o.pts.map(p=>P(p.x,p.y)).join('L');
@@ -493,10 +528,12 @@ function drawObj(o,ph,nums){
   }
   case 'furn':{
     const F=FURN[o.kind];if(!F)return'';
-    const red=after&&F.toilet&&o.rep,c=red?RED:INK;
-    const inner=F.toilet?toiletSVG((o.rep&&!after)?(o.bstyle||'和式'):F.toilet,o.w,o.h,c,red?2.2:1.6):F.d(o.w,o.h,c);
+    const isBath=o.kind==='bath',red=after&&(F.toilet||isBath)&&o.rep,c=red?RED:INK;
+    let inner=F.toilet?toiletSVG((o.rep&&!after)?(o.bstyle||'和式'):F.toilet,o.w,o.h,c,red?2.2:1.6)
+      :isBath?bathSVG((o.rep&&!after)?(o.bstyle||'和式'):(o.style||'和洋折衷'),o.w,o.h,c,red?2.2:1.6):F.d(o.w,o.h,c);
+    if(after&&F.toilet==='洋式'&&o.hoko)inner+=`<rect x="${-o.w*.5}" y="${-o.h*.22}" width="${o.w}" height="${o.h*.75}" rx="${o.w*.3}" fill="none" stroke="${RED}" stroke-width="2" stroke-dasharray="6 4"/><text x="0" y="${o.h*.62}" font-size="${Math.min(o.w,o.h)*.28}" fill="${RED}" font-weight="700" text-anchor="middle" dominant-baseline="middle" pointer-events="none" style="paint-order:stroke" stroke="#fff" stroke-width="3">補高</text>`;
     let s=`<g transform="translate(${o.x} ${o.y}) rotate(${o.rot||0})">${R(-o.w/2,-o.h/2,o.w,o.h,0,'none',1,'transparent')}${inner}</g>`;
-    if(red){const b=fbox(o);s+=lab(o,b.x1+fs(120),b.y0,B,fs(190),{fill:RED,bold:1,anchor:'start'})}
+    if(B&&after){const b=fbox(o);s+=lab(o,b.x1+fs(120),b.y0,B,fs(190),{fill:RED,bold:1,anchor:'start'})}
     return s;
   }
   case 'door':{
@@ -698,15 +735,17 @@ const HINTS={
   hl:'塗った線はまっすぐに整います。ぐるっと囲うと中が塗りつぶされます。そのあと工事の種類を選びます',
   step:'段差の境目（上がり框など）をなぞると、段差の線になります。高さは下で選びます',
   stair:'上る方向に、階段の真ん中の線を描きます（曲がってもOK）。決まった形は「家具」の階段から',
-  eraser:'なぞった物を消します',
+  eraser:'壁・手すり・段差はなぞった部分だけ消えます。家具・扉・文字などは丸ごと消えます',
   text:'文字を置く場所をタップすると、入力画面が出ます。文字はドラッグで移動できます',
 };
 function buildTools(){
   $('#tools').innerHTML=TOOLS.map(([k,n,ic])=>`<button data-tool="${k}"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('')
    +`<span class="wsel" id="wsel">${Object.keys(HLW).map(k=>`<button data-w="${k}">${k}</button>`).join('')}</span>`
+   +`<span class="wsel" id="esel">${Object.keys(ERW).map(k=>`<button data-e="${k}">${k}</button>`).join('')}</span>`
    +`<span class="sep"></span><button id="btnFurn"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="6.5" y="5" width="11" height="4" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>家具</button>`;
   $('#tools').querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
   $('#wsel').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{hlWidth=b.dataset.w;localStorage.setItem('zumen_hlw',hlWidth);updTools()});
+  $('#esel').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{eraserW=b.dataset.e;localStorage.setItem('zumen_erw',eraserW);updTools()});
   $('#btnFurn').onclick=openFurn;
 }
 function showHint(t){const h=$('#hint');h.textContent=t;h.style.opacity='1';clearTimeout(showHint.t);showHint.t=setTimeout(()=>{h.style.opacity='0'},4500)}
@@ -714,6 +753,8 @@ function updTools(){
   $('#tools').querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
   $('#wsel').classList.toggle('show',tool==='hl');
   $('#wsel').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w===hlWidth));
+  $('#esel').classList.toggle('show',tool==='eraser');
+  $('#esel').querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on',b.dataset.e===eraserW));
   showHint(HINTS[tool]+(penSeen&&tool!=='select'?'（指で画面移動）':''));
 }
 function setTool(t){
@@ -900,7 +941,7 @@ svg.addEventListener('pointermove',e=>{
   if(g.type==='move'){
     if(!g.moved&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<6)return;
     g.moved=true;const o=getObj(g.id),O=g.orig;
-    const st=(o.t==='text'||o.t==='hl')?0:snapStep/2;
+    const st=(o.t==='text'||o.t==='hl'||o.t==='furn')?0:snapStep/2;
     const dx=snapTo(w.x-g.start.x,st),dy=snapTo(w.y-g.start.y,st);
     if('x1' in O){o.x1=O.x1+dx;o.y1=O.y1+dy;o.x2=O.x2+dx;o.y2=O.y2+dy}
     else if(O.pts){o.pts=O.pts.map(p=>({x:p.x+dx,y:p.y+dy}))}
@@ -941,10 +982,55 @@ svg.addEventListener('pointermove',e=>{
     render();
   }
 });
+const ERW={細:10,中:22,太:40};
+let eraserW=localStorage.getItem('zumen_erw')||'中';
+// 線分 a-b のうち、円(p,r)に入る部分を取り除いた残り（変化なしは null）
+function cutSeg(a,b,p,r){
+  const L=hyp(a,b);if(L<1)return null;const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;
+  const tp=(p.x-a.x)*ux+(p.y-a.y)*uy,d=Math.abs(-(p.x-a.x)*uy+(p.y-a.y)*ux);if(d>=r)return null;
+  const hf=Math.sqrt(r*r-d*d),c0=tp-hf,c1=tp+hf;if(c1<=0||c0>=L)return null;
+  const at=t=>({x:Math.round(a.x+ux*t),y:Math.round(a.y+uy*t)}),out=[];
+  if(c0>40)out.push([a,at(c0)]);if(L-c1>40)out.push([at(c1),b]);return out;
+}
+function cutPoly(pts,q,p,r){
+  let cut=false;const pieces=[];let cur=null;
+  for(let i=0;i<pts.length-1;i++){
+    const a=pts[i],b=pts[i+1],qa=q[i],qb=q[i+1],Lq=hyp(qa,qb);
+    const res=Lq<1?null:cutSeg(qa,qb,p,r);
+    if(res===null){if(!cur)cur=[{...a}];cur.push({...b});continue}
+    cut=true;const lerp=(qq)=>{const f=Math.max(0,Math.min(1,hyp(qa,qq)/Lq));return{x:Math.round(a.x+(b.x-a.x)*f),y:Math.round(a.y+(b.y-a.y)*f)}};
+    // 先頭側の残り
+    const head=res.find(s=>s[0]===qa);if(head){if(!cur)cur=[{...a}];cur.push(lerp(head[1]))}
+    if(cur&&cur.length>=2)pieces.push(cur);cur=null;
+    const tail=res.find(s=>s[1]===qb);if(tail)cur=[lerp(tail[0]),{...b}];
+  }
+  if(cur&&cur.length>=2)pieces.push(cur);
+  return cut?pieces.filter(pc=>pathLen(pc)>60):null;
+}
 function eraseAt(e){
-  const el=document.elementFromPoint(e.clientX,e.clientY),id=objAt(el),w=toW(e);
-  live.innerHTML=`<circle cx="${w.x}" cy="${w.y}" r="${14*view.s}" fill="rgba(0,0,0,.08)" stroke="#999" stroke-width="1"/>`;
-  if(!id)return;
+  const w=toW(e),r=ERW[eraserW]*view.s;
+  live.innerHTML=`<circle cx="${w.x}" cy="${w.y}" r="${r}" fill="rgba(0,0,0,.08)" stroke="#999" stroke-width="1"/>`;
+  let changed=false;const keep=[];
+  for(const o of doc.objs){
+    if((o.t==='wall'||o.t==='step')&&!(o.t==='wall'&&o.wk==='new'&&phase==='before')){
+      const parts=cutSeg({x:o.x1,y:o.y1},{x:o.x2,y:o.y2},w,r);
+      if(parts===null){keep.push(o);continue}
+      changed=true;
+      parts.forEach((pp,i)=>{const n=i===0?o:{...clone(o),id:'o'+(doc.seq++)};if(i>0)delete n.lo;n.x1=pp[0].x;n.y1=pp[0].y;n.x2=pp[1].x;n.y2=pp[1].y;keep.push(n)});
+      continue;
+    }
+    if(o.t==='rail'&&(phase==='after'||o.existing)){
+      const pieces=cutPoly(o.pts,offsetPoly(o.pts,o.off||0),w,r);
+      if(pieces===null){keep.push(o);continue}
+      changed=true;
+      pieces.forEach((pts,i)=>{const n=i===0?o:{...clone(o),id:'o'+(doc.seq++)};if(i>0)delete n.lo;n.pts=pts;keep.push(n)});
+      continue;
+    }
+    keep.push(o);
+  }
+  if(changed){if(!g.n)pushHist(g.pre);g.n++;doc.objs=keep;if(sel&&!getObj(sel)){sel=null;openPanel()}save();render();return}
+  const id=objAt(document.elementFromPoint(e.clientX,e.clientY)),ob=id&&getObj(id);
+  if(!ob||ob.t==='wall'||ob.t==='step'||ob.t==='rail')return;
   if(!g.n)pushHist(g.pre);g.n++;
   doc.objs=doc.objs.filter(o=>o.id!==id);if(sel===id){sel=null;openPanel()}save();render();
 }
@@ -1014,8 +1100,8 @@ function doorIcon(k){const o={t:'door',x1:0,y1:0,x2:900,y2:0,kind:k,side:-1,flip
 function openPanel(focusText){
   const p=$('#panel'),o=sel&&getObj(sel);
   if(!o){p.classList.remove('show');p.innerHTML='';return}
-  const num=modNums()[o.id];
-  let h=`<div class="ph"><h3>${num?`<span style="color:${RED}">${circ(Math.abs(num))}</span> `:''}${o.t==='furn'?FURN[o.kind].n:TNAME[o.t]}</h3><button data-a="close" class="x" aria-label="閉じる">×</button></div>`;
+  const num=[...new Set((modNums()[o.id]||[]).map(Math.abs))].map(circ).join('');
+  let h=`<div class="ph"><h3>${num?`<span style="color:${RED}">${num}</span> `:''}${o.t==='furn'?FURN[o.kind].n:TNAME[o.t]}</h3><button data-a="close" class="x" aria-label="閉じる">×</button></div>`;
   if(o.t==='door'){
     h+=`<div class="tiles">${DOOR_KEYS.map(k=>`<button data-dk="${k}" class="${k===o.kind?'on':''}">${doorIcon(k)}${DOOR_SHORT[k]}</button>`).join('')}</div>`;
     h+=`<div class="row"><label class="ck"><input type="checkbox" data-k="rep" ${o.rep?'checked':''}>取り替える（改修）</label><button data-a="flipSide">⇅ 開く向き</button><button data-a="flipHinge">⇆ 左右</button></div>`;
@@ -1029,10 +1115,20 @@ function openPanel(focusText){
     if(o.kind==='その他')h+=`<div class="fg"><div class="w2"><label>工事の名前</label><input data-k="label" value="${esc(o.label||'')}" placeholder="例：敷居の撤去"></div></div>`;
     h+=placeUI(o)+(o.shape==='poly'?'':`<div class="lb">ペンの太さ</div>`+chips(Object.entries(HLW).map(([k,v])=>[String(v),k]),String(o.w),'data-hw'))
       +`<div class="fg"><div class="w2"><label>備考（任意）</label><input data-k="note" value="${esc(o.note||'')}"></div></div>`;
+  }else if(o.t==='wall'){
+    h+=`<div class="chips">${[['','今ある壁'],['demo','撤去する（改修）'],['new','新しく作る壁（改修）']].map(([k,n])=>`<button data-wk="${k}" class="${(o.wk||'')===k?'on':''}">${n}</button>`).join('')}</div>`;
+    if(o.wk)h+=placeUI(o);
   }else if(o.t==='furn'){
     const F=FURN[o.kind];
     if(F.toilet){h+=`<label class="ck"><input type="checkbox" data-k="rep" ${o.rep?'checked':''}>便器を取り替える（改修箇所）</label>`;
-      if(o.rep)h+=`<div class="lb">改修前の便器</div>`+chips([['和式','和式'],['洋式','洋式']],o.bstyle||'和式','data-bs')+placeUI(o);}
+      if(o.rep)h+=`<div class="lb">改修前の便器</div>`+chips([['和式','和式'],['洋式','洋式']],o.bstyle||'和式','data-bs');
+      if(F.toilet==='洋式')h+=`<label class="ck"><input type="checkbox" data-k="hoko" ${o.hoko?'checked':''}>補高便座を付ける（改修箇所）</label>`;
+      if(o.rep||o.hoko)h+=placeUI(o);}
+    if(o.kind==='bath'){
+      h+=`<div class="lb">浴槽の種類${o.rep?'（改修後）':''}</div>`+chips([['和式','和式'],['洋式','洋式'],['和洋折衷','和洋折衷']],o.style||'和洋折衷','data-bst');
+      h+=`<label class="ck"><input type="checkbox" data-k="rep" ${o.rep?'checked':''}>浴槽を取り替える（改修箇所）</label>`;
+      if(o.rep)h+=`<div class="lb">改修前の浴槽</div>`+chips([['和式','和式'],['洋式','洋式'],['和洋折衷','和洋折衷']],o.bstyle||'和式','data-bs')+placeUI(o);
+    }
   }else if(o.t==='step'){
     h+=`<div class="chips">${['段差','上がり框','敷居'].map(k=>`<button data-stk="${k}" class="${(o.kind||'段差')===k?'on':''}">${k}</button>`).join('')}</div>`;
     if(o.kind==='敷居'){
@@ -1096,6 +1192,8 @@ $('#panel').addEventListener('click',e=>{
   else if(d.a==='rev')o.pts.reverse();
   else if(d.a==='rotS'||d.a==='mirS'){const c=cent(o.pts),q=snapStep/4;o.pts=o.pts.map(p=>d.a==='rotS'?{x:snapTo(c.x-(p.y-c.y),q),y:snapTo(c.y+(p.x-c.x),q)}:{x:snapTo(2*c.x-p.x,q),y:p.y})}
   else if(d.sw)o.w=+d.sw;
+  else if(d.wk!==undefined){if(d.wk)o.wk=d.wk;else delete o.wk}
+  else if(d.bst)o.style=d.bst;
   else if(d.stk){o.kind=d.stk;localStorage.setItem('zumen_stepk',d.stk);if(d.stk==='敷居'&&o.h>=10){o.h=2;o.h2=1}}
   else if(d.sth){o.h=+d.sth;localStorage.setItem('zumen_steph',d.sth)}
   else if(d.sth2){const [k,v]=d.sth2.split(':');o[k]=+v}
@@ -1321,7 +1419,11 @@ function legendItems(){
   const kinds=[...new Set(doc.objs.filter(o=>o.t==='hl'&&o.kind).map(hlName))];
   for(const k of kinds){const o=doc.objs.find(x=>x.t==='hl'&&hlName(x)===k);L.push([k,`<rect x="6" y="3" width="36" height="14" rx="3" fill="${HL[o.kind]}" fill-opacity=".4"/>`])}
   if(has(o=>o.t==='door'&&o.rep))L.push(['扉取替',`<path d="M6 18h36M12 18V4" stroke="${RED}" stroke-width="1.6" fill="none"/><path d="M12 4a14 14 0 0 1 14 14" fill="none" stroke="${RED}" stroke-width="1" stroke-dasharray="2 2"/>`]);
-  if(has(o=>o.t==='furn'&&o.rep))L.push(['便器取替',`<rect x="17" y="1" width="14" height="5" fill="none" stroke="${RED}" stroke-width="1.4"/><ellipse cx="24" cy="12.5" rx="6" ry="6.5" fill="none" stroke="${RED}" stroke-width="1.4"/>`]);
+  if(has(o=>o.t==='wall'&&o.wk==='demo'))L.push(['壁の撤去',`<line x1="6" y1="10" x2="42" y2="10" stroke="${RED}" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M20 4l8 12M28 4l-8 12" stroke="${RED}" stroke-width="1.4"/>`]);
+  if(has(o=>o.t==='wall'&&o.wk==='new'))L.push(['壁の新設',`<line x1="6" y1="10" x2="42" y2="10" stroke="${RED}" stroke-width="3.2"/>`]);
+  if(has(o=>o.t==='furn'&&o.kind==='bath'&&o.rep))L.push(['浴槽取替',`<rect x="10" y="2" width="28" height="16" fill="none" stroke="${RED}" stroke-width="1.4"/><rect x="13" y="5" width="22" height="10" rx="3" fill="none" stroke="${RED}" stroke-width="1"/>`]);
+  if(has(o=>o.t==='furn'&&o.hoko))L.push(['補高便座',`<rect x="15" y="3" width="18" height="15" rx="6" fill="none" stroke="${RED}" stroke-width="1.4" stroke-dasharray="3 2"/>`]);
+  if(has(o=>o.t==='furn'&&FURN[o.kind]?.toilet&&o.rep))L.push(['便器取替',`<rect x="17" y="1" width="14" height="5" fill="none" stroke="${RED}" stroke-width="1.4"/><ellipse cx="24" cy="12.5" rx="6" ry="6.5" fill="none" stroke="${RED}" stroke-width="1.4"/>`]);
   return L;
 }
 // 画面用の線の太さ（px）を紙の太さ（mm）に置き換える
