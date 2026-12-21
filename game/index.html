@@ -53,7 +53,7 @@ h2{font-size:20px;text-align:center;color:#ffe066;margin-bottom:6px}
 .card b{font-size:16px}.card p{font-size:12px;color:#d8cff0;margin-top:3px;line-height:1.35}
 .card.evo{background:linear-gradient(135deg,#6a2a6a,#c9962b)}
 .tag{font-size:11px;color:#ffe066;margin-left:4px}
-#toast{position:fixed;top:24%;left:0;right:0;text-align:center;font-size:20px;pointer-events:none;opacity:0;transition:opacity .3s;z-index:6;padding:0 10px;line-height:1.4}
+#toast{position:fixed;top:24%;left:0;right:0;text-align:center;font-size:20px;pointer-events:none;opacity:0;transition:opacity .3s;z-index:12;padding:0 10px;line-height:1.4}
 .goldtxt{color:#ffe066}
 .prev{display:block;margin:8px auto 0;image-rendering:pixelated}
 .tabs{display:flex;gap:6px;margin-top:10px}
@@ -386,7 +386,7 @@ const TINTS={};
 function tintAtlas(key,col,alpha){const id=key+col+(alpha==null?1:alpha);if(TINTS[id])return TINTS[id];const src=key==='mon'?ASSET.mon:key==='anim'?ASSET.anim:key==='k0m'?ASSET.k0m:ASSET.k[+key[1]].img;return TINTS[id]=tintC(src,col,alpha==null?1:alpha)}
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
 const AV='?v=20261221d';
-const VER='v4.3 · 2026-12-21 12:34';
+const VER='v4.3.1 · 2026-12-21 12:40';
 const SFXM={"fb":[[0,0,18,6],[19,0,18,6],[38,0,18,6],[57,0,18,6]],"fexp":[[76,0,30,20],[107,0,30,20],[138,0,30,20],[169,0,30,20],[200,0,30,20],[231,0,30,20]],"lit":[[262,0,56,10],[319,0,56,10],[376,0,56,10],[433,0,56,10]],"lhit":[[490,0,18,9],[0,21,18,9],[19,21,18,9],[38,21,18,9]],"nova":[[57,21,64,30],[122,21,64,30],[187,21,64,30],[252,21,64,30],[317,21,64,30],[382,21,64,30]],"met":[[447,21,16,13],[464,21,16,13],[481,21,16,13],[0,52,16,13]],"mimp":[[17,52,44,27],[62,52,44,27],[107,52,44,27],[152,52,44,27],[197,52,44,27],[242,52,44,27],[287,52,44,27]],"shock":[[332,52,64,29],[397,52,64,29],[0,82,64,29],[65,82,64,29],[130,82,64,29],[195,82,64,29]],"drain":[[260,82,56,14],[317,82,56,14],[374,82,56,14],[431,82,56,14]],"sfall":[[488,82,17,34],[0,117,17,34],[18,117,17,34],[36,117,17,34]],"simp":[[54,117,34,37],[89,117,34,37],[124,117,34,37],[159,117,34,37],[194,117,34,37],[229,117,34,37]],"sshot":[[264,117,30,11],[295,117,30,11],[326,117,30,11],[357,117,30,11]],"dblade":[[388,117,56,22],[445,117,56,22],[0,155,56,22],[57,155,56,22]],"dhit":[[114,155,16,14],[131,155,16,14],[148,155,16,14],[165,155,16,14]],"breath":[[182,155,64,44],[247,155,64,44],[312,155,64,44],[377,155,64,44],[442,155,64,44],[0,200,64,44]],"chain":[[65,200,56,17],[122,200,56,17],[179,200,56,17],[236,200,56,17]],"slam":[[293,200,44,39],[338,200,44,39],[383,200,44,39],[428,200,44,39],[0,245,44,39],[45,245,44,39]],"bexp":[[90,245,40,38],[131,245,40,38],[172,245,40,38],[213,245,40,38],[254,245,40,38],[295,245,40,38]],"orb":[[336,245,12,7],[349,245,12,7],[362,245,12,7],[375,245,12,7]],"spike":[[388,245,26,24],[415,245,26,24],[442,245,26,24],[469,245,26,24],[0,285,26,24],[27,285,26,24]],"crack":[[54,285,48,11],[103,285,48,11],[152,285,48,11],[201,285,48,11],[250,285,48,11]],"bone":[[299,285,9,8],[309,285,7,9],[317,285,9,4],[327,285,6,9],[334,285,8,9]]};
 Promise.all(['k0','k0m','fx','anim','sfx'].map(n=>loadImg('assets/'+n+'.png'+AV))).then(imgs=>{
  const m=AMETA.k[0];const fmap={},cnt={idle:0,walk:0,run:0,wr:0,rw:0,atk:0,slash:0,cast:0,jump:0,hurt:0,death:0};m.frames.forEach(f=>{fmap[f[0]]=[f[1],f[2],f[3],f[4],f[5],f[6]];cnt[f[0].replace(/[0-9]+$/,'')]++});ASSET.k[0]={img:imgs[0],fmap,h:m.h,cnt};
@@ -1507,7 +1507,7 @@ $('treeBtn').onclick=()=>{show('scrTree');renderTree()};
 $('treeBack').onclick=()=>goTitle();
 $('bookBtn').onclick=()=>toast('📖 도감은 준비 중이에요',1300);
 $('achBtn').onclick=()=>toast('🏆 업적은 준비 중이에요',1300);
-$('fieldBtn').onclick=()=>toast('🌾 고요한 초원<br><small>아침부터 밤까지 · 5분 바르굴 · 10분 바알로크</small>',2200);
+$('fieldBtn').onclick=()=>{if($('startBtn').disabled)return;$('startBtn').click()};
 $('prepBack').onclick=()=>goTitle();
 $('goBtn').onclick=()=>startRun();
 $('nameOk').onclick=()=>{SAVE.name=($('nameIn').value.trim()||'본나이트').slice(0,10);save();goTitle()};
