@@ -183,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-21-7';
+const APP_VER='2026-12-23-1';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -276,7 +276,9 @@ function migrate(d){
 let store;
 try{store=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!store||!store.docs)store={cur:null,docs:{}};
-function ensureRounds(d){if(!d.rounds||!d.rounds.length){d.rounds=[{no:1,objs:null,date:null,memo:null}];d.ri=0}if(d.ri==null)d.ri=0;return d}
+// 段差の高さを cm → mm に（古いデータ用）
+function stepsToMM(list){for(const o of list||[])if(o&&o.t==='step'&&!o.hu){o.h=Math.round((+o.h||0)*10);if(o.h2!=null)o.h2=Math.round((+o.h2||0)*10);o.hu='mm'}}
+function ensureRounds(d){stepsToMM(d.objs);for(const r of d.rounds||[])stepsToMM(r.objs);if(!d.rounds||!d.rounds.length){d.rounds=[{no:1,objs:null,date:null,memo:null}];d.ri=0}if(d.ri==null)d.ri=0;return d}
 for(const k in store.docs)ensureRounds(migrate(store.docs[k]));
 let doc=store.docs[store.cur];
 if(!doc){doc=newDoc();store.docs[doc.id]=doc;store.cur=doc.id}
@@ -614,13 +616,13 @@ function drawObj(o,ph,nums){
       for(const [k,hv] of [[1,o.h],[-1,o.h2??o.h]]){
         const px=mx+nx*k*fs(170),py=my+ny*k*fs(170);s+=tri(px,py,-nx*k,-ny*k);
         const lx=vert?mx+nx*k*fs(330):mx,ly=vert?my:my+ny*k*fs(360)+(ny*k>0?fs(30):0);
-        const op={anchor:vert?(nx*k>0?'start':'end'):'middle',fill:'#333'};s+=k===1?lab(o,lx,ly,`敷居 約${hv}cm`,fs(140),op):txt(lx,ly,`約${hv}cm`,fs(140),op);
+        const op={anchor:vert?(nx*k>0?'start':'end'):'middle',fill:'#333'};s+=k===1?lab(o,lx,ly,`敷居 約${hv}mm`,fs(140),op):txt(lx,ly,`約${hv}mm`,fs(140),op);
       }
       return s;
     }
     const tx=mx+nx*fs(150),ty=my+ny*fs(150);s+=tri(tx,ty,nx,ny);
     const lx=vert?mx+nx*fs(330):mx,ly=vert?my:my+ny*fs(330)+(ny>0?fs(40):0);
-    s+=lab(o,lx,ly,`${o.kind||'段差'} 約${o.h}cm`,fs(140),{anchor:vert?(nx>0?'start':'end'):'middle',fill:'#333'});
+    s+=lab(o,lx,ly,`${o.kind||'段差'} 約${o.h}mm`,fs(140),{anchor:vert?(nx>0?'start':'end'):'middle',fill:'#333'});
     return s;
   }
   case 'vrail':{
@@ -885,7 +887,7 @@ function finishStep(pts){
   else{const x=snapTo(bb.cx,q);x1=x2=x;const wx=wallCoord('V',bb.cx,bb.y0,bb.y1,150);if(wx!==null)x1=x2=wx;y1=ext('H',bb.y0,x1);y2=ext('H',bb.y1,x1)}
   // 高い側：家の中心側（上がり框は家の中が高い）
   let side=1;const hc=houseCenter();if(hc){const m=lnorm({x:x1,y:y1},{x:x2,y:y2});side=((hc.x-(x1+x2)/2)*m.x+(hc.y-(y1+y2)/2)*m.y)>=0?1:-1}
-  pushHist();addObjs([{t:'step',x1,y1,x2,y2,h:+(localStorage.getItem('zumen_steph')||10),kind:localStorage.getItem('zumen_stepk')||'段差',side}],true);
+  pushHist();addObjs([{t:'step',x1,y1,x2,y2,h:+(localStorage.getItem('zumen_stephmm')||100),hu:'mm',kind:localStorage.getItem('zumen_stepk')||'段差',side}],true);
 }
 function finishStair(pts){
   const b=bbox(pts),diag=Math.hypot(b.w,b.h),q=snapStep/4;
@@ -1176,11 +1178,11 @@ function openPanel(focusText){
       const m=lnorm({x:o.x1,y:o.y1},{x:o.x2,y:o.y2}),sd=o.side||1,nx=m.x*sd,ny=m.y*sd;
       const nm=k=>Math.abs(ny*k)>=Math.abs(nx*k)?(ny*k<0?'上側':'下側'):(nx*k<0?'左側':'右側');
       for(const [k,key,val] of [[1,'h',o.h],[-1,'h2',o.h2??o.h]]){
-        h+=`<div class="row" style="margin-bottom:4px"><span style="font-size:13px;width:42px;font-weight:700">${nm(k)}</span>${[1,2,3,5].map(v=>`<button data-sth2="${key}:${v}" class="${val==v?'on':''}" style="padding:5px 9px;font-size:12px;border-radius:14px">${v}cm</button>`).join('')}<input data-k="${key}" type="number" inputmode="numeric" value="${esc(val)}" style="width:64px;padding:5px 7px"><span style="font-size:12px">cm</span></div>`;
+        h+=`<div class="row" style="margin-bottom:4px"><span style="font-size:13px;width:42px;font-weight:700">${nm(k)}</span>${[5,10,15,20,30].map(v=>`<button data-sth2="${key}:${v}" class="${val==v?'on':''}" style="padding:5px 9px;font-size:12px;border-radius:14px">${v}mm</button>`).join('')}<input data-k="${key}" type="number" inputmode="numeric" value="${esc(val)}" style="width:64px;padding:5px 7px"><span style="font-size:12px">mm</span></div>`;
       }
     }else{
-    h+=`<div class="chips">${[1,2,3,5,10,15,20,25,30].map(v=>`<button data-sth="${v}" class="${o.h==v?'on':''}">約${v}cm</button>`).join('')}</div>`;
-    h+=`<div class="row"><input data-k="h" type="number" inputmode="numeric" value="${esc(o.h)}" style="width:90px"> <span style="font-size:13px;margin-right:auto">cm</span><button data-a="flipStep">⇅ 高い側</button></div>`;
+    h+=`<div class="chips">${[10,20,30,50,100,150,200,250,300].map(v=>`<button data-sth="${v}" class="${o.h==v?'on':''}">${v}mm</button>`).join('')}</div>`;
+    h+=`<div class="row"><input data-k="h" type="number" inputmode="numeric" value="${esc(o.h)}" style="width:90px"> <span style="font-size:13px;margin-right:auto">mm</span><button data-a="flipStep">⇅ 高い側</button></div>`;
     }
   }else if(o.t==='stair'){
     h+=`<div class="lb">階段の幅</div>`+chips([['700','狭い'],['780','ふつう'],['900','広い']],String(o.w||780),'data-sw')
@@ -1235,8 +1237,8 @@ $('#panel').addEventListener('click',e=>{
   else if(d.sw)o.w=+d.sw;
   else if(d.wk!==undefined){if(d.wk)o.wk=d.wk;else delete o.wk}
   else if(d.bst)o.style=d.bst;
-  else if(d.stk){o.kind=d.stk;localStorage.setItem('zumen_stepk',d.stk);if(d.stk==='敷居'&&o.h>=10){o.h=2;o.h2=1}}
-  else if(d.sth){o.h=+d.sth;localStorage.setItem('zumen_steph',d.sth)}
+  else if(d.stk){o.kind=d.stk;localStorage.setItem('zumen_stepk',d.stk);if(d.stk==='敷居'&&o.h>=100){o.h=20;o.h2=10}}
+  else if(d.sth){o.h=+d.sth;localStorage.setItem('zumen_stephmm',d.sth)}
   else if(d.sth2){const [k,v]=d.sth2.split(':');o[k]=+v}
   else if(d.a==='flipStep')o.side=-(o.side||1);
   else if(d.a==='rot')o.rot=((o.rot||0)+90)%360;
