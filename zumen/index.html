@@ -185,7 +185,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-23-6';
+const APP_VER='2026-12-23-7';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -320,6 +320,9 @@ let hlWidth=localStorage.getItem('zumen_hlw')||'中';
 const DEF_AUTHOR='株式会社一宮福祉サポート　福祉サポート港営業所';
 const getAuthor=()=>localStorage.getItem('zumen_author')??DEF_AUTHOR;
 const useMaguchi=()=>localStorage.getItem('zumen_maguchi')==='1';
+const useLevel=()=>localStorage.getItem('zumen_level')==='1';
+const lvlNum=v=>Number(String(v??0).replace(/[±＋+]/g,'').replace(/[−－]/g,'-'))||0;
+const lvlStr=v=>{const n=lvlNum(v);return n===0?'±0':(n>0?'+':'-')+Math.abs(n)};
 let penMode=localStorage.getItem('zumen_penm')||'normal';
 let lastDoorKind=localStorage.getItem('zumen_dk')||'hinged';
 let lastHlKind=localStorage.getItem('zumen_hlk')||'';
@@ -530,6 +533,7 @@ function placeLabels(list,ph){
   const placed=[],segs=[];
   for(const o of doc.objs){
     if(o.t==='text'){const sz=fs({s:150,m:220,l:320}[o.size]||220);placed.push(lbox(o.x,o.y,o.text||'　',sz,'middle'))}
+    else if(o.t==='lvl'&&useLevel()){const sz=fs(170);placed.push(lbox(o.x,o.y,lvlStr(o.v)+'  ',sz,'middle'))}
     else if(o.t==='wall'&&!(o.wk==='new'&&ph!=='after'))segs.push([{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}]);
     else if(o.t==='rail'&&(ph==='after'||o.existing)){const q=offsetPoly(o.pts,o.off||0);for(let i=1;i<q.length;i++)segs.push([q[i-1],q[i]])}
     else if(o.t==='step')segs.push([{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}]);
@@ -698,6 +702,11 @@ function drawObj(o,ph,nums){
     return `<circle cx="${o.x}" cy="${o.y}" r="170" fill="transparent"/><circle cx="${o.x}" cy="${o.y}" r="${o.existing?45:55}" fill="${VC}"/><circle cx="${o.x}" cy="${o.y}" r="${o.existing?95:110}" fill="none" stroke="${VC}" stroke-width="${o.existing?1.5:2}"/>`
       +(B?lab(o,o.x+(o.ls||1)*fs(230),o.y,B,fs(190),{fill:RED,bold:1}):'');
   }
+  case 'lvl':{
+    if(!useLevel())return '';
+    const sz=fs(170),t=lvlStr(o.v),w=textW(t,sz)+sz*.8,h=sz*1.55;
+    return `<rect x="${o.x-w/2}" y="${o.y-h/2}" width="${w}" height="${h}" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`+txt(o.x,o.y,t,sz,{hit:1});
+  }
   case 'text':{const sz=fs({s:150,m:220,l:320}[o.size]||220);let s='';
     if(o.lead){const col=o.red?RED:'#333',bx=lbox(o.x,o.y,o.text||'　',sz,'middle'),st=boxEdge(bx,{x:o.x,y:o.y},o.lead);
       if(st){const L=hyp(st,o.lead)||1,ux=(o.lead.x-st.x)/L,uy=(o.lead.y-st.y)/L,ah=Math.min(sz*.6,L*.4);
@@ -709,7 +718,7 @@ function drawObj(o,ph,nums){
 function shade(hex){const n=parseInt(hex.slice(1),16),f=.7;return '#'+[16,8,0].map(s=>Math.round(((n>>s)&255)*f).toString(16).padStart(2,'0')).join('')}
 function hlBox(o){const b=bbox(o.pts),m=o.shape==='poly'?0:o.w/2;return{x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m,m}}
 function fbox(o){const sw=(o.rot||0)%180===90,w=sw?o.h:o.w,h=sw?o.w:o.h;return{x0:o.x-w/2,y0:o.y-h/2,x1:o.x+w/2,y1:o.y+h/2,w,h}}
-const ORDER={hl:0,furn:1,stair:1.5,wall:2,step:2.5,door:3,rail:4,vrail:5,text:6};
+const ORDER={lvl:6,hl:0,furn:1,stair:1.5,wall:2,step:2.5,door:3,rail:4,vrail:5,text:6};
 function drawAll(ph,withIds){
   const nums=modNums();LABS=[];LABID=withIds;
   const out=doc.objs.map((o,i)=>[o,i]).sort((a,b)=>(ORDER[a[0].t]-ORDER[b[0].t])||(a[1]-b[1]))
@@ -1059,7 +1068,7 @@ svg.addEventListener('pointermove',e=>{
   if(g.type==='move'){
     if(!g.moved&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<6)return;
     g.moved=true;const o=getObj(g.id),O=g.orig;
-    const st=(o.t==='text'||o.t==='hl'||o.t==='furn')?0:snapStep/2;
+    const st=(o.t==='text'||o.t==='hl'||o.t==='furn'||o.t==='lvl')?0:snapStep/2;
     const dx=snapTo(w.x-g.start.x,st),dy=snapTo(w.y-g.start.y,st);
     if('x1' in O){o.x1=O.x1+dx;o.y1=O.y1+dy;o.x2=O.x2+dx;o.y2=O.y2+dy}
     else if(O.pts){o.pts=O.pts.map(p=>({x:p.x+dx,y:p.y+dy}))}
@@ -1207,7 +1216,7 @@ svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(e.pointerTy
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 
 /* ================= property panel ================= */
-const TNAME={step:'段差',stair:'階段',wall:'壁',door:'扉',rail:'手すり（横）',vrail:'手すり（縦）',hl:'蛍光ペン（工事範囲）',furn:'家具',text:'文字'};
+const TNAME={lvl:'床の高さ',step:'段差',stair:'階段',wall:'壁',door:'扉',rail:'手すり（横）',vrail:'手すり（縦）',hl:'蛍光ペン（工事範囲）',furn:'家具',text:'文字'};
 function cleanupText(){const o=sel&&getObj(sel);if(o&&o.t==='text'&&!String(o.text).trim()){doc.objs=doc.objs.filter(x=>x!==o);save();render()}}
 function chips(items,cur,attr){return `<div class="chips">${items.map(([v,label,color])=>`<button ${attr}="${esc(v)}" class="${v===cur?'on':''}">${color?`<i style="background:${color}"></i>`:''}${esc(label)}</button>`).join('')}</div>`}
 function placeUI(o){
@@ -1264,6 +1273,9 @@ function openPanel(focusText){
   }else if(o.t==='stair'){
     h+=`<div class="lb">階段の幅</div>`+chips([['700','狭い'],['780','ふつう'],['900','広い']],String(o.w||780),'data-sw')
       +`<div class="lb" style="margin-bottom:8px">●から矢印の先に向かって上ります（矢印の先が「上」）。角の丸をドラッグすると長さを変えられます</div>`;
+  }else if(o.t==='lvl'){
+    h+=`<div class="chips">${[0,10,20,30,50,-30,-60,-100,-150].map(v=>`<button data-lv="${v}" class="${lvlNum(o.v)===v?'on':''}">${lvlStr(v)}</button>`).join('')}</div>`;
+    h+=`<div class="row"><input data-k="v" value="${esc(lvlStr(o.v))}" inputmode="text" placeholder="例：+15 / -80" style="width:110px"><span style="font-size:13px">mm（基準の部屋を±0にします）</span></div>`;
   }else if(o.t==='text'){
     h+=`<div style="font-size:16px;font-weight:700;margin:2px 0 8px">「${esc(o.text)}」</div><div class="acts" style="margin-bottom:8px"><button class="pri" data-a="editText">文字を直す</button></div>`;
     h+=`<div class="acts" style="margin-bottom:6px">${o.lead?'<button data-a="leadOff">線を消す</button><span style="font-size:12px;color:var(--mute);align-self:center">矢印の先の丸をドラッグで移動</span>':'<button data-a="leadOn">↗ 線でつなぐ</button>'}</div>`;
@@ -1327,6 +1339,7 @@ $('#panel').addEventListener('click',e=>{
   else if(d.a==='resetLab')delete o.lo;
   else if(d.a==='leadOn'){hist.pop();updUndo();pendingLead=o.id;$('#panel').classList.remove('show');$('#qbar').classList.remove('show');toast('つなぐ場所をタップしてください');return}
   else if(d.a==='leadOff')delete o.lead;
+  else if(d.lv!==undefined)o.v=+d.lv;
   else if(d.mtr!==undefined){if(o.mt)delete o.mt[d.mtr]}
   else if(d.a==='editText'){hist.pop();updUndo();openTextEdit(o);return}
   else if(d.a==='dup'){const c=clone(o);c.id='o'+(doc.seq++);if(c.pts)c.pts=c.pts.map(p=>({x:p.x+snapStep,y:p.y+snapStep}));else{c.x+=snapStep;c.y+=snapStep}delete c.lo;doc.objs.push(c);sel=c.id}
@@ -1345,6 +1358,7 @@ function stairIcon(k){const pts=STAIRS[k].pts.map(([x,y])=>({x,y})),o={t:'stair'
 function openFurn(){
   modal(`<h2><span>家具・設備・階段を置く</span><button data-m="close">閉じる</button></h2><div class="fgrid">${Object.keys(FURN).filter(k=>!FURN[k].hidden&&!FURN[k].out).map(k=>`<button data-f="${k}">${furnIcon(k)}${FURN[k].n}</button>`).join('')}</div>
   <div class="sec">屋外・庭</div><div class="fgrid">${Object.keys(FURN).filter(k=>FURN[k].out).map(k=>`<button data-f="${k}">${furnIcon(k)}${FURN[k].n}</button>`).join('')}</div>
+  ${useLevel()?`<div class="sec">床の高さ</div><div class="fgrid"><button data-lvl="1"><svg viewBox="0 0 60 60" class="psvg"><rect x="8" y="18" width="44" height="24" fill="#fff" stroke="#222" stroke-width="1.6"/><text x="30" y="35" font-size="14" text-anchor="middle">±0</text></svg>床の高さ</button></div>`:''}
   <div class="sec">階段</div><div class="fgrid">${Object.keys(STAIRS).map(k=>`<button data-st="${k}">${stairIcon(k)}${STAIRS[k].n}</button>`).join('')}</div>
   <p class="note">変わった形の階段は、ツールの「階段ペン」で上る方向に線を描いて作れます。</p><p class="note">画面の真ん中に置かれます。ドラッグで移動、角の丸で大きさ変更、「90°回転」で向きを変えられます。</p>`);
   $('#mbox').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
@@ -1352,6 +1366,7 @@ function openFurn(){
     setTool('select');pushHist();
     addObjs([{t:'furn',kind:k,x:snapTo(c.x,st),y:snapTo(c.y,st),w:F.w,h:F.h,rot:0,rep:false,bstyle:'和式'}],true);
   });
+  $('#mbox').querySelectorAll('[data-lvl]').forEach(b=>b.onclick=()=>{closeModal();const c=viewCenter();setTool('select');pushHist();addObjs([{t:'lvl',x:Math.round(c.x),y:Math.round(c.y),v:0}],true)});
   $('#mbox').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
     const S=STAIRS[b.dataset.st];closeModal();const c=viewCenter(),st=snapStep/2,cx=snapTo(c.x,st),cy=snapTo(c.y,st);
     setTool('select');pushHist();addObjs([{t:'stair',pts:S.pts.map(([x,y])=>({x:cx+x,y:cy+y})),w:780}],true);
@@ -1413,6 +1428,8 @@ function openMenu(){
   <div class="chips">${[[910,'1マス'],[455,'半マス'],[227.5,'細かく（1/4マス）']].map(([v,n])=>`<button data-snap="${v}" class="${snapStep==v?'on':''}">${n}</button>`).join('')}</div>
   <div class="lb">扉の間口の幅（たまに使う機能）</div>
   <div class="chips"><button id="nMag" class="${useMaguchi()?'on':''}">間口の幅を使う：${useMaguchi()?'オン':'オフ'}</button></div>
+  <div class="lb">部屋の床の高さ（たまに使う機能）</div>
+  <div class="chips"><button id="nLvl" class="${useLevel()?'on':''}">床の高さを使う：${useLevel()?'オン':'オフ'}</button></div>
   <div class="lb">Apple Pencil</div>
   <div class="chips"><button id="nPen" class="${penSeen?'on':''}">ペンだけで描く（指は画面移動）</button></div>
   <div class="lb">作成者（PDFの作成者欄に入る文字）</div>
@@ -1435,6 +1452,7 @@ function openMenu(){
   $('#mbox').querySelectorAll('[data-purge]').forEach(el=>el.onclick=()=>{const t=store.trash[el.dataset.purge];if(!t||!confirm(`「${t.doc.meta.name||'（無題）'}」を完全に削除します。元に戻せません。よろしいですか？`))return;delete store.trash[t.doc.id];save();openMenu()});
   $('#mbox').querySelectorAll('[data-snap]').forEach(el=>el.onclick=()=>{snapStep=+el.dataset.snap;localStorage.setItem('zumen_snap3',snapStep);openMenu()});
   $('#nMag').onclick=()=>{localStorage.setItem('zumen_maguchi',useMaguchi()?'0':'1');render();openMenu()};
+  $('#nLvl').onclick=()=>{localStorage.setItem('zumen_level',useLevel()?'0':'1');render();openMenu()};
   $('#nPen').onclick=()=>{penSeen=!penSeen;localStorage.setItem('zumen_pen',penSeen?'1':'0');updTools();openMenu()};
   $('#mbox').querySelectorAll('[data-mte]').forEach(b=>b.onclick=()=>{const [id,sub]=b.dataset.mte.split('|'),o=getObj(id),it=modItems().find(i=>i.o===o&&i.sub===sub);if(!o||!it)return;
     const v=prompt('改修内容の文を直してください（空にすると自動に戻ります）',it.text);if(v===null)return;pushHist();o.mt=o.mt||{};if(v.trim()&&v.trim()!==autoModText(modGroups().find(g=>g.objs[0]===o&&(g.sub||'')===sub)))o.mt[sub]=v.trim();else delete o.mt[sub];save();render();openMenu()});
