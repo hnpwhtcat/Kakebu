@@ -183,7 +183,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-23-1';
+const APP_VER='2026-12-23-3';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -500,7 +500,55 @@ function modItems(){return modGroups().map(g=>{const o=g.objs[0];const notes=[..
 /* ================= drawing ================= */
 function txt(x,y,s,size,o={}){return `<text x="${x}" y="${y}" font-size="${size}" fill="${o.fill||INK}" text-anchor="${o.anchor||'middle'}" dominant-baseline="middle" font-weight="${o.bold?700:400}" ${o.hit?'':'pointer-events="none"'} style="paint-order:stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">${esc(s)}</text>`}
 let LABS=null,LABID=false;
-function lab(o,x,y,str,size,opts={}){const lo=o.lo||{x:0,y:0},m=`<g data-lab="1">${txt(x+lo.x,y+lo.y,str,size,{...opts,hit:1})}</g>`;if(LABS){LABS.push(LABID?`<g data-id="${o.id}">${m}</g>`:m);return ''}return m}
+function lab(o,x,y,str,size,opts={}){
+  if(LABS){LABS.push({o,x,y,str,size,opts});return ''}
+  const lo=o.lo||{x:0,y:0};return `<g data-lab="1">${txt(x+lo.x,y+lo.y,str,size,{...opts,hit:1})}</g>`;
+}
+// ---- 文字の自動配置（重なりを避ける） ----
+let AUTO={};
+const textW=(str,size)=>[...String(str)].reduce((a,ch)=>a+(/[\x20-\x7e]/.test(ch)?.58:1),0)*size;
+function lbox(x,y,str,size,anchor){const pd=size*.12,w=textW(str,size),h=size*1.15,x0=anchor==='start'?x:anchor==='end'?x-w:x-w/2;return{x0:x0-pd,y0:y-h/2-pd,x1:x0+w+pd,y1:y+h/2+pd}}
+const boxHit=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
+function segBoxHit(a,b,r){
+  if(Math.max(a.x,b.x)<r.x0||Math.min(a.x,b.x)>r.x1||Math.max(a.y,b.y)<r.y0||Math.min(a.y,b.y)>r.y1)return false;
+  const inside=p=>p.x>r.x0&&p.x<r.x1&&p.y>r.y0&&p.y<r.y1;if(inside(a)||inside(b))return true;
+  const c=[{x:r.x0,y:r.y0},{x:r.x1,y:r.y0},{x:r.x1,y:r.y1},{x:r.x0,y:r.y1}];
+  for(let i=0;i<4;i++)if(segX(a,b,c[i],c[(i+1)%4]))return true;return false;
+}
+function placeLabels(list,ph){
+  const placed=[],segs=[];
+  for(const o of doc.objs){
+    if(o.t==='text'){const sz=fs({s:150,m:220,l:320}[o.size]||220);placed.push(lbox(o.x,o.y,o.text||'　',sz,'middle'))}
+    else if(o.t==='wall'&&!(o.wk==='new'&&ph!=='after'))segs.push([{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}]);
+    else if(o.t==='rail'&&(ph==='after'||o.existing)){const q=offsetPoly(o.pts,o.off||0);for(let i=1;i<q.length;i++)segs.push([q[i-1],q[i]])}
+    else if(o.t==='step')segs.push([{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}]);
+    if(o.t==='step'){const m=lnorm({x:o.x1,y:o.y1},{x:o.x2,y:o.y2}),mx=(o.x1+o.x2)/2,my=(o.y1+o.y2)/2,z=fs(120);for(const k of [1,-1]){const d=fs(160)*k*(o.side||1);placed.push({x0:mx+m.x*d-z,y0:my+m.y*d-z,x1:mx+m.x*d+z,y1:my+m.y*d+z})}}
+    if(o.t==='vrail'&&(ph==='after'||o.existing))placed.push({x0:o.x-120,y0:o.y-120,x1:o.x+120,y1:o.y+120});
+  }
+  // 動かせない文字（手で動かした物・固定表示）を先に置く
+  const fixedFirst=list.map((L,i)=>({L,i,fixed:!!(L.o.lo||L.opts.fixed)})).sort((a,b)=>(b.fixed-a.fixed)||(a.i-b.i));
+  const out=[];AUTO={};
+  for(const {L,fixed} of fixedFirst){
+    const an=L.opts.anchor||'middle';
+    if(fixed){const lo=L.opts.fixed?{x:0,y:0}:L.o.lo;const bx=lbox(L.x+lo.x,L.y+lo.y,L.str,L.size,an);placed.push(bx);out.push({L,dx:lo.x,dy:lo.y});continue}
+    let best=null;
+    const cands=[[0,0]];for(const k of [.8,1.4,2.1,2.8])for(const [ax,ay] of [[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1]])cands.push([ax*k*L.size*(ax&&!ay?1.4:1),ay*k*L.size]);
+    for(const [dx,dy] of cands){
+      const bx=lbox(L.x+dx,L.y+dy,L.str,L.size,an);
+      let ov=0;for(const p of placed)if(boxHit(bx,p))ov++;
+      let lh=0;for(const [a,b] of segs)if(segBoxHit(a,b,bx))lh++;
+      const sc=ov*1000+lh*30+Math.hypot(dx,dy)/L.size;
+      if(!best||sc<best.sc)best={sc,dx,dy,bx};
+      if(ov===0&&lh===0)break;
+    }
+    placed.push(best.bx);out.push({L,dx:best.dx,dy:best.dy});if(!L.opts.fixed)AUTO[L.o.id]={x:Math.round(best.dx),y:Math.round(best.dy)};
+  }
+  return out.map(({L,dx,dy})=>{
+    if(L.opts.fixed)return txt(L.x,L.y,L.str,L.size,L.opts);
+    const m=`<g data-lab="1">${txt(L.x+dx,L.y+dy,L.str,L.size,{...L.opts,hit:1})}</g>`;
+    return LABID?`<g data-id="${L.o.id}">${m}</g>`:m;
+  }).join('');
+}
 function hitLine(x1,y1,x2,y2,w=22){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="${w}" pointer-events="stroke"/>`}
 const P=(x,y)=>`${Math.round(x)},${Math.round(y)}`;
 function drawObj(o,ph,nums){
@@ -616,7 +664,7 @@ function drawObj(o,ph,nums){
       for(const [k,hv] of [[1,o.h],[-1,o.h2??o.h]]){
         const px=mx+nx*k*fs(170),py=my+ny*k*fs(170);s+=tri(px,py,-nx*k,-ny*k);
         const lx=vert?mx+nx*k*fs(330):mx,ly=vert?my:my+ny*k*fs(360)+(ny*k>0?fs(30):0);
-        const op={anchor:vert?(nx*k>0?'start':'end'):'middle',fill:'#333'};s+=k===1?lab(o,lx,ly,`敷居 約${hv}mm`,fs(140),op):txt(lx,ly,`約${hv}mm`,fs(140),op);
+        const op={anchor:vert?(nx*k>0?'start':'end'):'middle',fill:'#333'};s+=k===1?lab(o,lx,ly,`敷居 約${hv}mm`,fs(140),op):lab(o,lx,ly,`約${hv}mm`,fs(140),{...op,fixed:1});
       }
       return s;
     }
@@ -642,8 +690,9 @@ const ORDER={hl:0,furn:1,stair:1.5,wall:2,step:2.5,door:3,rail:4,vrail:5,text:6}
 function drawAll(ph,withIds){
   const nums=modNums();LABS=[];LABID=withIds;
   const out=doc.objs.map((o,i)=>[o,i]).sort((a,b)=>(ORDER[a[0].t]-ORDER[b[0].t])||(a[1]-b[1]))
-    .map(([o])=>{const m=drawObj(o,ph,nums);return withIds?`<g data-id="${o.id}"${NEWIDS.has(o.id)?' class="pop"':''}>${m}</g>`:m}).join('')+LABS.join('');
-  LABS=null;return out;
+    .map(([o])=>{const m=drawObj(o,ph,nums);return withIds?`<g data-id="${o.id}"${NEWIDS.has(o.id)?' class="pop"':''}>${m}</g>`:m}).join('');
+  const labs=placeLabels(LABS,ph);LABS=null;
+  return out+labs;
 }
 function bounds(objs){
   const pts=[];
@@ -929,7 +978,7 @@ function selectStart(e,w){
   const h=e.target.closest('[data-h]');
   if(h&&sel){g={type:'handle',h:+h.dataset.h,id:sel,orig:clone(getObj(sel)),pre:JSON.stringify(doc.objs),moved:false};return}
   const lb=e.target.closest('[data-lab]'),id=objAt(e.target);
-  if(id){if(sel!==id){cleanupText();sel=id;openPanel()}drawUI();g={type:lb?'label':'move',id,start:w,orig:clone(getObj(id)),pre:JSON.stringify(doc.objs),moved:false,sx:e.clientX,sy:e.clientY};return}
+  if(id){if(sel!==id){cleanupText();sel=id;openPanel()}drawUI();g={auto:AUTO[id]?{...AUTO[id]}:null,type:lb?'label':'move',id,start:w,orig:clone(getObj(id)),pre:JSON.stringify(doc.objs),moved:false,sx:e.clientX,sy:e.clientY};return}
   if(sel){cleanupText();sel=null;openPanel();drawUI()}
   g={type:'pan',sx:e.clientX,sy:e.clientY,v:{...view}};
 }
@@ -979,7 +1028,7 @@ svg.addEventListener('pointermove',e=>{
   const w=toW(e);
   if(g.type==='label'){
     if(!g.moved&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<6)return;
-    g.moved=true;const o=getObj(g.id),lo=g.orig.lo||{x:0,y:0};o.lo={x:Math.round(lo.x+w.x-g.start.x),y:Math.round(lo.y+w.y-g.start.y)};render();return;
+    g.moved=true;const o=getObj(g.id),lo=g.orig.lo||g.auto||{x:0,y:0};o.lo={x:Math.round(lo.x+w.x-g.start.x),y:Math.round(lo.y+w.y-g.start.y)};render();return;
   }
   if(g.type==='move'){
     if(!g.moved&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<6)return;
