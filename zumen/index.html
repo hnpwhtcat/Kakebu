@@ -91,6 +91,8 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 .list .it.cur b{color:var(--ai)}
 .mods{margin:0;padding:0;list-style:none;font-size:13px}
 .mods li{padding:5px 0;border-bottom:1px solid var(--line)}
+.mods .grip{touch-action:none;cursor:grab;font-size:18px;color:var(--mute);padding:4px 8px;margin-left:-4px;user-select:none}
+.mods li.drag{box-shadow:0 4px 14px rgba(0,0,0,.18);position:relative;z-index:2;border-radius:8px}
 .sec{font-size:12px;color:var(--mute);margin:14px 0 6px;font-weight:700}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .fgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:12px}
@@ -183,7 +185,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-23-4';
+const APP_VER='2026-12-23-5';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -276,6 +278,9 @@ function migrate(d){
 let store;
 try{store=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!store||!store.docs)store={cur:null,docs:{}};
+if(!store.trash)store.trash={};
+for(const k in store.trash)if(Date.now()-store.trash[k].at>30*864e5)delete store.trash[k];
+let editDocs=false;
 // 段差の高さを cm → mm に（古いデータ用）
 function stepsToMM(list){for(const o of list||[])if(o&&o.t==='step'&&!o.hu){o.h=Math.round((+o.h||0)*10);if(o.h2!=null)o.h2=Math.round((+o.h2||0)*10);o.hu='mm'}}
 function ensureRounds(d){stepsToMM(d.objs);for(const r of d.rounds||[])stepsToMM(r.objs);if(!d.rounds||!d.rounds.length){d.rounds=[{no:1,objs:null,date:null,memo:null}];d.ri=0}if(d.ri==null)d.ri=0;return d}
@@ -478,11 +483,15 @@ function modGroups(){
       if(o.t==='hl')key='hl|'+o.kind+'|'+(o.kind==='その他'?o.label||'':'')+'|'+placeOf(o);
       if(o.t==='wall')key='wall|'+o.wk+'|'+placeOf(o);
       if(key&&map[key]){map[key].objs.push(o);continue}
-      const g={n:++n,objs:[o],sub};if(key)map[key]=g;out.push(g);
+      const g={n:0,objs:[o],sub,idx:out.length};if(key)map[key]=g;out.push(g);
     }
   }
+  // 並べ替えた順番（o.ord）→ なければ描いた順
+  const ordOf=g=>{const v=g.objs[0].ord&&g.objs[0].ord[g.sub||''];return v!=null?v:1e6+g.idx};
+  out.sort((a,b)=>ordOf(a)-ordOf(b));out.forEach((g,i)=>g.n=i+1);
   return out;
 }
+function applyModOrder(groups){groups.forEach((g,i)=>{const o=g.objs[0];o.ord=o.ord||{};o.ord[g.sub||'']=i})}
 function modNums(){const m={};for(const g of modGroups()){g.objs.forEach((o,i)=>(m[o.id]=m[o.id]||[]).push(i===0?g.n:-g.n))}return m}
 function hlName(o){return o.kind==='その他'?(o.label||'その他の工事'):o.kind}
 function modText(o,sub){
@@ -1392,12 +1401,13 @@ function openMenu(){
   const docs=Object.values(store.docs).sort((a,b)=>b.updated-a.updated);
   modal(`<h2><span>メニュー</span><button data-m="close">閉じる</button></h2>
   <div class="acts" style="margin-bottom:6px"><button class="pri" id="nNew">＋ 新しい図面</button><button id="nDup">この図面を複製</button></div>
-  <div class="sec">図面一覧（${docs.length}件）</div>
+  <div class="sec" style="display:flex;align-items:center">図面一覧（${docs.length}件）<button id="nEditDocs" style="margin-left:auto;padding:3px 10px;font-size:12px">${editDocs?'完了':'編集'}</button></div>
   <input id="nSearch" placeholder="🔍 名前・住所で探す" autocomplete="off" style="margin-bottom:4px">
-  <div class="list" id="docList">${docs.map(d=>`<div class="it ${d.id===doc.id?'cur':''}" data-q="${esc(((d.meta.name||'')+' '+(d.meta.addr||'')).replace(/[\s　]/g,'').toLowerCase())}"><div class="m" data-open="${d.id}"><b>${esc(d.meta.name||'（無題）')}${d.meta.name?' 様':''}${(d.rounds||[]).length>1?`<span style="font-weight:400;color:var(--ai);font-size:12px">　工事${d.rounds.length}回</span>`:''}</b><span>${esc(d.meta.addr||'')} ${new Date(d.updated).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric'})}更新</span></div><button data-open="${d.id}">開く</button><button class="dng" data-delete="${d.id}">削除</button></div>`).join('')}</div>
+  <div class="list" id="docList">${docs.map(d=>`<div class="it ${d.id===doc.id?'cur':''}" data-q="${esc(((d.meta.name||'')+' '+(d.meta.addr||'')).replace(/[\s　]/g,'').toLowerCase())}"><div class="m" data-open="${d.id}"><b>${esc(d.meta.name||'（無題）')}${d.meta.name?' 様':''}${(d.rounds||[]).length>1?`<span style="font-weight:400;color:var(--ai);font-size:12px">　工事${d.rounds.length}回</span>`:''}</b><span>${esc(d.meta.addr||'')} ${new Date(d.updated).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric'})}更新</span></div><button data-open="${d.id}">開く</button>${editDocs?`<button class="dng" data-delete="${d.id}">削除</button>`:''}</div>`).join('')}</div>
+  ${Object.keys(store.trash).length?`<details style="margin-top:6px"><summary style="font-size:13px;color:var(--mute);cursor:pointer">🗑 ゴミ箱（${Object.keys(store.trash).length}件・30日で自動削除）</summary><div class="list">${Object.values(store.trash).sort((a,b)=>b.at-a.at).map(t=>`<div class="it"><div class="m"><b>${esc(t.doc.meta.name||'（無題）')}</b><span>${new Date(t.at).toLocaleDateString('ja-JP')}に削除・あと${Math.max(0,30-Math.floor((Date.now()-t.at)/864e5))}日</span></div><button data-untrash="${t.doc.id}">元に戻す</button><button class="dng" data-purge="${t.doc.id}">完全に削除</button></div>`).join('')}</div></details>`:''}
   <div class="sec">改修箇所一覧（理由書・見積用）</div>
   ${modListHTML()}
-  <div class="acts" style="margin-top:8px"><button id="nCopy">一覧をコピー</button></div>
+  <div class="acts" style="margin-top:8px"><button id="nCopy">一覧をコピー</button>${modItems().length>1?'<button id="nByRoom">部屋ごとに並べる</button><button id="nOrdReset">描いた順に戻す</button>':''}</div>
   <div class="sec">設定</div>
   <div class="lb">マス目への吸い付き</div>
   <div class="chips">${[[910,'1マス'],[455,'半マス'],[227.5,'細かく（1/4マス）']].map(([v,n])=>`<button data-snap="${v}" class="${snapStep==v?'on':''}">${n}</button>`).join('')}</div>
@@ -1418,12 +1428,19 @@ function openMenu(){
   $('#nNew').onclick=()=>{doc=newDoc();store.docs[doc.id]=doc;resetDoc();closeModal();openMeta()};
   $('#nDup').onclick=()=>{const c=clone(doc);c.id='d'+Date.now().toString(36);c.meta.name=(c.meta.name||'無題')+'（コピー）';doc=c;store.docs[c.id]=c;resetDoc();closeModal();toast('複製しました')};
   $('#mbox').querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{doc=store.docs[el.dataset.open];resetDoc();closeModal()});
-  $('#mbox').querySelectorAll('[data-delete]').forEach(el=>el.onclick=()=>{const d=store.docs[el.dataset.delete];if(!confirm(`「${d.meta.name||'（無題）'}」を削除しますか？`))return;delete store.docs[d.id];if(d.id===doc.id){doc=Object.values(store.docs)[0]||newDoc();store.docs[doc.id]=doc;resetDoc()}else save();openMenu()});
+  $('#nEditDocs').onclick=()=>{editDocs=!editDocs;openMenu()};
+  $('#mbox').querySelectorAll('[data-delete]').forEach(el=>el.onclick=()=>{const d=store.docs[el.dataset.delete];if(!confirm(`「${d.meta.name||'（無題）'}」をゴミ箱に入れますか？（30日以内なら元に戻せます）`))return;
+    store.trash[d.id]={doc:d,at:Date.now()};delete store.docs[d.id];if(d.id===doc.id){doc=Object.values(store.docs).sort((a,b)=>b.updated-a.updated)[0]||newDoc();store.docs[doc.id]=doc;resetDoc()}else save();openMenu();toast('ゴミ箱に入れました')});
+  $('#mbox').querySelectorAll('[data-untrash]').forEach(el=>el.onclick=()=>{const t=store.trash[el.dataset.untrash];if(!t)return;store.docs[t.doc.id]=t.doc;delete store.trash[t.doc.id];save();openMenu();toast('元に戻しました')});
+  $('#mbox').querySelectorAll('[data-purge]').forEach(el=>el.onclick=()=>{const t=store.trash[el.dataset.purge];if(!t||!confirm(`「${t.doc.meta.name||'（無題）'}」を完全に削除します。元に戻せません。よろしいですか？`))return;delete store.trash[t.doc.id];save();openMenu()});
   $('#mbox').querySelectorAll('[data-snap]').forEach(el=>el.onclick=()=>{snapStep=+el.dataset.snap;localStorage.setItem('zumen_snap3',snapStep);openMenu()});
   $('#nMag').onclick=()=>{localStorage.setItem('zumen_maguchi',useMaguchi()?'0':'1');render();openMenu()};
   $('#nPen').onclick=()=>{penSeen=!penSeen;localStorage.setItem('zumen_pen',penSeen?'1':'0');updTools();openMenu()};
   $('#mbox').querySelectorAll('[data-mte]').forEach(b=>b.onclick=()=>{const [id,sub]=b.dataset.mte.split('|'),o=getObj(id),it=modItems().find(i=>i.o===o&&i.sub===sub);if(!o||!it)return;
     const v=prompt('改修内容の文を直してください（空にすると自動に戻ります）',it.text);if(v===null)return;pushHist();o.mt=o.mt||{};if(v.trim()&&v.trim()!==autoModText(modGroups().find(g=>g.objs[0]===o&&(g.sub||'')===sub)))o.mt[sub]=v.trim();else delete o.mt[sub];save();render();openMenu()});
+  initModDrag();
+  const br=$('#nByRoom');if(br)br.onclick=()=>{pushHist();const gs=modGroups(),first={};gs.forEach((g,i)=>{const p=placeOf(g.objs[0]);if(!(p in first))first[p]=i});gs.sort((a,b)=>(first[placeOf(a.objs[0])]-first[placeOf(b.objs[0])])||(a.n-b.n));applyModOrder(gs);save();render();openMenu();toast('部屋ごとに並べました')};
+  const orr=$('#nOrdReset');if(orr)orr.onclick=()=>{pushHist();for(const o of doc.objs)delete o.ord;save();render();openMenu();toast('描いた順に戻しました')};
   $('#nCopy').onclick=async()=>{const t=modListText();try{await navigator.clipboard.writeText(t);toast('コピーしました')}catch(e){prompt('コピーしてください',t)}};
   $('#nScale').onclick=()=>{
     if(!confirm('壁・扉・手すり・階段・蛍光ペンの位置を2倍に広げます（家具と文字の大きさはそのまま）。よろしいですか？'))return;
@@ -1447,7 +1464,7 @@ function openMenu(){
 function lastBkText(){const t=+localStorage.getItem('zumen_lastbk')||0;return t?new Date(t).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'まだありません'}
 function backupFile(){
   save();const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-  const data={app:'zumen-backup',ver:1,created:Date.now(),docs:store.docs,author:getAuthor()};
+  const data={app:'zumen-backup',ver:1,created:Date.now(),docs:store.docs,trash:store.trash,author:getAuthor()};
   return new File([JSON.stringify(data)],`図面バックアップ_${ymd}.json`,{type:'application/json'});
 }
 async function doBackup(){
@@ -1464,6 +1481,7 @@ function restoreBackup(data){
   const list=Object.values(data.docs);
   if(!confirm(`バックアップの図面${list.length}件を読み込みます。同じ図面がある場合は、新しい方を残します。よろしいですか？`))return;
   let n=0;for(const d of list){ensureRounds(migrate(d));const cur=store.docs[d.id];if(!cur||(d.updated||0)>(cur.updated||0)){store.docs[d.id]=d;n++}}
+  if(data.trash)for(const k in data.trash)if(!store.docs[k]&&!store.trash[k])store.trash[k]=data.trash[k];
   if(data.author&&!localStorage.getItem('zumen_author'))localStorage.setItem('zumen_author',data.author);
   for(const k in store.docs)if(!store.docs[k].objs.length&&!store.docs[k].meta.name&&Object.keys(store.docs).length>1)delete store.docs[k];
   doc=Object.values(store.docs).sort((x,y)=>y.updated-x.updated)[0];resetDoc();closeModal();toast(`${n}件の図面を戻しました`);
@@ -1478,7 +1496,27 @@ function bkReminder(){
   $('#rbOk').onclick=doBackup;$('#rbLater').onclick=()=>{localStorage.setItem('zumen_bksnooze',now+D);closeModal()};
 }
 setTimeout(bkReminder,2500);
-function modListHTML(){const it=modItems();if(!it.length)return '<div style="font-size:13px;color:var(--mute)">改修箇所はまだありません</div>';return `<ul class="mods">${it.map(i=>`<li style="display:flex;gap:6px;align-items:center"><span style="flex:1"><b style="color:${RED}">${circ(i.n)}</b> ${i.place?`〔${esc(i.place)}〕`:''}${esc(i.text)}${i.edited?'<span style="font-size:11px;color:var(--ai)">（修正済）</span>':''}</span><button data-mte="${i.o.id}|${i.sub}" style="padding:3px 9px;font-size:13px">✎</button></li>`).join('')}</ul>`}
+function modListHTML(){const it=modItems();if(!it.length)return '<div style="font-size:13px;color:var(--mute)">改修箇所はまだありません</div>';return `<ul class="mods" id="modUl">${it.map(i=>`<li data-gk="${i.o.id}|${i.sub}" style="display:flex;gap:6px;align-items:center;background:#fff"><span class="grip" title="ドラッグで並べ替え">≡</span><span style="flex:1"><b style="color:${RED}">${circ(i.n)}</b> ${i.place?`〔${esc(i.place)}〕`:''}${esc(i.text)}${i.edited?'<span style="font-size:11px;color:var(--ai)">（修正済）</span>':''}</span><button data-mte="${i.o.id}|${i.sub}" style="padding:3px 9px;font-size:13px">✎</button></li>`).join('')}</ul>`}
+// 改修箇所一覧：ドラッグで並べ替え
+function initModDrag(){
+  const ul=$('#modUl');if(!ul)return;
+  ul.querySelectorAll('.grip').forEach(gp=>gp.addEventListener('pointerdown',e=>{
+    e.preventDefault();const li=gp.closest('li');li.classList.add('drag');
+    const grab=e.clientY-li.getBoundingClientRect().top;
+    const mv=ev=>{
+      const sibs=[...ul.children].filter(x=>x!==li);let before=null;
+      for(const x of sibs){const r=x.getBoundingClientRect();if(ev.clientY<r.top+r.height/2){before=x;break}}
+      if(li.nextElementSibling!==before)ul.insertBefore(li,before);
+      li.style.transform='';const nt=li.getBoundingClientRect().top;li.style.transform=`translateY(${ev.clientY-grab-nt}px)`;
+    };
+    const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+      li.classList.remove('drag');li.style.transform='';
+      const keys=[...ul.children].map(x=>x.dataset.gk),gs=modGroups(),byKey={};gs.forEach(g=>byKey[g.objs[0].id+'|'+(g.sub||'')]=g);
+      const ordered=keys.map(k=>byKey[k]).filter(Boolean);if(ordered.map(g=>g.n).join()===gs.map(g=>g.n).join())return;
+      pushHist();applyModOrder(ordered);save();render();openMenu();};
+    window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  }));
+}
 function modListText(){return modItems().map(i=>`${circ(i.n)} ${i.place?`〔${i.place}〕`:''}${i.text}`).join('\n')}
 function resetDoc(){sel=null;hist=[];redoS=[];updUndo();save();setPhase('after');openPanel();requestAnimationFrame(fitView)}
 
