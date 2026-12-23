@@ -185,7 +185,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-23-5';
+const APP_VER='2026-12-23-6';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -1563,6 +1563,7 @@ function openShare(){
    <div class="it"><div class="m"><b>改修前・改修後（2ページ）</b><span>申請用の基本セット</span></div><button class="pri" data-p="both">PDFを作る</button></div>
    <div class="it"><div class="m"><b>改修後のみ</b><span>改修箇所を色で表示</span></div><button data-p="after">PDFを作る</button></div>
    <div class="it"><div class="m"><b>改修前のみ</b><span>現況図</span></div><button data-p="before">PDFを作る</button></div>
+   <div class="it"><div class="m"><b>改修前・改修後（1枚）</b><span>左に改修前、右に改修後、真ん中に改修内容</span></div><button data-p="combo">PDFを作る</button></div>
   </div>
   <div id="shareArea"></div>
   <p class="note">PDFができたら「共有する」を押すと、LINE・メール・「ファイルに保存」などを選べます。用紙の向きは利用者情報で変更できます（現在：A4 ${doc.meta.orient==='portrait'?'縦':'横'}）。</p>`);
@@ -1611,7 +1612,7 @@ function pageSVG(ph){
   const m=doc.meta,por=m.orient==='portrait',W=por?210:297,H=por?297:210,M=10,CW=W-2*M;
   const d=m.date?new Date(m.date+'T00:00'):null,ds=d?`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`:'';
   let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
-  const title=`住宅改修 平面図（${doc.rounds.length>1?roundLabel()+'・':''}${ph==='after'?'改修後':'改修前'}）`;
+  const title=`住宅改修 平面図（${doc.rounds.length>1?roundLabel()+'・':''}${ph==='combo'?'改修前・改修後':ph==='after'?'改修後':'改修前'}）`;
   // header
   let tx,ty,tw;
   if(por){s+=T(M,M+6,title,6,{bold:1});tx=M;ty=M+10;tw=CW}
@@ -1624,6 +1625,7 @@ function pageSVG(ph){
   const hy=ty+rh*2+2;s+=`<line x1="${M}" y1="${hy}" x2="${W-M}" y2="${hy}" stroke="#000" stroke-width=".5"/>`;
   // body areas
   const by=hy+3;let pv,sd;
+  if(ph==='combo')return {W,H,svg:s+comboBody(m,por,W,H,M,CW,by)};
   if(por){pv={x:M,y:by,w:CW,h:(H-M-by)*.62};sd={x:M,y:pv.y+pv.h+4,w:CW,h:H-M-(pv.y+pv.h+4)}}
   else{pv={x:M,y:by,w:CW-86,h:H-M-by};sd={x:M+CW-82,y:by,w:82,h:H-M-by}}
   s+=`<rect x="${pv.x}" y="${pv.y}" width="${pv.w}" height="${pv.h}" fill="none" stroke="#000" stroke-width=".25"/>`;
@@ -1660,6 +1662,42 @@ function pageSVG(ph){
   s+=head('備考',mx,my,mw)+`<rect x="${mx}" y="${my+6}" width="${mw}" height="${Math.max(8,mh-6)}" fill="none" stroke="#000" stroke-width=".25"/>`;
   memo.forEach((ln,k)=>{s+=T(mx+1.5,my+10.5+k*lh,ln,fz)});
   return {W,H,svg:s};
+}
+// 1枚に「改修前（左）・改修内容（中）・改修後（右）」
+function comboBody(m,por,W,H,M,CW,by){
+  let s='';const gap=3,fz=2.9,lh=4.2;
+  const head=(t,x,yy,w)=>T(x,yy+3.3,t,3.3,{bold:1})+`<line x1="${x}" y1="${yy+4.4}" x2="${x+w}" y2="${yy+4.4}" stroke="#000" stroke-width=".25"/>`;
+  let p1,p2,mid;
+  if(por){const midH=62,ph=(H-M-by-midH-gap*2)/2;p1={x:M,y:by,w:CW,h:ph};mid={x:M,y:by+ph+gap,w:CW,h:midH};p2={x:M,y:by+ph+gap*2+midH,w:CW,h:ph}}
+  else{const midW=66,pw=(CW-midW-gap*2)/2;p1={x:M,y:by,w:pw,h:H-M-by};mid={x:M+pw+gap,y:by,w:midW,h:H-M-by};p2={x:M+pw+gap*2+midW,y:by,w:pw,h:H-M-by}}
+  // 同じ縮尺で2つの図面
+  const b=bounds(doc.objs),pad=Math.max(b.w,b.h)*.03,vx=b.x-pad,vy=b.y-pad,vw=b.w+pad*2,vh=b.h+pad*2;
+  const cap=6,iw=p1.w-4,ih=p1.h-4-cap,sc=Math.min(iw/vw,ih/vh);
+  for(const [pv,ph,lab] of [[p1,'before','改修前'],[p2,'after','改修後']]){
+    s+=`<rect x="${pv.x}" y="${pv.y}" width="${pv.w}" height="${pv.h}" fill="none" stroke="#000" stroke-width=".25"/>`;
+    s+=`<rect x="${pv.x}" y="${pv.y}" width="${18}" height="${cap}" fill="${ph==='after'?RED:'#555'}"/>`+T(pv.x+9,pv.y+4.3,lab,3.4,{bold:1,fill:'#fff',anchor:'middle'});
+    s+=`<svg x="${pv.x+2}" y="${pv.y+2+cap}" width="${iw}" height="${ih}" viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid meet">${scaleStrokes(drawAll(ph,false),.12/sc)}</svg>`;
+  }
+  // 中央：凡例・改修内容・備考
+  const lg=legendItems(),items=modItems();
+  const colW=por?(mid.w-6)/2:mid.w;let x0=mid.x,y=mid.y;
+  if(lg.length){s+=head('凡例',x0,y,colW);y+=6;
+    const per=por?2:1,cw=colW/per;
+    lg.forEach(([n,ic],i)=>{const cx2=x0+(i%per)*cw,cy=y+Math.floor(i/per)*5.4;s+=`<svg x="${cx2}" y="${cy}" width="11" height="4.6" viewBox="0 0 48 20">${ic}</svg>`+T(cx2+12.5,cy+3.5,n,2.7)});
+    y+=Math.ceil(lg.length/per)*5.4+2;}
+  s+=head('改修内容',x0,y,colW);y+=6;
+  if(!items.length){s+=T(x0,y+3,'—',fz);y+=lh}
+  for(const it of items){
+    const col=it.o.t==='hl'?shade(HL[it.o.kind]):RED,lines=wrapText((it.place?`〔${it.place}〕`:'')+it.text,(colW-5.5)/fz);
+    s+=T(x0,y+3,circ(it.n),fz+.3,{fill:col,bold:1});lines.forEach((ln,k)=>{s+=T(x0+4.6,y+3+k*lh,ln,fz)});
+    y+=lines.length*lh+.7;s+=`<line x1="${x0}" y1="${y-.35}" x2="${x0+colW}" y2="${y-.35}" stroke="#999" stroke-width=".12" stroke-dasharray=".6 .6"/>`;
+  }
+  let mx=x0,my,mw=colW,mh;
+  if(por){mx=mid.x+colW+6;my=mid.y;mh=mid.h}else{my=Math.max(y+3,mid.y+mid.h-34);mh=mid.y+mid.h-my}
+  const memo=wrapText(m.memo||'',(mw-3)/fz);
+  s+=head('備考',mx,my,mw)+`<rect x="${mx}" y="${my+5.6}" width="${mw}" height="${Math.max(8,mh-5.6)}" fill="none" stroke="#000" stroke-width=".25"/>`;
+  memo.forEach((ln,k)=>{s+=T(mx+1.5,my+9.8+k*lh,ln,fz)});
+  return s;
 }
 async function pageCanvas(ph,ppm=11){
   const p=pageSVG(ph),pw=Math.round(p.W*ppm),phh=Math.round(p.H*ppm);
