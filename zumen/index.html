@@ -36,9 +36,14 @@ header .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px
 #tools button svg{width:24px;height:24px}
 #tools button.on{background:var(--ai);border-color:var(--ai);color:#fff}
 #tools .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px;flex:none}
-#tools .wsel{display:none;gap:4px}
-#tools .wsel.show{display:flex}
-#tools .wsel button{min-width:40px;flex-direction:row;font-size:12px}
+#optbar{position:absolute;left:8px;top:8px;z-index:4;display:none;align-items:center;gap:5px;padding:5px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);animation:fadeIn .15s ease-out}
+#optbar.show{display:flex}
+#optbar .wsel{display:none;gap:5px;align-items:center}
+#optbar .wsel.show{display:flex}
+#optbar .wsel b{font-size:11px;color:var(--mute);font-weight:700;padding:0 2px 0 4px}
+#optbar button{min-width:46px;padding:8px 11px;font-size:14px;border-radius:9px}
+#optbar button.on{background:var(--ai);border-color:var(--ai);color:#fff}
+#stage.hasopt #hint{top:62px}
 #stage{flex:1;position:relative;overflow:hidden;background:#fdfdfe}
 #plan{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #plan *,.psvg *{vector-effect:non-scaling-stroke}
@@ -173,6 +178,7 @@ button:active{transform:scale(.95)}
   <svg id="plan" xmlns="http://www.w3.org/2000/svg">
     <g id="grid"></g><g id="world"></g><g id="ui"></g><g id="live"></g>
   </svg>
+  <div id="optbar"></div>
   <div id="hint"></div>
   <div id="zoom"><button id="zFit" style="font-size:12px">全体</button></div>
   <div id="qbar"><button data-q="del">🗑 削除</button></div>
@@ -185,7 +191,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-23-7';
+const APP_VER='2026-12-24-1';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -824,10 +830,11 @@ const HINTS={
   text:'文字を置く場所をタップすると、入力画面が出ます。文字はドラッグで移動できます',
 };
 function buildTools(){
+  // ペンごとの切り替えは、図面の左上に出す
+  $('#optbar').innerHTML=`<span class="wsel" id="wsel"><b>太さ</b>${Object.keys(HLW).map(k=>`<button data-w="${k}">${k}</button>`).join('')}</span>`
+   +`<span class="wsel" id="psel"><b>壁</b>${[['normal','通常'],['new','新設'],['demo','撤去']].map(([k,n])=>`<button data-pm="${k}">${n}</button>`).join('')}</span>`
+   +`<span class="wsel" id="esel"><b>消す太さ</b>${Object.keys(ERW).map(k=>`<button data-e="${k}">${k}</button>`).join('')}</span>`;
   $('#tools').innerHTML=TOOLS.map(([k,n,ic])=>`<button data-tool="${k}"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('')
-   +`<span class="wsel" id="wsel">${Object.keys(HLW).map(k=>`<button data-w="${k}">${k}</button>`).join('')}</span>`
-   +`<span class="wsel" id="psel">${[['normal','通常'],['new','新設'],['demo','撤去']].map(([k,n])=>`<button data-pm="${k}">${n}</button>`).join('')}</span>`
-   +`<span class="wsel" id="esel">${Object.keys(ERW).map(k=>`<button data-e="${k}">${k}</button>`).join('')}</span>`
    +`<span class="sep"></span><button id="btnFurn"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="6.5" y="5" width="11" height="4" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>家具</button>`;
   $('#tools').querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
   $('#wsel').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{hlWidth=b.dataset.w;localStorage.setItem('zumen_hlw',hlWidth);updTools()});
@@ -845,6 +852,7 @@ function updTools(){
   $('#psel').querySelectorAll('[data-pm]').forEach(b=>{const on=b.dataset.pm===penMode;b.classList.toggle('on',on);b.style.background=on&&penMode!=='normal'?'var(--red)':'';b.style.borderColor=on&&penMode!=='normal'?'var(--red)':''});
 
   $('#esel').querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on',b.dataset.e===eraserW));
+  const anyOpt=['hl','eraser','pen'].includes(tool);$('#optbar').classList.toggle('show',anyOpt);$('#stage').classList.toggle('hasopt',anyOpt);
   showHint((tool==='pen'&&penMode!=='normal')?(penMode==='new'?'新設モード：描いた壁は「新しく作る壁」（赤）になります':'撤去モード：今ある壁の上をなぞると、なぞった部分が「撤去」になります。通常モードで撤去の壁をなぞると元に戻ります'):HINTS[tool]+(penSeen&&tool!=='select'?'（指で画面移動）':''));
 }
 function setTool(t){
