@@ -3765,7 +3765,7 @@ function goTitle0(){if(SAVE.sk&&SAVE.sk.shadow){const n=SAVE.sk.shadow;delete SA
  show('scrTitle');if(SAVE.seenVer!==PATCH[0].v)setTimeout(showPatch,350);$('tName').textContent=SAVE.name;$('tTitle').textContent=titleOf();$('tLv').textContent='Lv '+SAVE.clv;
  const need=cxpNeed(SAVE.clv),mx=SAVE.clv>=50;$('tXp').style.width=(mx?100:SAVE.cxp/need*100)+'%';$('tXpTxt').textContent=mx?'MAX':`${Math.floor(SAVE.cxp)} / ${need}`;
  $('tGold').textContent=`🪙 ${SAVE.gold}`;$('spBadge').textContent=SAVE.sp>0?SAVE.sp:'';$('spBadge').style.display=SAVE.sp>0?'inline-block':'none';
- {const ri=runInfo();$('runContBtn').style.display=ri?'block':'none';if(ri)$('runContInfo').textContent=`${MAPN[ri.map]||''} ${fmt(ri.mt*TSC)} · Lv ${ri.lv} · ${ri.when}`}
+ {const ri=runInfo();$('runContBtn').style.display=ri?'block':'none';if(ri)$('runContInfo').textContent=`${MAPN[ri.map]||''} 진행도 ${Math.min(100,Math.floor((ri.mt||0)/6))}% · Lv ${ri.lv} · ${ri.when}`}
  $('tRec').textContent=SAVE.runs?`사냥 ${SAVE.runs}회 · 승리 ${SAVE.clears}회`+(SAVE.best?` · 최고 ${fmt(SAVE.best)}`:'')+(SAVE.deaths?` · 그 존재에게 ${SAVE.deaths}번`:''):'';
 }
 function renderPrep(){{const b=$('pikaBtn');if(SAVE.pika){const l=pikaLv(),x=SAVE.pika.xp||0;b.style.display='block';b.innerHTML=`⚡ 피카츄 Lv${l} · 데려가기 ${SAVE.pikaOn!==false?'ON':'OFF'}<br><small>${l<5?'다음 레벨까지 '+(PKL[l]-x):'최대 레벨'}</small>`;b.onclick=()=>{SAVE.pikaOn=SAVE.pikaOn===false;save();renderPrep()}}else b.style.display='none'}
