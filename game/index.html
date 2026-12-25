@@ -2693,7 +2693,7 @@ function updPK(dt){G.mgT=(G.mgT||0)-dt;if(G.mgT<=0){G.mgT=2;const xs=PK.filter(p
 function addXP(v){const q0=G.lvQ;P.xp+=v;while(P.xp>=P.xpN){P.xp-=P.xpN;P.lv++;FX.push({k:'spr',set:'hlv',x:0,y:0,fol:1,ox:0,oy:-14,w:46,t:0,life:.9,add:1,pl:1});P.xpN=xpNeed(P.lv);G.lvQ++;P.mp=P.mpMax;heal(Math.round(P.maxhp*.3));
  if(P.lv>=3&&!P.subs.bwall){P.subs.bwall=1;setTimeout(()=>toast('🦴 뼈 벽 해금!<br><small>영혼 저당 버튼을 밀면 민 방향으로 뼈 벽</small>',3000),300);updSkillBtns()}
  if(P.lv>=7&&!P.s2un){P.s2un=true;setTimeout(()=>toast('💀 죽음 게이지 해금!<br><small>적을 쓰러뜨려 붉은 게이지가 가득 차면 데스나이트로 변신</small>',3000),300);updSkillBtns()}}
- if(G.lvQ>q0&&!G.paused){if(G.lvQ>=2&&state==='play'&&!G.over&&!G.test)showLevelUp();else sfx('k_spark')}}
+ if(G.lvQ>q0&&!G.paused){if(G.lvQ>=3&&state==='play'&&!G.over&&!G.test)showLevelUp();else sfx('k_spark')}}
 
 /* ================= 레벨업 ================= */
 (function gEl(){const EL=['bellr','fgolem','gguard','mking'],TG=[0,0,0,0,.04,.07,.1,.12,.15,.2,.16];for(let i=0;i<GWAVES.length;i++){const b=GWAVES[i].filter(x=>!EL.includes(x[0]));const T=b.reduce((a,x)=>a+x[1],0),s2=TG[Math.min(i,TG.length-1)];if(s2>0){const w=T*s2/(1-s2)/4;for(const k of EL)b.push([k,w])}GWAVES[i]=b}})();
@@ -3775,7 +3775,7 @@ function show(id){hideAll();$(id).classList.add('on')}
 function titleOf(){const g={mag:0,phy:0,def:0,nec:0};for(const nd of TREE)g[nd.br]+=SAVE.sk[nd.id]||0;if(g.mag+g.phy+g.def+g.nec===0)return '떠돌이 해골기사';const m=['phy','mag','def','nec'].sort((a,b)=>g[b]-g[a])[0];return {mag:'마도의 해골기사',phy:'검의 해골기사',def:'불멸의 해골기사',nec:'망자를 부리는 해골기사'}[m]}
 document.addEventListener('DOMContentLoaded',()=>{});
 const PATCH=[
- {v:'v10.5.1',items:['💨 헤이스트: 발동 중 머리 위에 하얀 바람 연기 (발동 순간 크게)','⚡ 피카츄 번개 보호막: 전용 이펙트 (유지 · 깨질 때 번개 폭발)','⬆ 스킬 포인트가 2개 이상 쌓이면 레벨업할 때 선택 창이 자동으로 열림']},
+ {v:'v10.5.1',items:['💨 헤이스트: 발동 중 머리 위에 하얀 바람 연기 (발동 순간 크게)','⚡ 피카츄 번개 보호막: 전용 이펙트 (유지 · 깨질 때 번개 폭발)','⬆ 스킬 포인트가 3개 이상 쌓이면 레벨업할 때 선택 창이 자동으로 열림']},
  {v:'v10.5',items:['⬆ 사냥 스킬 포인트: 레벨업마다 포인트 1 · 새 스킬·Lv2~3은 1포인트, Lv4~5는 2포인트 · 보관 가능 · 상자는 그대로 바로 +1','💀 피카츄 Lv5: 해골 모자 모습 (피카츄 창에서 기본 모습으로 되돌리기 가능)','👤 그 존재의 습격: 10% 확률 (저주 단계마다 +10%) · 진행도 40~80% · 격퇴 횟수 기록','대시 등 버튼 위치를 옮긴 경우, 쿨타임이 끝날 때 버튼이 원래 자리로 튀던 오류 수정','실제 시간 대신 진행도 기준으로 정리: 몬스터 출현 속도·정예 체력/출현·우두머리·포탄 피해·의뢰 목표·골드 주머니·그림자','🧪 체력 물약도 획득 범위로 끌려옴 · 자석에도 반응 · 물약이 가득하면 그 자리에 남음']},
  {v:'v10.4.2',items:['돌발 의뢰 보상 「물약 보충」: 남아 있던 마나 물약 표기 정리 (체력 물약 +3)']},
  {v:'v10.4.1',items:['룬 함정·데스 풀 위치를 정할 때 표시가 안 보이던 오류 수정 (방향 화살표 + 놓일 자리 원)']},
