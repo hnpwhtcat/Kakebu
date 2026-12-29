@@ -1460,7 +1460,7 @@ function hkAct(e,dt,X){const C=X.C,t=X.t,fr=X.fr;
   if(t<.75)fr('throw',t<.25?0:t<.55?1:2);else{if(e.n===1){e.n=2;C.hd={x:e.x+Math.cos(e.ba)*10,y:e.y-6,a:e.ba,v:190,t:0,b:0,hom:C.lv>=1?1:0};sfx('dash');snd('roarC',.4)}fr('throw',t<.9?3:4);if(C.hd)hkHead(e,dt,X)}
   if(t>1.15){X.S('move');e.cdA=.2}return}
  if(e.st==='catch'){fr('catch',Math.min(5,Math.floor(t/.11)));if(t>.66)X.end(rand(.25,.5));return}
- if(e.st==='exec3'){G.dkDim=Math.max(G.dkDim||0,.6);const N=C.lv>=3?5:3,T0=.6,I=C.lv>=3?.78:.88;
+ if(e.st==='exec3'){G.dkDim=Math.max(G.dkDim||0,.6);const N=C.lv>=3?5:3,T0=.6,I=.88;
   if(t<T0){fr('exec',t<.3?0:1);X.face();return}
   const i=Math.floor((t-T0)/I),u=(t-T0)-i*I;
   if(i<N){if(e.n===i){e.n=i+1;e.hitN=0;X.face();e.ox=e.x;e.oy=e.y;e.tx=P.x;e.ty=P.y;WARN.push({k:'c',x:e.tx,y:e.ty+8,r:27,t:0,life:I-.16,col:'#ff3030'})}
