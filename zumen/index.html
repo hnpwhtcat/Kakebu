@@ -191,7 +191,7 @@ button:active{transform:scale(.95)}
 
 <script>
 'use strict';
-const APP_VER='2026-12-24-1';
+const APP_VER='2026-12-29-1';
 const $=s=>document.querySelector(s);
 const RED='#d4202a',INK='#222',BLUE='#2f6fe0';
 const LS='zumen_store_v1',LSG='zumen_gestures_v1';
@@ -327,6 +327,8 @@ const DEF_AUTHOR='株式会社一宮福祉サポート　福祉サポート港�
 const getAuthor=()=>localStorage.getItem('zumen_author')??DEF_AUTHOR;
 const useMaguchi=()=>localStorage.getItem('zumen_maguchi')==='1';
 const useLevel=()=>localStorage.getItem('zumen_level')==='1';
+const useDim=()=>localStorage.getItem('zumen_dim')==='1';
+const numFmt=v=>Number(v).toLocaleString('ja-JP');
 const lvlNum=v=>Number(String(v??0).replace(/[±＋+]/g,'').replace(/[−－]/g,'-'))||0;
 const lvlStr=v=>{const n=lvlNum(v);return n===0?'±0':(n>0?'+':'-')+Math.abs(n)};
 let penMode=localStorage.getItem('zumen_penm')||'normal';
@@ -460,7 +462,7 @@ const isRoomText=o=>o.t==='text'&&(o.room||ROOM_NAMES.includes(o.text));
 function objCenter(o){
   if(o.t==='rail'||o.t==='stair')return{x:(o.pts[0].x+o.pts[1].x)/2,y:(o.pts[0].y+o.pts[1].y)/2};
   if(o.t==='hl')return cent(o.pts);
-  if(o.t==='wall'||o.t==='door'||o.t==='step')return{x:(o.x1+o.x2)/2,y:(o.y1+o.y2)/2};
+  if(o.t==='wall'||o.t==='door'||o.t==='step'||o.t==='dim')return{x:(o.x1+o.x2)/2,y:(o.y1+o.y2)/2};
   return{x:o.x,y:o.y};
 }
 function segX(a,b,c,d){const o=(p,q,r)=>Math.sign((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x));return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0}
@@ -542,7 +544,7 @@ function placeLabels(list,ph){
     else if(o.t==='lvl'&&useLevel()){const sz=fs(170);placed.push(lbox(o.x,o.y,lvlStr(o.v)+'  ',sz,'middle'))}
     else if(o.t==='wall'&&!(o.wk==='new'&&ph!=='after'))segs.push([{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}]);
     else if(o.t==='rail'&&(ph==='after'||o.existing)){const q=offsetPoly(o.pts,o.off||0);for(let i=1;i<q.length;i++)segs.push([q[i-1],q[i]])}
-    else if(o.t==='step')segs.push([{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}]);
+    else if(o.t==='step'||(o.t==='dim'&&useDim()))segs.push([{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}]);
     if(o.t==='step'){const m=lnorm({x:o.x1,y:o.y1},{x:o.x2,y:o.y2}),mx=(o.x1+o.x2)/2,my=(o.y1+o.y2)/2,z=fs(120);for(const k of [1,-1]){const d=fs(160)*k*(o.side||1);placed.push({x0:mx+m.x*d-z,y0:my+m.y*d-z,x1:mx+m.x*d+z,y1:my+m.y*d+z})}}
     if(o.t==='vrail'&&(ph==='after'||o.existing))placed.push({x0:o.x-120,y0:o.y-120,x1:o.x+120,y1:o.y+120});
   }
@@ -708,6 +710,17 @@ function drawObj(o,ph,nums){
     return `<circle cx="${o.x}" cy="${o.y}" r="170" fill="transparent"/><circle cx="${o.x}" cy="${o.y}" r="${o.existing?45:55}" fill="${VC}"/><circle cx="${o.x}" cy="${o.y}" r="${o.existing?95:110}" fill="none" stroke="${VC}" stroke-width="${o.existing?1.5:2}"/>`
       +(B?lab(o,o.x+(o.ls||1)*fs(230),o.y,B,fs(190),{fill:RED,bold:1}):'');
   }
+  case 'dim':{
+    if(!useDim())return '';
+    const {L,ux,uy,mx,my}=lineInfo(o);if(L<10)return'';
+    let nx=-uy,ny=ux;const vert=Math.abs(uy)>Math.abs(ux);if(vert?nx>0:ny>0){nx=-nx;ny=-ny}
+    const t=fs(90),c='#444';let s=hitLine(o.x1,o.y1,o.x2,o.y2)+`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="${c}" stroke-width="1"/>`;
+    for(const [px,py] of [[o.x1,o.y1],[o.x2,o.y2]])s+=`<line x1="${px-nx*t}" y1="${py-ny*t}" x2="${px+nx*t}" y2="${py+ny*t}" stroke="${c}" stroke-width="1"/><line x1="${px-(ux+nx)*t*.6}" y1="${py-(uy+ny)*t*.6}" x2="${px+(ux+nx)*t*.6}" y2="${py+(uy+ny)*t*.6}" stroke="${c}" stroke-width="1.4"/>`;
+    const has=String(o.v||'').trim()!=='',val=has?numFmt(lvlNum(o.v)):numFmt(Math.round(L/10)*10);
+    // 実寸が未入力の仮の数字は、画面だけに出してPDFには出さない
+    if(has||LABID)s+=lab(o,mx+nx*fs(150),my+ny*fs(150),val,fs(140),{fill:has?'#222':'#aaa',anchor:vert?'end':'middle'});
+    return s;
+  }
   case 'lvl':{
     if(!useLevel())return '';
     const sz=fs(170),t=lvlStr(o.v),w=textW(t,sz)+sz*.8,h=sz*1.55;
@@ -724,7 +737,7 @@ function drawObj(o,ph,nums){
 function shade(hex){const n=parseInt(hex.slice(1),16),f=.7;return '#'+[16,8,0].map(s=>Math.round(((n>>s)&255)*f).toString(16).padStart(2,'0')).join('')}
 function hlBox(o){const b=bbox(o.pts),m=o.shape==='poly'?0:o.w/2;return{x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m,m}}
 function fbox(o){const sw=(o.rot||0)%180===90,w=sw?o.h:o.w,h=sw?o.w:o.h;return{x0:o.x-w/2,y0:o.y-h/2,x1:o.x+w/2,y1:o.y+h/2,w,h}}
-const ORDER={lvl:6,hl:0,furn:1,stair:1.5,wall:2,step:2.5,door:3,rail:4,vrail:5,text:6};
+const ORDER={dim:5.5,lvl:6,hl:0,furn:1,stair:1.5,wall:2,step:2.5,door:3,rail:4,vrail:5,text:6};
 function drawAll(ph,withIds){
   const nums=modNums();LABS=[];LABID=withIds;
   const out=doc.objs.map((o,i)=>[o,i]).sort((a,b)=>(ORDER[a[0].t]-ORDER[b[0].t])||(a[1]-b[1]))
@@ -736,7 +749,7 @@ function bounds(objs){
   const pts=[];
   for(const o of objs){
     if(o.t==='door'||o.t==='step'){const mx=(o.x1+o.x2)/2,my=(o.y1+o.y2)/2,e=(o.t==='door'&&useMaguchi()&&(o.mw||o.mwb))?1500:700;pts.push({x:mx-e,y:my-e},{x:mx+e,y:my+e})}
-    if(o.t==='wall'||o.t==='door'||o.t==='step')pts.push({x:o.x1,y:o.y1},{x:o.x2,y:o.y2});
+    if(o.t==='wall'||o.t==='door'||o.t==='step'||o.t==='dim')pts.push({x:o.x1,y:o.y1},{x:o.x2,y:o.y2});
     else if(o.t==='rail'||o.t==='hl')pts.push(...o.pts.map(p=>({x:p.x,y:p.y})));
     else if(o.t==='stair'){const h=(o.w||780)/2+250;for(const p of o.pts)pts.push({x:p.x-h,y:p.y-h},{x:p.x+h,y:p.y+h})}
     else if(o.t==='furn'){const b=fbox(o);pts.push({x:b.x0,y:b.y0},{x:b.x1,y:b.y1})}
@@ -765,7 +778,7 @@ function drawUI(){
   if(o){
     const hr=9*view.s,hs=(x,y,i)=>`<circle data-h="${i}" cx="${x}" cy="${y}" r="${hr}" fill="#fff" stroke="${BLUE}" stroke-width="2"/><circle data-h="${i}" cx="${x}" cy="${y}" r="${hr*2.3}" fill="transparent"/>`;
     const dash=`stroke="${BLUE}" stroke-width="2" stroke-dasharray="6 4" fill="none" pointer-events="none"`;
-    if(o.t==='wall'||o.t==='door'||o.t==='step'){s+=`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" ${dash}/>`+hs(o.x1,o.y1,0)+hs(o.x2,o.y2,1)}
+    if(o.t==='wall'||o.t==='door'||o.t==='step'||o.t==='dim'){s+=`<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" ${dash}/>`+hs(o.x1,o.y1,0)+hs(o.x2,o.y2,1)}
     else if(o.t==='rail'||o.t==='stair'){const q=o.t==='rail'?offsetPoly(o.pts,o.off||0):o.pts;s+=`<path d="M${q.map(p=>P(p.x,p.y)).join('L')}" ${dash}/>`;q.forEach((p,i)=>s+=hs(p.x,p.y,i))}
     else if(o.t==='furn'){const b=fbox(o);s+=`<rect x="${b.x0}" y="${b.y0}" width="${b.w}" height="${b.h}" ${dash}/>`+hs(b.x1,b.y1,0)}
     else if(o.t==='hl'){const b=hlBox(o);s+=`<rect x="${b.x0}" y="${b.y0}" width="${b.x1-b.x0}" height="${b.y1-b.y0}" ${dash}/>`;
@@ -816,6 +829,7 @@ const TOOLS=[
   ['hl','蛍光ペン','<path d="M3 19h18" stroke="#ffd600" stroke-width="6" stroke-linecap="round" opacity=".85"/><path d="M8 15l7-11 3 2-7 11z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'],
   ['step','段差ペン','<path d="M3 17h8v-6h10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 8l2-3 2 3z" fill="currentColor"/>'],
   ['stair','階段ペン','<path d="M4 20h4v-4h4v-4h4V8h4" fill="none" stroke="currentColor" stroke-width="2"/>'],
+  ['dim','寸法ペン','<path d="M3 12h18M3 8v8M21 8v8M6.5 10l-3 2 3 2M17.5 10l3 2-3 2" fill="none" stroke="currentColor" stroke-width="1.6"/>'],
   ['eraser','消しゴム','<path d="M14 4l6 6-9 9H6l-3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9l6 6" stroke="currentColor" stroke-width="1.6"/>'],
   ['text','文字','<path d="M5 5h14M12 5v15" stroke="currentColor" stroke-width="2.6"/>'],
 ];
@@ -826,6 +840,7 @@ const HINTS={
   hl:'塗った線はまっすぐに整います。ぐるっと囲うと中が塗りつぶされます。そのあと工事の種類を選びます',
   step:'段差の境目（上がり框など）をなぞると、段差の線になります。高さは下で選びます',
   stair:'上る方向に、階段の真ん中の線を描きます（曲がってもOK）。決まった形は「家具」の階段から',
+  dim:'測りたい所を端から端までなぞると寸法線になります。数字は実際に測った値を入れます',
   eraser:'壁・手すり・段差はなぞった部分だけ消えます。家具・扉・文字などは丸ごと消えます',
   text:'文字を置く場所をタップすると、入力画面が出ます。文字はドラッグで移動できます',
 };
@@ -834,7 +849,7 @@ function buildTools(){
   $('#optbar').innerHTML=`<span class="wsel" id="wsel"><b>太さ</b>${Object.keys(HLW).map(k=>`<button data-w="${k}">${k}</button>`).join('')}</span>`
    +`<span class="wsel" id="psel"><b>壁</b>${[['normal','通常'],['new','新設'],['demo','撤去']].map(([k,n])=>`<button data-pm="${k}">${n}</button>`).join('')}</span>`
    +`<span class="wsel" id="esel"><b>消す太さ</b>${Object.keys(ERW).map(k=>`<button data-e="${k}">${k}</button>`).join('')}</span>`;
-  $('#tools').innerHTML=TOOLS.map(([k,n,ic])=>`<button data-tool="${k}"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('')
+  $('#tools').innerHTML=TOOLS.filter(([k])=>k!=='dim'||useDim()).map(([k,n,ic])=>`<button data-tool="${k}"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('')
    +`<span class="sep"></span><button id="btnFurn"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="6.5" y="5" width="11" height="4" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>家具</button>`;
   $('#tools').querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
   $('#wsel').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{hlWidth=b.dataset.w;localStorage.setItem('zumen_hlw',hlWidth);updTools()});
@@ -979,6 +994,14 @@ function finishStep(pts){
   let side=1;const hc=houseCenter();if(hc){const m=lnorm({x:x1,y:y1},{x:x2,y:y2});side=((hc.x-(x1+x2)/2)*m.x+(hc.y-(y1+y2)/2)*m.y)>=0?1:-1}
   pushHist();addObjs([{t:'step',x1,y1,x2,y2,h:+(localStorage.getItem('zumen_stephmm')||100),hu:'mm',kind:localStorage.getItem('zumen_stepk')||'段差',side}],true);
 }
+function finishDim(pts){
+  const q=snapStep/4,bb=bbox(pts);if(Math.max(bb.w,bb.h)<250){toast('もう少し長く描いてください');return}
+  const ext=(cls,v,c)=>{const w=wallCoord(cls,v,c-50,c+50,300);return w!==null?w:snapTo(v,q)};
+  let x1,y1,x2,y2;
+  if(bb.w>=bb.h){y1=y2=snapTo(bb.cy,q);x1=ext('V',bb.x0,y1);x2=ext('V',bb.x1,y1)}
+  else{x1=x2=snapTo(bb.cx,q);y1=ext('H',bb.y0,x1);y2=ext('H',bb.y1,x1)}
+  pushHist();addObjs([{t:'dim',x1,y1,x2,y2,v:''}],true);
+}
 function finishStair(pts){
   const b=bbox(pts),diag=Math.hypot(b.w,b.h),q=snapStep/4;
   if(diag<600){toast('もう少し長く描いてください');return}
@@ -1047,7 +1070,7 @@ svg.addEventListener('pointerdown',e=>{
   liveStart();
 });
 function liveStart(){
-  const col=(tool==='stair'||tool==='step')?'#777':(tool==='red'||(tool==='pen'&&penMode!=='normal'))?RED:tool==='hl'?(lastHlKind?HL[lastHlKind]:HL_PENDING):'#333';
+  const col=(tool==='stair'||tool==='step'||tool==='dim')?'#777':(tool==='red'||(tool==='pen'&&penMode!=='normal'))?RED:tool==='hl'?(lastHlKind?HL[lastHlKind]:HL_PENDING):'#333';
   const wdt=tool==='hl'?`stroke-width="${HLW[hlWidth]}" stroke-opacity=".45" style="vector-effect:none"`:`stroke-width="${tool==='red'?3:2}"`;
   live.querySelectorAll('#lp').forEach(e=>e.remove());live.insertAdjacentHTML('beforeend',`<polyline id="lp" fill="none" stroke="${col}" ${wdt} stroke-linecap="round" stroke-linejoin="round"/>`);
 }
@@ -1102,7 +1125,7 @@ svg.addEventListener('pointermove',e=>{
       const b=fbox(O),W=Math.max(150,Math.round(w.x-b.x0)),H=Math.max(150,Math.round(w.y-b.y0));
       const sw=(o.rot||0)%180===90;o.w=sw?H:W;o.h=sw?W:H;o.x=b.x0+W/2;o.y=b.y0+H/2;render();return;
     }
-    const st=(o.t==='rail'||o.t==='stair'||o.t==='step')?snapStep/4:o.t==='door'?snapStep/2:snapStep;
+    const st=(o.t==='rail'||o.t==='stair'||o.t==='step'||o.t==='dim')?snapStep/4:o.t==='door'?snapStep/2:snapStep;
     const p={x:snapTo(w.x,st),y:snapTo(w.y,st)};
     if(o.t==='rail'||o.t==='stair'){
       const i=g.h,nb=O.pts[i-1]||O.pts[i+1];
@@ -1112,7 +1135,7 @@ svg.addEventListener('pointermove',e=>{
       o.pts=O.pts.map((q,k)=>k===i?p:{...q});render();return;
     }
     const fx=g.h===0?O.x2:O.x1,fy=g.h===0?O.y2:O.y1;
-    const axis=O.x1===O.x2||O.y1===O.y2||o.t==='door'||o.t==='step';
+    const axis=O.x1===O.x2||O.y1===O.y2||o.t==='door'||o.t==='step'||o.t==='dim';
     if(axis){if(Math.abs(p.x-fx)>=Math.abs(p.y-fy))p.y=fy;else p.x=fx}
     if(g.h===0){o.x1=p.x;o.y1=p.y}else{o.x2=p.x;o.y2=p.y}
     render();
@@ -1216,7 +1239,7 @@ function endPtr(e){
     if(G.max<8||G.pts.length<3){if(G.tapId){cleanupText();sel=G.tapId;openPanel();drawUI()}else if(sel){cleanupText();sel=null;openPanel();drawUI()}return}
     if(sel){cleanupText();sel=null;openPanel()}
     const pts=G.pts;
-    if(tool==='pen')finishPen(pts);else if(tool==='red')finishRed(pts);else if(tool==='hl')finishHl(pts);else if(tool==='stair')finishStair(pts);else if(tool==='step')finishStep(pts);
+    if(tool==='pen')finishPen(pts);else if(tool==='red')finishRed(pts);else if(tool==='hl')finishHl(pts);else if(tool==='stair')finishStair(pts);else if(tool==='step')finishStep(pts);else if(tool==='dim')finishDim(pts);
   }
 }
 svg.addEventListener('pointerup',endPtr);
@@ -1224,7 +1247,7 @@ svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(e.pointerTy
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 
 /* ================= property panel ================= */
-const TNAME={lvl:'床の高さ',step:'段差',stair:'階段',wall:'壁',door:'扉',rail:'手すり（横）',vrail:'手すり（縦）',hl:'蛍光ペン（工事範囲）',furn:'家具',text:'文字'};
+const TNAME={dim:'寸法',lvl:'床の高さ',step:'段差',stair:'階段',wall:'壁',door:'扉',rail:'手すり（横）',vrail:'手すり（縦）',hl:'蛍光ペン（工事範囲）',furn:'家具',text:'文字'};
 function cleanupText(){const o=sel&&getObj(sel);if(o&&o.t==='text'&&!String(o.text).trim()){doc.objs=doc.objs.filter(x=>x!==o);save();render()}}
 function chips(items,cur,attr){return `<div class="chips">${items.map(([v,label,color])=>`<button ${attr}="${esc(v)}" class="${v===cur?'on':''}">${color?`<i style="background:${color}"></i>`:''}${esc(label)}</button>`).join('')}</div>`}
 function placeUI(o){
@@ -1281,6 +1304,9 @@ function openPanel(focusText){
   }else if(o.t==='stair'){
     h+=`<div class="lb">階段の幅</div>`+chips([['700','狭い'],['780','ふつう'],['900','広い']],String(o.w||780),'data-sw')
       +`<div class="lb" style="margin-bottom:8px">●から矢印の先に向かって上ります（矢印の先が「上」）。角の丸をドラッグすると長さを変えられます</div>`;
+  }else if(o.t==='dim'){
+    const L=Math.round(lineInfo(o).L/10)*10;
+    h+=`<div class="row"><span style="font-size:13px">実際の寸法</span><input data-k="v" type="number" inputmode="numeric" value="${esc(o.v||'')}" placeholder="図面上 約${numFmt(L)}" style="width:130px"><span style="font-size:13px">mm</span></div><div class="lb" style="margin:4px 0 6px">空欄のときは、図面上のおおよその長さを灰色で表示します</div>`;
   }else if(o.t==='lvl'){
     h+=`<div class="chips">${[0,10,20,30,50,-30,-60,-100,-150].map(v=>`<button data-lv="${v}" class="${lvlNum(o.v)===v?'on':''}">${lvlStr(v)}</button>`).join('')}</div>`;
     h+=`<div class="row"><input data-k="v" value="${esc(lvlStr(o.v))}" inputmode="text" placeholder="例：+15 / -80" style="width:110px"><span style="font-size:13px">mm（基準の部屋を±0にします）</span></div>`;
@@ -1438,6 +1464,8 @@ function openMenu(){
   <div class="chips"><button id="nMag" class="${useMaguchi()?'on':''}">間口の幅を使う：${useMaguchi()?'オン':'オフ'}</button></div>
   <div class="lb">部屋の床の高さ（たまに使う機能）</div>
   <div class="chips"><button id="nLvl" class="${useLevel()?'on':''}">床の高さを使う：${useLevel()?'オン':'オフ'}</button></div>
+  <div class="lb">部屋の中の寸法（たまに使う機能）</div>
+  <div class="chips"><button id="nDim" class="${useDim()?'on':''}">寸法を使う：${useDim()?'オン':'オフ'}</button></div>
   <div class="lb">Apple Pencil</div>
   <div class="chips"><button id="nPen" class="${penSeen?'on':''}">ペンだけで描く（指は画面移動）</button></div>
   <div class="lb">作成者（PDFの作成者欄に入る文字）</div>
@@ -1460,6 +1488,7 @@ function openMenu(){
   $('#mbox').querySelectorAll('[data-purge]').forEach(el=>el.onclick=()=>{const t=store.trash[el.dataset.purge];if(!t||!confirm(`「${t.doc.meta.name||'（無題）'}」を完全に削除します。元に戻せません。よろしいですか？`))return;delete store.trash[t.doc.id];save();openMenu()});
   $('#mbox').querySelectorAll('[data-snap]').forEach(el=>el.onclick=()=>{snapStep=+el.dataset.snap;localStorage.setItem('zumen_snap3',snapStep);openMenu()});
   $('#nMag').onclick=()=>{localStorage.setItem('zumen_maguchi',useMaguchi()?'0':'1');render();openMenu()};
+  $('#nDim').onclick=()=>{localStorage.setItem('zumen_dim',useDim()?'0':'1');if(!useDim()&&tool==='dim')tool='select';buildTools();updTools();render();openMenu()};
   $('#nLvl').onclick=()=>{localStorage.setItem('zumen_level',useLevel()?'0':'1');render();openMenu()};
   $('#nPen').onclick=()=>{penSeen=!penSeen;localStorage.setItem('zumen_pen',penSeen?'1':'0');updTools();openMenu()};
   $('#mbox').querySelectorAll('[data-mte]').forEach(b=>b.onclick=()=>{const [id,sub]=b.dataset.mte.split('|'),o=getObj(id),it=modItems().find(i=>i.o===o&&i.sub===sub);if(!o||!it)return;
