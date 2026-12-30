@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+newassets/
+codex/out/
+codex/pub/
+codex/data.json
+*.gif
