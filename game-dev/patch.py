@@ -188,5 +188,10 @@ function dmAim(aim){""")
       "if(lvP()>q0&&!G.paused){sfx('k_spark');lvNote()}")
     R("if(P&&P.lvPend&&!pkBusy()&&lvP()>=3&&!G.paused&&state==='play'&&!G.over&&performance.now()-(P.potW||0)>=500){P.lvPend=0;showLevelUp()}","")
     R("function pkBusy(){","""function lvNote(){if(!G||G.test||G.over)return;const n=lvP();if(G.lvNn==null||n<=G.lvNn-2)G.lvNn=Math.max(3,n);if(n<G.lvNn)return;G.lvNn=n+2;let el=$('lvNote');if(!el){el=document.createElement('div');el.id='lvNote';el.style.cssText='position:fixed;z-index:40;pointer-events:none;font-size:12px;font-weight:bold;color:#ffe9a0;background:rgba(20,14,24,.82);border:1px solid #6a5530;border-radius:8px;padding:4px 8px;white-space:nowrap;transition:opacity .4s;opacity:0';document.body.appendChild(el)}
- el.textContent='스킬 포인트 '+n+'개가 쌓였어 · 레벨업 버튼을 눌러';const b=$('lvBtn'),r=b&&b.getBoundingClientRect();if(r&&r.width){el.style.left=Math.max(6,Math.min(innerWidth-250,r.left+r.width/2-110))+'px';el.style.top=Math.max(6,r.top-30)+'px'}else{el.style.left='50%';el.style.top='72%'}el.style.opacity='1';clearTimeout(el._t);el._t=setTimeout(()=>{el.style.opacity='0'},3200)}
+ el.textContent='스킬 포인트 '+n+'개가 쌓였어 · 레벨업 버튼을 눌러';const tm=document.querySelector('#hud .tm,#timer,#tTime')||null,r=tm&&tm.getBoundingClientRect();el.style.left='50%';el.style.transform='translateX(-50%)';el.style.top=(r&&r.height?r.bottom+6:Math.round(innerHeight*.15))+'px';el.style.opacity='1';clearTimeout(el._t);el._t=setTimeout(()=>{el.style.opacity='0'},3200)}
 function pkBusy(){""")
+    # ---------- 뼈 벽: 영혼 저당 버튼을 아무 쪽으로나 밀면, 가장 위험한 쪽에 알아서 선다 (민 방향은 쓰지 않음)
+    R("GSW.done=1;P.chg={id:'bwall',b:$('skG'),t:0,ox:GSW.x,oy:GSW.y,aim:Math.atan2(dy,dx),bd:bwDist(dd),cx:0};return}\n const c=P.chg;if(GSW.done!==1||!c||c.id!=='bwall')return;if(dd<12)c.cx=1;else{c.cx=0;c.aim=Math.atan2(dy,dx);c.bd=bwDist(dd)}});",
+      "GSW.done=1;P.chg={id:'bwall',b:$('skG'),t:0,ox:GSW.x,oy:GSW.y,aim:null,bd:null,cx:0};return}});")
+    R("<small>영혼 저당 버튼을 밀면 민 방향으로 뼈 벽</small>","<small>영혼 저당 버튼을 아무 쪽으로나 밀면 가장 위험한 쪽에 뼈 벽</small>")
+    R("bwall:{t:'b',n:'뼈 벽',i:'',d:'앞쪽에 나를 감싸는 아치형 뼈 벽을 세운다.","bwall:{t:'b',n:'뼈 벽',i:'',d:'영혼 저당 버튼을 아무 쪽으로나 밀면, 가장 위험한 쪽에 나를 감싸는 아치형 뼈 벽을 세운다.<br>· 날아오는 공격 → 예고 중인 큰 공격 → 보스·정예 → 적이 많은 쪽 순서로 고름")
