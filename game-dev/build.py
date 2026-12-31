@@ -12,4 +12,12 @@ def syntax(t):
 if __name__=='__main__':
     s=make();syntax(s.t);shutil.copytree(R+'/game/assets',T+'/assets',dirs_exist_ok=True);shutil.copy(R+'/game/sw.js',T)
     for f in os.listdir('newassets') if os.path.isdir('newassets') else []:shutil.copy('newassets/'+f,T+'/assets/'+f)
+    # 소리: /mnt/project-files/snd/game → newsnd (보관) → assets/snd
+    SRC='/mnt/project-files/snd/game'
+    if os.path.isdir(SRC):
+        os.makedirs('newsnd',exist_ok=True)
+        for f in os.listdir(SRC):
+            if f.endswith('.mp3'):shutil.copy(SRC+'/'+f,'newsnd/'+f)
+    os.makedirs(T+'/assets/snd',exist_ok=True)
+    for f in os.listdir('newsnd') if os.path.isdir('newsnd') else []:shutil.copy('newsnd/'+f,T+'/assets/snd/'+f)
     open(T+'/index.html','w').write(s.t);print('테스트판 완성, 문법 ok')

@@ -27,9 +27,18 @@ def put(k,im,k3,anc='b'):  # k3 = 세계/원본px, 저장 3배
     im=down(im,3*k3);ax=im.width/2;ay=im.height if anc=='b' else im.height/2;items[k]=(im,ax,ay)
 # 성문 (4) + 결계 6 + 깨짐 6
 g=grid(L('siege/castle_gate.png'),[4,6,6]);GT=np.array([.86,.97,1.04])
-for i,f in enumerate(g[0]):put('gate%d'%i,tint(f,GT),.24)
-for i,f in enumerate(g[1]):put('bar%d'%i,f,.15)
-for i,f in enumerate(g[2]):put('barx%d'%i,f,.15)
+# 성문 (v12.36.1, HAN 새 그림 castle_gate_open.png 2x2: 반쯤·활짝·빗장·빗장 부러짐, 바닥 y=724 기준으로 같은 자리)
+# gate0·gate1 = 빗장 걸린 닫힌 문, gate2 = 빗장 부러짐, gate3 = 뚫림(활짝 열린 문), gateH = 반쯤, gateO = 활짝. 폭은 예전 성문 그림과 같게(세계 153)
+_go=L('siege/castle_gate_open.png');_k=459/3/941
+_c=lambda col,row:_go.crop((202-col+1344*col,24+756*row,1143-col+1344*col,724+756*row))
+for k,(c,r) in {'gate0':(0,1),'gate1':(0,1),'gate2':(1,1),'gateH':(0,0),'gateO':(1,0)}.items():put(k,tint(_c(c,r),GT),_k)
+# 부서지는 순간(gateX)·부서진 성문(gate3): 외곽 폭을 빗장 문 941px에 맞추고, 성탑 꼭대기를 같은 높이에 둠 (바닥 파편은 밑선 아래로 조금 나옴). burst 는 세로 1.03배
+for k,f,sy in (('gateX','castle_gate_burst',1.03),('gate3','castle_gate_destroyed',1)):
+    im=bbox(L('siege/'+f+'.png'));h=round(im.height*941/im.width*sy);im=im.resize((941,h),Image.LANCZOS);put(k,tint(im,GT),_k);i2,ax,ay=items[k];items[k]=(i2,ax,round(700*i2.height/h,1))
+# 결계 6칸 + 맞음·금·깨짐 6칸: 그림 칸 간격이 고르지 않아 등분하면 좌우로 튐 → 아치 가운데(337 + 402.6×i)를 기준으로 같은 상자로 자름 (v12.36.1)
+_gs=L('siege/castle_gate.png')
+for i in range(6):
+    c=round(337+402.6*i);put('bar%d'%i,_gs.crop((c-200,639,c+200,1003)),.15);put('barx%d'%i,_gs.crop((c-200,1089,c+200,1453)),.15)
 # 벽
 w=grid(L('castle/walls.png'),[4,4,4,4])
 for i,f in enumerate(w[0]):put('wf%d'%i,f,.24)
@@ -119,10 +128,27 @@ gs.save(OUT+'/cg36.webp','WEBP',quality=92,method=6)
 json.dump({'Q':Q,'G':GQ},open(H+'/q36.json','w'))
 print('sg36',sheet.size,os.path.getsize(OUT+'/sg36.webp')//1024,'KB','items',len(Q),'| cg36',gs.size,os.path.getsize(OUT+'/cg36.webp')//1024,'KB')
 # ---- 보스 (문지기·묶인 왕): 6열 8줄, 원본이 작으면 키우지 않고 그릴 때 배율(7번째 값)
-def cells(p):
-    """시트 전체에서 덩어리를 찾아, 무게중심이 든 칸에 붙임: 칸 경계를 넘는 칼끝·사슬도 잘리지 않고, 윗줄에서 내려온 조각은 윗줄 몫"""
+def cells(p,bands=False):
+    """시트 전체에서 덩어리를 찾아, 무게중심이 든 칸에 붙임: 칸 경계를 넘는 칼끝·사슬도 잘리지 않고, 윗줄에서 내려온 조각은 윗줄 몫
+    bands=True: 줄을 고른 8등분 대신 그림 사이 빈 가로줄로 나눔 (묶인 왕 시트는 죽는 줄이 아래로 밀려 있어 8등분이면 사슬 줄에 섞임).
+    그때 발밑 기준점은 각 줄 그림의 실제 밑단에 맞춤 (기준 줄 2 = 서 있는 모습과 같은 간격)"""
     from scipy import ndimage as nd
     im=L(p);W,Hh=im.size;cw,ch=W//6,Hh//8;A=np.asarray(im);a=A[...,3]>20
+    rowof=lambda y:min(7,int(y//ch));anc=lambda r:(r+1)*ch-6
+    if bands:
+        pr=a.sum(1);e=pr==0;cut=[];y=0
+        while y<Hh:
+            if e[y]:
+                s0=y
+                while y<Hh and e[y]:y+=1
+                if y-s0>=4:cut.append((s0+y)//2)
+            else:y+=1
+        cut=[c for c in cut if 24<c<Hh-24]
+        assert len(cut)==7,cut
+        if len(cut)==7:
+            ed=[0]+cut+[Hh];rowof=lambda y:min(7,int(np.searchsorted(ed,y,side='right'))-1)
+            bot=[max(yy for yy in range(ed[r],ed[r+1]) if pr[yy]>0)+1 for r in range(8)];D=bot[2]-anc(2)
+            anc=lambda r:(r+1)*ch-6 if r<6 else bot[r]-D
     lab,n=nd.label(a);sl=nd.find_objects(lab)
     for i in range(n):  # 이웃 칸과 붙어 버린 덩어리는 칸 경계에서 나눔
         ys,xs=sl[i]
@@ -133,7 +159,7 @@ def cells(p):
     own={}
     for i in range(n):
         if sz[i]<30:continue
-        r,c=int(cm[i][0]//ch),int(cm[i][1]//cw)
+        r,c=rowof(cm[i][0]),int(cm[i][1]//cw)
         own.setdefault((min(7,r),min(5,c)),[]).append(i)
     out=[]
     for r in range(8):
@@ -146,7 +172,7 @@ def cells(p):
             if not L_:row.append(None);continue
             y0=min(sl[i][0].start for i in L_);y1=max(sl[i][0].stop for i in L_);x0=min(sl[i][1].start for i in L_);x1=max(sl[i][1].stop for i in L_)
             m=np.isin(lab[y0:y1,x0:x1],[i+1 for i in L_]);b=A[y0:y1,x0:x1].copy();b[~m]=0
-            row.append((Image.fromarray(b,'RGBA'),c*cw+cw/2-x0,(r+1)*ch-6-y0))
+            row.append((Image.fromarray(b,'RGBA'),c*cw+cw/2-x0,anc(r)-y0))
         out.append(row)
     return out
 B={}
@@ -158,7 +184,7 @@ hgt=lambda cel:cel[0].height
 gk=cells('castle/gatekeeper.png');ref=np.median([hgt(g) for g in gk[0][:4]])
 for r,(nm,n) in enumerate([('id',6),('wk',6),('sl',6),('sw',6),('th',6),('wn',6),('fz',6),('dt',6)]):
     for i in range(n):putb('gk_%s%d'%(nm,i),gk[r][i],52,ref)
-bk=cells('castle/bound_king.png');ref=np.median([hgt(g) for g in bk[2][:4]])
+bk=cells('castle/bound_king.png',bands=True);ref=np.median([hgt(g) for g in bk[2][:4]])
 for r,(nm,n) in enumerate([('st',6),('br',6),('id',6),('wk',6),('sl',6),('sb',6),('dt',6),('ch',6)]):
     for i in range(n):putb('bk_%s%d'%(nm,i),bk[r][i],42,ref)
 # 왕실 철퇴기사 (금빛 문지기 그림, 플레이어 1.4배 = 세계 62): 대기·걷기·내려찍기·사슬 휘두르기·죽음. 붉은 망토는 조금 눅여 경고색과 안 헷갈리게
