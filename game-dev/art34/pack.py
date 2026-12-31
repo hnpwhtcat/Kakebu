@@ -84,7 +84,9 @@ def pack(L,img,W0=1024):
     out=Image.new('RGBA',(W0,y+rh+2),(0,0,0,0));out.paste(img,(0,0))
     for it in L: out.alpha_composite(it['im'],(it['x'],it['y']))
     return out
-A22=Image.open(R+'/game/assets/anim22.webp').convert('RGBA');HF=Image.open(R+'/game/assets/hpfx.webp').convert('RGBA')
+import subprocess,io as _io
+_b=lambda f:Image.open(_io.BytesIO(subprocess.run(['git','-C',R,'show','4266ab2:game/assets/'+f],capture_output=True,check=True).stdout)).convert('RGBA')
+A22=_b('anim22.webp');HF=_b('hpfx.webp')  # v12.33 원본 위에 이어 붙인다 (지금 저장소 것은 이미 붙인 뒤)
 na=pack([i for i in items if i['k']=='a'],A22);nf=pack([i for i in items if i['k']=='f'],HF)
 os.makedirs(W+'/newassets',exist_ok=True)
 na.save(W+'/newassets/anim22.webp',lossless=True,quality=100,method=6);nf.save(W+'/newassets/hpfx.webp',lossless=True,quality=100,method=6)
