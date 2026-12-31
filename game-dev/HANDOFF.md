@@ -22,7 +22,7 @@
 - **한 번에 한쪽만 고친다.** 시작하기 전에 꼭 `git pull` 해서 다른 쪽이 바꾼 게 있는지 본다.
 
 ## 2. 지금 상태
-- **v12.35를 올렸다**(커밋 "game v12.35", `e73739d`). 자동 테스트(chk32·lkchk·t32t·chk35·fortsim35·colchk35·rescheck35) 오류 없음. **실제 폰에서는 안 해 봤고, 플레이 감상도 아직 없다.**
+- **v12.35를 올렸다**(커밋 "game v12.35", `e0bb477`). 자동 테스트(chk32·lkchk·t32t·chk35·fortsim35·colchk35·rescheck35) 오류 없음. **실제 폰에서는 안 해 봤고, 플레이 감상도 아직 없다.**
 - 바로 전 v12.34 = `e3607d5`. 되돌리기: `bash rollback.sh e3607d5` (먼저 뒤에 `dry`).
 - v12.35 내용: 폐허 성채(`FORT`, 성소 셋·진영 하나 대신, 수비대 2파, 축복 3택1), 새 붉은 예고 그림(`drawWarn`이 q35 그림), 치명타 짧은 멈춤, 완벽 회피 누구나(`pDodge`), 얼음 몹(`yetiN` `fmage` `iblade` `ibrute`, 정예 설인 `yeti`는 철갑 그림), 근위병·방패병 키, 산사태 0.8초, 몬스터 20종 그림(`A35`/`a35()`), 맵 구조물 그림(STM, 7번째 값 = 밀도), 이어하기에 사냥 시간·처치 수 저장. 자세한 규칙은 NOTES.md.
 - 그림 흐름: `art35/slice.py`(시트 → frames, 줄·칸 수) → `art35/pack35.py`(anim23~25·q35, `art35.json`) / `art35/st35.py`(struct.webp 아래에 붙이고 `st35.json`). 다시 묶을 때 struct는 **v12.34 것 위에** 붙여야 한다(`git show e3607d5:game/assets/struct.webp`로 바꿔서). 원본은 /mnt/project-files/art/ (remake1, mobs_ice, quality1, inbox1/dark_knight.png).
