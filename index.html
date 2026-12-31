@@ -105,7 +105,7 @@ nav button{font-size:12px}input[type=search]{-webkit-appearance:none;appearance:
 .dh{background:color-mix(in srgb,var(--ai) 12%,var(--card));color:var(--ai);border-radius:10px;padding:9px 12px;margin:14px 0 2px;font-size:14px}
 .dh:first-of-type{padding:9px 12px;margin-top:4px}.dh b{color:var(--ink)}
 .dh.sat{color:var(--sat);background:color-mix(in srgb,var(--sat) 12%,var(--card))}.dh.sun{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}.dh.tdy{box-shadow:inset 3px 0 0 currentColor}
-.hrow{display:flex;align-items:center;gap:6px}header{flex-direction:column;align-items:stretch;gap:6px}#ub{margin-left:auto}.hsw{margin:0}.hsw button{font-size:14px;padding:7px 4px}
+.hrow{display:flex;align-items:center;gap:6px}header{flex-direction:column;align-items:stretch;gap:6px}#ub{margin-left:auto}#rb{background:none!important;border:0!important;color:var(--ink)!important;font-size:22px!important;padding:4px 6px!important}#rb[hidden]{display:none!important}.hsw{margin:0}.hsw button{font-size:14px;padding:7px 4px}
 .bdg{font-style:normal;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:6px}
 .hk{border-bottom:1px solid var(--line);padding:9px 0}.hk:last-child{border-bottom:0}.hkr{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:15px;margin:0}
 .hkr input[type=checkbox]{width:26px;height:26px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--ai)}.hkr .m{flex:1;min-width:0}.hkr .m b{display:block}.hkr .m span{font-size:12px;color:var(--mute)}
@@ -209,7 +209,7 @@ tr.tap td:first-child::after,.rk.tap .rt span:first-child::after,.dr.tap>span:fi
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}@keyframes sheetDown{to{transform:translateY(100%)}}
 @keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
 .lh{display:inline;margin-left:6px;font-size:11px;color:var(--mute)}.snp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.snp span{background:var(--soft);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--mute)}.snp b{color:var(--ink);font-weight:600;margin-left:3px}</style></head><body>
-<header><div class="hrow"><h1>가계부</h1><input type="month" id="vm" aria-label="조회 월"><div id="vcw" class="seg vcw"><button data-c="JPY" onclick="setVC('JPY')">¥</button><button data-c="KRW" onclick="setVC('KRW')">₩</button></div><button id="ub" class="ghost" onclick="undo()" aria-label="되돌리기" title="되돌리기">↩</button></div></header>
+<header><div class="hrow"><h1>가계부</h1><input type="month" id="vm" aria-label="조회 월"><div id="vcw" class="seg vcw"><button data-c="JPY" onclick="setVC('JPY')">¥</button><button data-c="KRW" onclick="setVC('KRW')">₩</button></div><button id="ub" class="ghost" onclick="undo()" aria-label="되돌리기" title="되돌리기">↩</button><button id="rb" class="ghost" onclick="redo()" aria-label="다시 실행" title="다시 실행" hidden>↪</button></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
@@ -227,12 +227,16 @@ budget:{'買い物':30000,'外食':10000,'デート費':5000,'ガソリン代':8
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S=seed();
 function mig(){S.fixed.forEach(f=>{if(!f.h){f.h=[['0000-01',+f.a||0]];delete f.a}});['inc','icat','sv','goal','tasks','tlog','sec','salCat'].forEach(k=>delete S[k]);S.memo=S.memo||{};S.funds=S.funds||[];(S.acc||[]).forEach(a=>{if(a.t==='inv')a.t='asset'});S.fuse=S.fuse||[];S.fixed.forEach(f=>{if(f.inv===undefined)f.inv=/NISA|投資|투자|iDeCo|積立|적립/i.test(f.n)});S.budgetK=S.budgetK||{};S.bal=S.bal||{};S.acc=S.acc||[{id:'a1',n:'俺 통장①',t:'bank',c:'JPY'},{id:'a2',n:'俺 통장②',t:'bank',c:'JPY'},{id:'a3',n:'夕季 통장',t:'bank',c:'JPY'}];const nm={};(S.al||[]).forEach(p=>nm[p.id]=p.n);let cv=0;S.entries.forEach(e=>{if(e.w){e.note=[e.note,(nm[e.w]||'')+' 용돈'].filter(x=>x&&x.trim()).join(' · ');e.cat='その他';delete e.w;cv++}});if(cv&&![...S.reg,...S.irr].includes('その他'))S.reg.push('その他');delete S.al;VC=S.vc==='KRW'?'KRW':'JPY'}mig();
-let H=[];try{H=JSON.parse(localStorage.getItem(KEY+'-h'))||[]}catch(e){}
+let H=[],R=[];try{H=JSON.parse(localStorage.getItem(KEY+'-h'))||[]}catch(e){}try{R=JSON.parse(localStorage.getItem(KEY+'-r'))||[]}catch(e){}
 let tab='in';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'-h',JSON.stringify(H))}catch(e){}};
-function snap(){H.push(JSON.stringify(S));if(H.length>30)H.shift()}
-function updUndo(){const b=$('#ub');if(b){b.classList.toggle('off',!H.length);b.setAttribute('aria-disabled',String(!H.length));b.title=H.length?'직전 작업을 취소 ('+H.length+'단계)':'되돌릴 작업이 없어요'}}
-function undo(){if(!H.length)return flash('되돌릴 작업이 없어요');const m21=S.m21,m22=S.m22;S=JSON.parse(H.pop());if(m21)S.m21=m21;if(m22)S.m22=m22;mig();save();render();flash('직전 작업을 되돌렸어요')}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'-h',JSON.stringify(H));localStorage.setItem(KEY+'-r',JSON.stringify(R))}catch(e){}};
+function snap(){H.push(JSON.stringify(S));if(H.length>30)H.shift();R=[]}
+function updUndo(){const r=$('#rb');if(r){r.hidden=!R.length;r.title=R.length?'되돌린 작업 다시 실행 ('+R.length+'단계)':''}const b=$('#ub');if(b){b.classList.toggle('off',!H.length);b.setAttribute('aria-disabled',String(!H.length));b.title=H.length?'직전 작업을 취소 ('+H.length+'단계)':'되돌릴 작업이 없어요'}}
+const actN=(a,b)=>{const J=k=>JSON.stringify(a[k]||null)!==JSON.stringify(b[k]||null),ea=a.entries||[],eb=b.entries||[];
+ if(eb.length>ea.length)return '지출 입력';if(eb.length<ea.length)return '지출 삭제';if(J('entries'))return '지출 수정';if(J('bal'))return '잔액 입력';if(J('fixed')||J('utils'))return '고정비 · 광열비 변경';
+ if(J('funds')||J('fuse'))return '용도별 적립 변경';if(J('acc'))return '통장 · 자산 변경';if(J('reg')||J('irr'))return '항목 변경';if(J('budget')||J('budgetK'))return '예산 변경';return '설정 변경'};
+function undo(){if(!H.length)return flash('되돌릴 작업이 없어요');const m21=S.m21,m22=S.m22,cur=S;R.push(JSON.stringify(S));if(R.length>30)R.shift();S=JSON.parse(H.pop());if(m21)S.m21=m21;if(m22)S.m22=m22;mig();save();render();flash(`↩ 되돌렸어요: ${actN(S,cur)} · 잘못 눌렀으면 ↪`)}
+function redo(){if(!R.length)return flash('다시 실행할 작업이 없어요');const m21=S.m21,m22=S.m22,cur=S;H.push(JSON.stringify(S));if(H.length>30)H.shift();S=JSON.parse(R.pop());if(m21)S.m21=m21;if(m22)S.m22=m22;mig();save();render();flash(`↪ 다시 실행했어요: ${actN(cur,S)}`)}
 function flash(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.hidden=true;void t.offsetWidth;t.hidden=false;t.classList.toggle('shake',/초과|달라요/.test(m));clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,Math.max(2200,m.length*110))}
 /* calc */
 const amtAt=(f,ym)=>{let a=0;for(const[m,v]of f.h)if(m<=ym)a=v;return a};
@@ -700,7 +704,7 @@ function repShare(){if(!REP)return;REP.cv.toBlob(async b=>{const f=new File([b],
  else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();flash('이미지를 저장했어요')}},'image/png')}
 async function repCopy(){if(!REP)return;try{await navigator.clipboard.writeText(REP.txt);flash('텍스트를 복사했어요')}catch(e){const t=document.createElement('textarea');t.value=REP.txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');flash('텍스트를 복사했어요')}catch(_){flash('복사하지 못했어요')}t.remove()}}
 /* v17: auto-update from GitHub Pages */
-const APPV=202612311230;
+const APPV=202612311245;
 async function chkUpd(){if(!/github\.io$/.test(location.hostname))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}),t=await r.text(),m=t.match(/const APPV=(\d+)/);if(!m)return;const nv=+m[1];
  let done='';try{done=sessionStorage.getItem('upd')||''}catch(e){}if(nv>APPV&&done!==String(nv)){try{sessionStorage.setItem('upd',nv)}catch(e){}save();location.replace(location.pathname+'?v='+nv)}}catch(e){}}
 setTimeout(chkUpd,1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
