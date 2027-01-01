@@ -666,13 +666,13 @@ function repData(ym){const m=+ym.slice(5),pm=addM(ym,-1),d={ym,m,y:+ym.slice(0,4
  d.jp=hasA(ym,'JPY');if(d.jp){d.bank=sumA(ym,'JPY','bank');d.inv=sumA(ym,'JPY','asset');d.tot=d.bank+d.inv;d.dif=repDif(ym,'JPY');
   const fs=S.funds.filter(f=>(f.c||'JPY')==='JPY'&&ym>=f.start).map((f,i)=>({n:f.n,col:FC[i%FC.length],v:Math.max(0,fBal(f,ym).bal)}));d.funds=fs;d.free=d.bank-fs.reduce((s,f)=>s+f.v,0)}
  d.kr=hasA(ym,'KRW');if(d.kr){d.krw=sumA(ym,'KRW');d.krd=repDif(ym,'KRW')}
- const t=tot(pm,'JPY');d.sp=t.all;d.spi=t.iv;const o={};S.entries.forEach(e=>{if(!e.w&&(e.c||'JPY')==='JPY'&&mk(e.date)===pm&&S.reg.includes(e.cat))o[e.cat]=(o[e.cat]||0)+e.amt});d.rgt=Object.values(o).reduce((a,b)=>a+b,0);d.top=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const t=tot(pm,'JPY');d.sp=t.all-t.ir;d.spi=t.iv;const o={};S.entries.forEach(e=>{if(!e.w&&(e.c||'JPY')==='JPY'&&mk(e.date)===pm&&S.reg.includes(e.cat))o[e.cat]=(o[e.cat]||0)+e.amt});d.rgt=Object.values(o).reduce((a,b)=>a+b,0);d.top=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
  d.tr=repMonths().filter(x=>x<=ym&&hasA(x,'JPY')).slice(-6).map(x=>({m:+x.slice(5),v:sumA(x,'JPY')}));return d}
 function repText(d){const L=[`【わが家の資産レポート ${d.y}年${d.m}月】`,`${d.m}月1日時点`,''];
  if(d.jp){L.push(`■ 総資産 ${jy(d.tot)}${d.dif!==null?`（先月比 ${js(d.dif,'JPY')}）`:''}`,`・銀行口座 ${jy(d.bank)}`);if(d.inv)L.push(`・投資 ${jy(d.inv)}`);
   if(d.funds.length){L.push('','■ 銀行口座の内訳');d.funds.forEach(f=>L.push(`・${f.n} ${jy(f.v)}`));L.push(`・自由に使えるお金 ${jy(d.free)}`)}}
  if(d.kr)L.push('',`■ 韓国の口座 ${jw(d.krw)}${d.krd!==null?`（先月比 ${js(d.krd,'KRW')}）`:''}`);
- if(d.sp>0)L.push('',`■ ${d.pmm}月の支出（投資を除く） ${jy(d.sp)}`+(d.spi?`\n・${d.pmm}月の投資積立 ${jy(d.spi)}`:''));if(d.top.length){L.push('',`■ ${d.pmm}月 よく使った項目 TOP${d.top.length}（毎月の支出）`);d.top.forEach(([n,v],i)=>L.push(`${i+1}. ${n} ${jy(v)}`))}
+ if(d.sp>0)L.push('',`■ ${d.pmm}月の支出（投資・臨時の出費を除く） ${jy(d.sp)}`+(d.spi?`\n・${d.pmm}月の投資積立 ${jy(d.spi)}`:''));if(d.top.length){L.push('',`■ ${d.pmm}月 よく使った項目 TOP${d.top.length}（毎月の支出）`);d.top.forEach(([n,v],i)=>L.push(`${i+1}. ${n} ${jy(v)}`))}
  return L.join('\n')}
 function repDraw(d){const W=1080,P=72,F='-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif',cv=document.createElement('canvas'),x=cv.getContext('2d');
  const ops=[];let y=0;const add=(h,fn)=>{const y0=y;ops.push(()=>fn(y0));y+=h};
@@ -689,7 +689,7 @@ function repDraw(d){const W=1080,P=72,F='-apple-system,"Hiragino Sans","Hiragino
   if(d.funds.length){gap(30);head('銀行口座の内訳');const Wb=Math.max(d.bank,1);add(70,Y=>{const bx=P+40,bw=W-2*P-80;x.save();x.beginPath();x.roundRect(bx,Y+18,bw,34,17);x.clip();x.fillStyle='#eef1f4';x.fillRect(bx,Y+18,bw,34);let cx=bx;d.funds.map(f=>[f.v,f.col]).forEach(([v,c])=>{if(v>0){const w=v/Wb*bw;x.fillStyle=c;x.fillRect(cx,Y+18,w,34);cx+=w}});x.restore()});
    d.funds.forEach(f=>{row(f.n,jy(f.v),{dot:f.col});line()});row('自由に使えるお金',jy(d.free),{dot:'#d5dbe1',bold:true})}}
  if(d.kr){gap(30);head('韓国の口座（ウォン）');add(110,Y=>txt(jw(d.krw),P+40,Y+86,76,'#0b98dc',800));if(d.krd!==null)add(64,Y=>{txt('先月比',P+40,Y+44,34,'#7b8794');txt(js(d.krd,'KRW'),P+170,Y+44,38,d.krd>0?'#1f9d55':d.krd<0?'#d6453d':'#3a4652',700)})}
- if(d.sp>0){gap(30);head(`${d.pmm}月の家計`);row('支出（投資を除く）',jy(d.sp));if(d.spi){line();row('投資の積立',jy(d.spi),{col:'#7a6fb0'})}}
+ if(d.sp>0){gap(30);head(`${d.pmm}月の家計`);row('支出（投資・臨時の出費を除く）',jy(d.sp));if(d.spi){line();row('投資の積立',jy(d.spi),{col:'#7a6fb0'})}}
  if(d.top.length){gap(30);head(`${d.pmm}月 よく使った項目 TOP${d.top.length}`);add(46,Y=>txt('毎月の支出（固定費・臨時の出費を除く）',P+40,Y+26,28,'#9aa5b1'));const RC=['#e0a526','#9aa5b1','#c08457'];d.top.forEach(([n,v],i)=>{add(84,Y=>{x.fillStyle=RC[i];x.beginPath();x.arc(P+62,Y+44,22,0,7);x.fill();txt(String(i+1),P+62,Y+55,28,'#fff',800,'center');x.font=`600 40px ${F}`;const vw=x.measureText(jy(v)).width;txt(fit(n,38,500,W-2*P-200-vw),P+104,Y+57,38,'#1d2731',500);txt(jy(v),W-P-40,Y+57,40,'#1d2731',600,'right');if(d.rgt)txt(Math.round(v/d.rgt*100)+'%',W-P-40-vw-16,Y+56,28,'#9aa5b1',500,'right')});if(i<d.top.length-1)line()})}
  if(d.tr.length>=2){gap(30);head('総資産の推移（円）');const mx=Math.max(...d.tr.map(t=>t.v))||1,mn=Math.min(...d.tr.map(t=>t.v)),lo=Math.max(0,mn-(mx-mn)*1.2),n=d.tr.length;
   add(330,Y=>{const bx=P+40,bw=W-2*P-80,sl=bw/n,H=200;d.tr.forEach((t,i)=>{const h=Math.max(8,(t.v-lo)/(mx-lo||1)*H),cx=bx+sl*i+sl/2,last=i===n-1;x.fillStyle=last?'#0b98dc':'#b9dff3';x.beginPath();x.roundRect(cx-sl*0.28,Y+40+H-h,sl*0.56,h,10);x.fill();txt((t.v/10000).toLocaleString('ja-JP',{maximumFractionDigits:0})+'万',cx,Y+30+H-h,28,last?'#0b98dc':'#7b8794',last?700:500,'center');txt(t.m+'月',cx,Y+H+90,30,'#7b8794',500,'center')})})}
@@ -705,7 +705,7 @@ function repShare(){if(!REP)return;REP.cv.toBlob(async b=>{const f=new File([b],
  else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();flash('이미지를 저장했어요')}},'image/png')}
 async function repCopy(){if(!REP)return;try{await navigator.clipboard.writeText(REP.txt);flash('텍스트를 복사했어요')}catch(e){const t=document.createElement('textarea');t.value=REP.txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');flash('텍스트를 복사했어요')}catch(_){flash('복사하지 못했어요')}t.remove()}}
 /* v17: auto-update from GitHub Pages */
-const APPV=202612312300;
+const APPV=202701011000;
 async function chkUpd(){if(!/github\.io$/.test(location.hostname))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}),t=await r.text(),m=t.match(/const APPV=(\d+)/);if(!m)return;const nv=+m[1];
  let done='';try{done=sessionStorage.getItem('upd')||''}catch(e){}if(nv>APPV&&done!==String(nv)){try{sessionStorage.setItem('upd',nv)}catch(e){}save();location.replace(location.pathname+'?v='+nv)}}catch(e){}}
 setTimeout(chkUpd,1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
