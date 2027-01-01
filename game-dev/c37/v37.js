@@ -26,7 +26,7 @@ function hvFeel(cxs){const c=HV;if(c.fb)return;c.fb=1;sfx('boom');const a=hvDir(
 const LN37=__LN37__;{const im=new Image();im.onload=()=>{ASSET.ln37=im};im.src='assets/ln37.webp?v=ln1'}
 if(ANIM.lancer)Object.assign(ANIM.lancer,LN37);
 /* 능력치는 레벨마다 저절로 오름 (HAN 01-01 "스탯카드는 자동으로 올라가게 하자", "응, 이 수치로") · 레벨 1 = 0, 30레벨에서 멈춤 · 스탯 카드는 없앰 */
-const LVST={atk:.01,aspd:.015,critD:.015,area:.01,hp:.015,take:.008,spd:.005},LVCAP=30;
+const LVST={atk:.01,aspd:.015,critD:.015,area:.01,hp:.01,take:.005,spd:.005},LVCAP=30;/* 체력 +1%, 받는 피해 -0.5% (HAN 09:52, 봇에서 너무 쉬워서) */
 for(const id of ['xatk','aspd2','haste','mspd','area','armor','hpp','atkp','pickup','mana'])if(SK[id])SK[id].off=1;
 function lvQs(){return Math.min(LVCAP-1,Math.max(0,((P&&P.lv)||1)-1))}
 function lvStatHTML(){const q=lvQs(),r=v=>+(v*q*100).toFixed(1);return `<div style="font-size:12px;line-height:1.6;margin:2px 0 4px">Lv ${P.lv}${P.lv>=LVCAP?' (능력치 최대)':''} · 레벨이 오르면 저절로 강해짐<br>공격력 +${r(LVST.atk)}% · 공격 속도 +${r(LVST.aspd)}% · 치명타 피해 +${r(LVST.critD)}%<br>스킬 범위 +${r(LVST.area)}% · 최대 체력 +${r(LVST.hp)}% · 받는 피해 -${r(LVST.take)}% · 이동 속도 +${r(LVST.spd)}%</div>`}
@@ -39,3 +39,25 @@ function petHaste(){const p=PET;if(!p||G.test||P.dead||state!=='play'||(DU&&DU.o
  if(p.k==='tg')tgSay('헤이스트~♪');else if(p.k==='wolf')TX.push({x:p.x,y:p.y-22,v:'아우우!',t:0,col:'#c8d8ff'});else p.bub={v:'피카피카!',t:G.t,lv:0}}
 const GNK=.5;/* 얼음맵 처음 2분의 서리 갉이 무는 힘 */
 function hvK(){return Math.min(1.08,P.area||1)}
+/* 토게피·펫 효과 그림 (art37/petfx37.py → pf37.webp) · 크기는 바꾸지 않음 · 표시는 가까운 적 8마리까지 */
+const PF37=__PF37__,PFI=new Image();PFI.src='assets/pf37.webp?v=pf1';let PFQ=[];
+function pfB(k,x,y,s,al){const q=PF37[k];if(!q||!PFI.complete||!PFI.naturalWidth)return;const w=q[2]/4*(s||1),h=q[3]/4*(s||1);lc.save();if(al!=null)lc.globalAlpha*=al;lc.drawImage(PFI,q[0],q[1],q[2],q[3],LX(x)-w/2,LY(y)-h/2,w,h);lc.restore()}
+function pfOrb(x,y,rx,ry,n,ph,back,s){for(let i=0;i<n;i++){const a=ph+i*6.283/n;if((Math.sin(a)<0)===back)pfB('star',x+rx*Math.cos(a),y+ry*Math.sin(a),s)}}
+function pfNear(L){return L.filter(e=>!e.dead).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,8)}
+/* 결과: 주인공 머리 위 큰 글씨 (성공 분홍 · 꽝 회색 · 대박 금색) + 맞는 그림 */
+function pfRes(kind,o,L){const id=o[0];TX.push({x:P.x,y:P.y-40,v:o[1]+(kind==='j'?'!!':''),t:0,col:kind==='j'?'#ffe23a':kind==='g'?'#ff9ad0':'#b8b8c8',crit:kind!=='b',big:kind==='j'?1.3:1.1});
+ if(kind==='j')PFQ.push({k:'jk',t:0,life:1.1});
+ if(kind==='g'&&(id==='heal'||id==='mana'||id==='shield'))PFQ.push({k:'bl',t:0,life:1.1});
+ if((kind==='g'&&id==='stun')||(kind==='j'&&(id==='stop'||id==='boom')))PFQ.push({k:'st',t:0,life:kind==='j'&&id==='stop'?3:kind==='j'?1.5:1,L:pfNear(L.filter(e=>!e.d.boss))});
+ if(kind==='g'&&id==='slow')PFQ.push({k:'sl',t:0,life:1.5,L:pfNear(L)})}
+function pfUpd(dt){if(!PFQ.length)return;for(const f of PFQ)f.t+=dt;PFQ=PFQ.filter(f=>f.t<f.life)}
+/* 아래 층: 헤이스트 바람은 주인공 뒤 · 감속 소용돌이는 발밑 · 흔드는 동안 별의 뒤쪽 절반 */
+function pfDrawU(){if(P&&P.hsS!=null&&P.hsT>G.t&&!P.dead)pfB('hs'+[0,1,2,1][Math.floor(G.t*9)%4],P.x,P.y-9,1,Math.min(1,(P.hsT-G.t)/.5));
+ for(const f of PFQ)if(f.k==='sl'){const i=Math.min(5,Math.floor(f.t/f.life*6));for(const e of f.L)if(!e.dead)pfB('sl'+i,e.x,e.y+(e.h||16)*.42-2)}
+ const p=PET;if(p&&p.k==='tg'&&p.mt)pfOrb(p.x,p.y+1,13,5,5,p.mt.t*6,true)}
+/* 위 층: 별의 앞쪽 절반 · 축복 · 기절 별 · 대박 */
+function pfDrawO(){const p=PET;if(p&&p.k==='tg'&&p.mt)pfOrb(p.x,p.y+1,13,5,5,p.mt.t*6,false);
+ for(const f of PFQ){const i=Math.min(5,Math.floor(f.t/Math.min(f.life,1.1)*6));
+  if(f.k==='bl'&&f.t<1.1)pfB('bl'+i,P.x,P.y-18);
+  else if(f.k==='jk'&&p&&f.t<1.1)pfB('jk'+i,p.x,p.y-10);
+  else if(f.k==='st')for(const e of f.L)if(!e.dead&&e.stunT>0){const y=e.y-(e.h||16)*.62-4;pfOrb(e.x,y,9,3,4,G.t*7,true,.75);pfOrb(e.x,y,9,3,4,G.t*7,false,.75)}}}

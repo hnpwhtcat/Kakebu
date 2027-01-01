@@ -9,6 +9,7 @@ def run(s):
     J=open(D+'/c37/v37.js').read()
     LN=D+'/art37/ln37.json'
     if os.path.exists(LN):J=J.replace('__LN37__',open(LN).read())
+    J=J.replace('__PF37__',open(D+'/art37/pf37.json').read())
     R("const SNDG=[","\n"+J+"\nconst SNDG=[")
 
     # ===== 1. 스킬 배치 (HAN 12-31 22:33 "응, 확정") =====
@@ -64,7 +65,7 @@ def run(s):
 
     # ===== 4. 몹 크기 (HAN 07:28 "인간형 잡몹들은 기본적으로 나보다 너무 크면 안돼", 07:29 중장갑은 조금 커도 됨) =====
     # 주인공 44 기준: 보통 인간형 40 이하 (웅크린 암살자 34), 중장갑 53 (1.2배). 그림 · 몸통 · 근접 거리를 함께 줄임
-    R("ED.cguard.r=16;ED.rshield.r=17;ED.yetiN.r=12;ED.iblade.r=12;ED.ibrute.r=17;","ED.cguard.r=16;ED.rshield.r=17;ED.yetiN.r=12;ED.iblade.r=12;ED.ibrute.r=17;\n{const ZS={fsoldier:.86,fassn:.77,fmage:.87,mFrost:.91,mDig:.91,mSquire:.87,mXbow:.9,mPriest:.91,cguard:.9,rshield:.83};for(const k in ZS){const d=ED[k],z=ZS[k];d.sc=(d.sc||1)*z;d.h*=z;d.r*=z;d.zs=z}}")
+    R("ED.cguard.r=16;ED.rshield.r=17;ED.yetiN.r=12;ED.iblade.r=12;ED.ibrute.r=17;","ED.cguard.r=16;ED.rshield.r=17;ED.yetiN.r=12;ED.iblade.r=12;ED.ibrute.r=17;\n{const ZS={fsoldier:.86,fassn:.77,fmage:.87,mFrost:.91,mDig:.91,mSquire:.87,mXbow:.9,mPriest:.91,cguard:.78,rshield:.72};for(const k in ZS){const d=ED[k],z=ZS[k];d.sc=(d.sc||1)*z;d.h*=z;d.r*=z;d.zs=z}}")
     R("e.hitDone=true;if(d<eR(e)+14){hurtP(e.dmg,false,e);if(P.angel<=0)P.slowT","e.hitDone=true;if(d<eR(e)+14*(D.zs||1)){hurtP(e.dmg,false,e);if(P.angel<=0)P.slowT")
     R("else if(e.cd<=0&&d<eR(e)+12){e.act='atk';e.at=0;e.ad=.85;e.hitAt=.55","else if(e.cd<=0&&d<eR(e)+12*(D.zs||1)){e.act='atk';e.at=0;e.ad=.85;e.hitAt=.55")
     R("if(!e.hitDone&&d<eR(e)+10){e.hitDone=true;hurtP(e.dmg*1.3","if(!e.hitDone&&d<eR(e)+10*(D.zs||1)){e.hitDone=true;hurtP(e.dmg*1.3")
@@ -145,15 +146,15 @@ def run(s):
     # ===== 버전 =====
     R("const VER='v12.36.3';","const VER='v12.37';")
     R('const PATCH=[\n {v:"v12.36.3",','const PATCH=[\n {v:"v12.37",items:['
-      '"📈 능력치는 레벨이 오를 때마다 저절로 오름 (30레벨까지): 공격력 +1% · 공격 속도 +1.5% · 치명타 피해 +1.5% · 스킬 범위 +1% · 최대 체력 +1.5% · 받는 피해 -0.8% · 이동 속도 +0.5% · 레벨업 창에는 스킬 카드만", '
-      '"💨 헤이스트는 펫이 걸어 줌: 적이 몰리거나 정예·보스가 가까우면 6초 동안 공격 속도 +40%, 이동 속도 +25% (25초에 한 번) · 토게피는 가끔 적에게 잘못 건다", '
+      '"📈 능력치는 레벨이 오를 때마다 저절로 오름 (30레벨까지): 공격력 +1% · 공격 속도 +1.5% · 치명타 피해 +1.5% · 스킬 범위 +1% · 최대 체력 +1% · 받는 피해 -0.5% · 이동 속도 +0.5% · 레벨업 창에는 스킬 카드만", '
+      '"🥚 토게피가 꼬리를 흔들 때 별이 돌고, 결과가 머리 위 큰 글씨와 그림으로 보임", "💨 헤이스트는 펫이 걸어 줌: 적이 몰리거나 정예·보스가 가까우면 6초 동안 공격 속도 +40%, 이동 속도 +25% (25초에 한 번) · 토게피는 가끔 적에게 잘못 건다", '
       '"⛓️ 지배: 혹한의 질주는 자동 스킬이 됨 (쿨타임이 돌아온 다음 대시가 지나간 길을 얼림) · 뼈가시 갑옷이 지배로 옴 (찔린 적은 저주 대신 느려짐)", '
-      '"💀 저주: 원혼의 아가리와 수확은 둘 중 하나만 · 둘 다 피해 +30%", '
+      '"💀 저주: 원혼의 아가리와 수확은 둘 중 하나만 · 둘 다 피해 +30% · 저주 폭발 피해 +15%", '
       '"🌙 수확: 끄는 동안 맞는 범위가 보임 · 2타도 끌어서 방향을 정할 수 있음 (그냥 누르면 되돌아 벰) · 산사태 안내선이 실제 크기와 같게 · 포효·돌격·안개·룬 함정 안내선도 실제에 맞춤", '
       '"🦴 뼈 벽은 마나를 쓰지 않음 (영혼 저당으로 마나가 없어도 나감)", '
       '"💥 타격감: 수확은 닿는 순간 살짝 멈추고 적이 낫 방향으로 쓸려 감 (2타는 저주가 많을수록 묵직) · 낙뢰 흔들림 크게 · 사신의 돌격은 첫 적을 벨 때 손맛, 빗나가면 조용히 · 저주받은 창은 많이 꿸수록 세게 박힘", '
       '"❄️ 얼음 성채 초반 2분은 서리 갉이 떼 위주 · 얼어붙은 병사는 줄이고 작게", '
-      '"📏 사람 모양 잡몹은 주인공보다 크지 않게 (웅크린 암살자는 더 작게) · 두꺼운 갑옷을 입은 근위병·방패병은 주인공의 1.2배", '
+      '"📏 사람 모양 잡몹은 주인공보다 크지 않게 (웅크린 암살자는 더 작게) · 두꺼운 갑옷을 입은 근위병·방패병은 조금 더 크게", '
       '"🗡️ 얼어붙은 창술사: 새 그림으로 1.35배 · 찌르기·던지기 거리와 경고도 같이 커짐", '
       '"🌑 그림자 기사는 한 판에 한 번만"]},\n {v:"v12.36.3",')
     # 헤이스트 그림: 예전 카드(4초) 기준으로 크기를 잡아서 6초짜리는 처음에 4배로 커졌음 → 시작 시각 기준
@@ -164,3 +165,14 @@ def run(s):
     R("R=HVS.R*Math.min(1.3,P.area||1)","R=HVS.R*hvK()")
     R("hvBlit((c.k===2?'e':'n')+i,c.a,HVS.blade,al,c.k===2,false)","hvBlit((c.k===2?'e':'n')+i,c.a,HVS.blade*hvK(),al,c.k===2,false)")
     R("lc.arc(0,0,HVS.R*1.25,R(a0),R(a1+.4),false);lc.closePath();lc.clip();hvBlit('t'+tk,tr-90,HVS.trail,al*f,false,mir)","lc.arc(0,0,HVS.R*1.25*hvK(),R(a0),R(a1+.4),false);lc.closePath();lc.clip();hvBlit('t'+tk,tr-90,HVS.trail*hvK(),al*f,false,mir)")
+
+    # ===== 마무리 (HAN 01-01 09:52 "일단 추천대로 다 적용하고 올려줘") =====
+    # 저주 폭발 +15% (수확은 그대로)
+    R("const cbK=()=>(P.main==='x'?1:.5)*.8;","const cbK=()=>(P.main==='x'?1:.5)*.8*1.15;")
+    # 토게피·펫 효과
+    R("drawBW(cx,cy);hvDrawU();","drawBW(cx,cy);hvDrawU();pfDrawU();")
+    R("drawLunge();hvDraw();hvFxAll()}","drawLunge();hvDraw();hvFxAll();pfDrawO()}")
+    R("if(P.hsT>G.t&&KLF.fxH){","if(P.hsT>G.t&&KLF.fxH&&P.hsS==null){")
+    R("p.mt={t:0};tgSay('토게… 토게…',0);sfx('k_spark')}","p.mt={t:0};tgSay('토게… 토게…',0);snd('metal_clink',.22)}")
+    R("const id=o[0],L=tgOnScreen(),sb=skBase();","const id=o[0],L=tgOnScreen(),sb=skBase();pfRes(kind,o,L);")
+    R("function updPika(dt){if(PET){petUpd(dt);petHaste()}","function updPika(dt){pfUpd(dt);if(PET){petUpd(dt);petHaste()}")
