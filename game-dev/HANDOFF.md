@@ -22,6 +22,7 @@
 - **한 번에 한쪽만 고친다.** 시작하기 전에 꼭 `git pull` 해서 다른 쪽이 바꾼 게 있는지 본다.
 
 ## 2. 지금 상태
+- **v12.38.2를 올렸다** (커밋 127bb07): 펫 헤이스트도 예전 머리 위 fxH, 뒤쪽 초록 바람 삭제. 되돌리기 `bash rollback.sh 6a75783`.
 - **v12.38.1을 올렸다** (커밋 6a75783): 지배 스킬 다섯은 저주 안 걸고 피해 +20% (CXV/CXB/CXD). 되돌리기 `bash rollback.sh b653f42`.
 - **v12.38을 올렸다** (커밋 b653f42): 서리 폭발(c38/v38.js frBurst·frShatter·frbDraw, art38/ib38.py), 큰 적 13종 맞는 반경(BIGR, e.r0=예전), 젖소 황제 4700·내려찍기 1.5/1.1·들소 8초, 젖소방 updXF/updFlC/updOil + ckClear XF·OIL, 화면 시계 G.t. 되돌리기 `bash rollback.sh f8b986b`.
 - **v12.37.3을 올렸다** (커밋 f8b986b): 영혼 저당 빚을 정예(d.elite·e.elite)를 때려도 갚음, 계수 .5 (보스 3×bhp, 결투·용사 1.5 그대로). 기록 '보스·정예·결투 때려 갚음'. 되돌리기 `bash rollback.sh 51a07de`.
