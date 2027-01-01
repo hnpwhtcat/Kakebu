@@ -1,6 +1,53 @@
 # 다음 버전에서 바꿀 내용. build.py 가 저장소의 마지막 게임에 이걸 적용해 테스트판을 만든다.
 # R(전,후,개수)=글자 바꾸기(개수가 다르면 멈춤) · I(함수,전,후)=그 함수 안에서만 · s.setfn(함수,새 코드)=함수 통째로
 # 올린 뒤에는 run 안을 비운다. v12.38.5 판은 'v12.38.5: flame slash'. c38/frost385.js 도 그때 게임에 들어감.
+import os
+D=os.path.dirname(os.path.abspath(__file__))
 def run(s):
     R=s.rep;I=s.infn
-    pass
+    # v12.39 (HAN 01-01 18:36~18:43): 몹 패턴 · 뼈 벽 자동 방향 · 몹 구성 · 공격 예고 새 그림 · 일시정지 스킬 설명. 새 코드 c39/v39.js
+    J=open(D+'/c39/v39.js').read().replace('__TG39__',open(D+'/art39/tg39.json').read())
+    R("\n$('statBtn').onclick=()=>statPanel();","\n"+J+"\n$('statBtn').onclick=()=>statPanel();")
+    R("function nCap(){return lateOn()?(elCnt()>=2?8:12):15}","function nCap(){return lateOn()?8:10}")
+    R("&&!e.hd&&!e.d.herald&&!e.d.bounty&&!e.d.hero&&!e.d.duel&&!e.illu&&!e.cIdle&&!e.rkW&&e.csPy==null&&!(e.pk&&PKS[e.pk]&&PKS[e.pk].idle)&&Math.abs(e.x-P.x)<VW*.85","&&!e.hd&&!e.hd39&&!e.d.herald&&!e.d.bounty&&!e.d.hero&&!e.d.duel&&!e.illu&&!e.cIdle&&!e.rkW&&e.csPy==null&&!(e.pk&&PKS[e.pk]&&PKS[e.pk].idle)&&Math.abs(e.x-P.x)<VW*.85")
+    R("let CO36=null;function spawn(dt){if(G.test||(BF&&BF.rest>0))return;if(!csSpawnOk())return;if(nCnt()>=nCap())return;","let CO36=null;function spawn(dt){if(G.test||(BF&&BF.rest>0))return;if(!csSpawnOk())return;p39Spawn();h39();if(nCnt()>=nCap())return;")
+    R("G.spawnAcc-=1;let type=wpickE(mapWaves()[min]);","G.spawnAcc-=1;let type=wpick39(mapWaves()[min]);")
+    R("const w=spawnE(tp,p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr*.8);if(w)w.og='i'}","const w=spawnE(tp,p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr*.8);if(w){w.og='i';tr39(w)}}")
+    R("if(e.shU>G.t){dmg*=.2;","if(e.fsH>0)fs39(e);if(e.shU>G.t){dmg*=.2;")
+    R("if(e&&e.frSh)frShatter(e,sx,sy);","if(e&&e.frSh)frShatter(e,sx,sy);if(e&&e.chant)chInt39(e);")
+    R("function warnC(x,y,r,life,col){","function warnC(x,y,r,life,col){if(!wGate39())return;")
+    R("function warnL(x,y,a,L,w,life,col){","function warnL(x,y,a,L,w,life,col){if(!wGate39())return;")
+    R("function bwAim(){","function bwAim(){{let bo=null,bd=230;for(const e of E){if(e.dead||e.type!=='pOrc'||(e.st!=='wind'&&e.st!=='run'))continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;bo=e}}if(bo)return Math.atan2(bo.y-P.y,bo.x-P.x);let vx=0,vy=0,vn=0;for(const e of E){if(e.dead||e.type!=='pVol'||!e.vg||!(e.vg.vT>G.t)||Math.hypot(e.x-P.x,e.y-P.y)>280)continue;vx+=e.x;vy+=e.y;vn++}if(vn)return Math.atan2(vy/vn-P.y,vx/vn-P.x)}")
+    R("function drawWarn(w,k,cx,cy,S){","function drawWarn(w,k,cx,cy,S){if(TG9I.complete&&TG9I.naturalWidth){drawWarn39(w,k,cx,cy,S);return}")
+    R("onclick=\"skPop('${id}',${P.subs[id]},1)\"","onclick=\"own39('${id}',this)\"")
+    R("{const r5=aiN5(e,D,dt,d,dx,dy,ux,uy,sp,[vx,vy]);if(r5){vx=r5[0];vy=r5[1]}}","{const r5=aiN5(e,D,dt,d,dx,dy,ux,uy,sp,[vx,vy]);if(r5){vx=r5[0];vy=r5[1]}}{const r6=aiN6(e,D,dt,d,dx,dy,ux,uy,sp,[vx,vy]);if(r6){vx=r6[0];vy=r6[1]}}")
+    R("$('pauseStats').querySelectorAll('.pic').forEach(b=>b.onclick=()=>{const on=b.classList.contains('sel');$('pauseStats').querySelectorAll('.pic').forEach(x=>x.classList.remove('sel'));if(on){$('pDesc').classList.remove('on');return}b.classList.add('sel');$('pDesc').innerHTML=descHTML(b.dataset.id);$('pDesc').classList.add('on')});","$('pauseStats').querySelectorAll('.pic').forEach(b=>b.onclick=()=>pdc39(b));")
+    # I 다친 적 · J 처형 새 규칙 (인장 없앰)
+    R("e.sp=e.sp0*m;e.dmg=e.dmg0*dm}","e.sp=e.sp0*m;e.dmg=e.dmg0*dm;e.w39D=e.w39S=1}wd39(e);")
+    R("else if(SAVE.cxD!=='m'&&e.cx>0&&e.cxT>G.t)img=tintAtlas('anim','#9038e0',e.cx>=2?.36:.18);","else if(SAVE.cxD!=='m'&&e.cx>0&&e.cxT>G.t)img=tintAtlas('anim','#9038e0',e.cx>=2?.36:.18);else if(e.w39R)img=tintAtlas('anim','#ff3a30',.22);")
+    R("function hitE(e,dmg,sx,sy,kb,melee,crit){const r35=hitE0(e,dmg,sx,sy,kb,melee,crit);","function hitE(e,dmg,sx,sy,kb,melee,crit){const h39=e&&!e.dead?e.hp:0,s39=SRC;const r35=hitE0(e,dmg,sx,sy,kb,melee,crit);ex39(e,h39,s39);")
+    R("function execute(e){","function execute(e){return ex39Do(e)}function execute0(e){")
+    R("const exOn=()=>!!(P&&(P.exSeal||P.subs.execute));","const exOn=()=>false;")
+    R("if(!G.test&&!P.exSeal&&!e.illu&&!e.minion&&(d.elite||e.elite)&&!d.boss&&Math.random()<.1&&!PK.some(q=>q.k==='seal'))PK.push({k:'seal',x:e.x+6,y:e.y});","")
+    R("if(!P.exSeal){P.exSeal=1;toast('⚔️ 처형자의 인장<br><small>한 방에 크게 깎이고 부스러기만 남은 적을 바로 처형한다 (이번 사냥 동안)</small>',2600);sfx('evo');ring(P.x,P.y,4,30,'#ffffff',.5,2)}","")
+    R('<button id="tpSeal" class="${P.exSeal?\'on\':\'\'}">⚔️ 처형자의 인장</button>',"")
+    R("$('tpSeal').onclick=()=>{P.exSeal=P.exSeal?0:1;testRender()};","")
+    # E 보스 빈틈 · F 완벽 회피 쿨 · G 원수
+    R("if(e.brkT>G.t)dmg*=1.5}","if(op39On(e))dmg*=2;else if(bo39(e)&&!(e.weak>G.t)&&!(e.opT>G.t))dmg*=.75}")
+    R("if(e.opT>G.t)dmg*=1.5}","if(e.opT>G.t&&!op39On(e))dmg*=1.5}")
+    R("if(e.weak>G.t)dmg*=1.5;","if(e.weak>G.t&&!op39On(e))dmg*=1.5;")
+    R("updStp(dt);updEnemies(dt);pbTick(dt);sepP();","updStp(dt);updEnemies(dt);op39Upd();pbTick(dt);sepP();")
+    R("if(P.inv>0||P.revT>0||G.over||P.cloakT>0||P.dashInv>0)return;","if(P.inv>0||P.revT>0||G.over||P.cloakT>0||P.dashInv>0)return;{const so=src||P.ebO||null;P.hbE=so;P.hbT=G.t;P.lhE=so;P.lhT=G.t;if(so&&nm39(so)){P.nmE=so;P.nmT=G.t}}")
+    R("hurtN(b.who||null,b.dmg,b.fly)","P.ebO=b.own;hurtN(b.who||null,b.dmg,b.fly);P.ebO=null")
+    R("EB.push(Object.assign({k,who:e.d&&e.d.name,","EB.push(Object.assign({k,own:e,who:e.d&&e.d.name,")
+    R("function pDodge(){P.pdCd=G.t+2;","function pDodge(){P.pdCd=G.t+2;pd39();")
+    R("if(!e.dead&&e.stunT>0){const y=e.y-(e.h||16)*.62-4;","if(!e.dead&&(e.stunT>0||e.op39T>G.t)){const y=e.y-(e.h||16)*.62-4;")
+    R("function gameOver(){csDeath();","function gameOver(){nemDeath();csDeath();")
+    R("function kill(e){if(e._kl)return;","function kill(e){if(e._kl)return;if(e.nem)nemDie(e);")
+    R("p39Spawn();h39();if(nCnt()>=nCap())return;","p39Spawn();h39();nemUpd();if(nCnt()>=nCap())return;")
+    R("drawLunge();hvDraw();hvFxAll();pfDrawO()}","drawLunge();hvDraw();hvFxAll();pfDrawO();nemDraw()}")
+    # H 데스나이트 낙뢰: 색 입힐 때 다른 그림(NIMG)에서 잘라 굵게 보이던 것 → 같은 그림에서 색만 바꿈, 바닥 번쩍임도 사람 크기
+    R("x.drawImage(NIMG,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,f[2],f[3]);x.globalCompositeOperation='destination-in';x.drawImage(NIMG,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);","const IM=f[4]===4?ASSET.anim18:NIMG;if(!IM||!IM.complete)return c;x.drawImage(IM,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,f[2],f[3]);x.globalCompositeOperation='destination-in';x.drawImage(IM,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);")
+    R("w:s0.dk?40:32,t:0,life:.32}","w:32,t:0,life:.32}")
+    R("const VER='v12.38.5';","const VER='v12.39';")
+    R(' {v:"v12.38.5",items:[',' {v:"v12.39",items:["👹 몹 하나하나에 개성: 특징 없는 잡몹은 줄이고(화면 최대 10마리, 후반 8), 특징 있는 몹은 더 단단하고 아프지만 경험치·골드도 더", "🐗 초원 돌격 오크: 붉은 띠를 그린 뒤 곧게 돌진 · 벽이나 뼈 벽에 부딪히면 2초 기절", "🧙 초원 치유 주술사: 뒤에서 주문을 외워 몹을 치유 · 외우는 동안 한 대 치면 끊김", "👻 묘지 그림자 레이스: 벽을 지나 사라졌다가 등 뒤에서 나타나 벰 (바닥 예고)", "💀 묘지 쌍둥이 해골: 하나만 쓰러뜨리면 3초 뒤 다시 일어남 · 둘 다 3초 안에", "🏹 얼음 성채 일제 사격: 궁수 셋이 나란히 서서 한꺼번에 쏨 (줄 예고) · 하나를 잡으면 틈", "🧊 얼음 성채 서리 수호 정령: 곁의 몹에게 보호막 (3대에 깨짐, 화염 폭발은 한 번에)", "🦴 뼈 벽 자동 방향: 돌진 오크 → 일제 사격 → 날아오는 공격 순으로 막음", "⚠️ 90초쯤마다 약한 잡몹 떼가 몰려옴 · 일반 몹의 큰 공격 예고는 한 번에 2개까지", "🎨 바닥 공격 예고 새 그림: 안쪽은 반투명, 테두리만 또렷하게", "⏸️ 일시정지 스킬: 아이콘을 누르면 그 줄 바로 밑에 설명 · 파괴/지배/저주/공용, 버튼/자동 표시", "👑 보스 빈틈: 보스는 평소 받는 피해 -25% · 큰 공격이 나를 못 맞히면 1.5초 빈틈 (받는 피해 2배, 8초에 한 번) · 포효·데스 풀로 끊은 무너짐도 2배", "✨ 완벽 회피: 버튼 스킬 남은 쿨타임 -0.5초", "⚡ 데스나이트 천벌의 낙뢰: 사람일 때와 같은 굵기, 색만 붉게", "🩸 다친 적이 세짐: 특징 몹·정예는 잃은 체력 1%당 공격 +0.5%, 이동 +0.2% (최대 +20%) · 보스는 공격 +0.25% · 체력 30% 밑이면 몸이 살짝 붉어짐", "💀 처형: 누구나 기본 기술 · 기본 공격·대시·버튼 스킬로 때린 뒤 남은 체력이 그 한 방의 절반 이하면 바로 처형 (보스·일기토·용사 파티 제외) · 처형자의 인장 없앰", "⚔️ 원수: 나를 쓰러뜨린 일반 몹이 다음 판에 (전설의 시작) 이름으로 돌아옴 · 또 지면 2장, 3장 · 쓰러뜨리면 스킬 +1"]},\n {v:"v12.38.5",items:[')
