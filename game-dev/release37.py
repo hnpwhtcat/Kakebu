@@ -11,7 +11,7 @@ for f in {os.path.basename(x) for x in glob.glob(A+'*.webp')}|set(new):H[f[:-5]]
 for f in snd:H['snd/'+f[:-4]]=h(snd[f])
 t=t.replace(m.group(0),'const AVH='+json.dumps(H,separators=(',',':'))+';',1)
 t=re.sub(r'icons\.webp\?v=\w+','icons.webp?v='+H['icons'],t)
-for a,b in (('kn36','kn1'),('sc36','sc1'),('hv36','hv1'),('dkwns','ns1'),('ln37','ln1'),('pf37','pf1'),('ib38','ib1'),('tg39','tg1'),('bg40','bg1'),('wp43','wp1')):t=t.replace(f'{a}.webp?v={b}',f'{a}.webp?v='+H[a])
+for a,b in (('kn36','kn1'),('sc36','sc1'),('hv36','hv1'),('dkwns','ns1'),('ln37','ln1'),('pf37','pf1'),('ib38','ib1'),('tg39','tg1'),('bg40','bg1'),('wp43','wp1'),('gv44','gv1')):t=t.replace(f'{a}.webp?v={b}',f'{a}.webp?v='+H[a])
 syntax(t)
 w=subprocess.run(['git','-C',R,'show','HEAD:game/sw.js'],capture_output=True,text=True,check=True).stdout
 c=int(re.search(r'es-cache-v(\d+)',w).group(1));w=w.replace(f'es-cache-v{c}',f'es-cache-v{c+1}')
